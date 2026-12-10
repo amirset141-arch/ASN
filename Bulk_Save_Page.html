@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bulk Save Page As HTML</title>
+  <title>Bulk Save Page As (.html) + Auto Retry</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -24,20 +24,21 @@
     .subtitle { font-size: 0.85rem; color: #aaa; margin-bottom: 12px; line-height: 1.4; }
     textarea {
       width: 100%;
-      height: 160px;
+      height: 140px;
       background: #262626;
       color: #fff;
       border: 1px solid #444;
       border-radius: 8px;
-      padding: 12px;
+      padding: 10px;
       font-size: 0.85rem;
       font-family: monospace;
       box-sizing: border-box;
       resize: vertical;
     }
     .options {
-      display: flex;
-      gap: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
       margin: 10px 0;
       align-items: center;
       font-size: 0.85rem;
@@ -45,14 +46,14 @@
       padding: 10px;
       border-radius: 8px;
     }
-    .options select {
-      flex: 1;
+    select, input[type="number"] {
       background: #333;
       color: #fff;
       border: 1px solid #555;
       border-radius: 6px;
       padding: 6px;
     }
+    input[type="number"] { width: 70px; text-align: center; }
     .btn-group {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -64,7 +65,7 @@
       padding: 12px;
       border: none;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: bold;
       cursor: pointer;
     }
@@ -72,13 +73,25 @@
     .btn-paste { background: #343a40; color: #fff; border: 1px solid #555; }
     .btn-clear { background: #495057; color: #fff; }
     .btn-save { background: #1971c2; color: #fff; }
+    .btn-retry { background: #e67700; color: #fff; margin-top: 8px; width: 100%; display: none; }
+    #failedSection {
+      margin-top: 12px;
+      display: none;
+      background: #2b1d1d;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #5c2b2b;
+    }
+    #failedSection label { font-size: 0.82rem; color: #ff8787; display: block; margin-bottom: 6px; font-weight: bold; }
+    #failedUrls { height: 80px; background: #1c1414; border-color: #5c2b2b; }
     #log {
+      margin-top: 12px;
       font-size: 0.8rem;
       font-family: monospace;
       background: #161616;
       padding: 10px;
       border-radius: 8px;
-      max-height: 200px;
+      max-height: 190px;
       overflow-y: auto;
       border: 1px solid #333;
     }
@@ -92,16 +105,17 @@
 
 <div class="container">
   <h2>Bulk Save Page As (.html)</h2>
-  <div class="subtitle">Mengambil kode sumber HTML dari setiap link yang Anda tempel dan menyimpannya menjadi file <b>.html</b> di folder Download.</div>
+  <div class="subtitle">Dilengkapi <b>Auto-Retry</b> & cadangan proxy otomatis jika salah satu gagal.</div>
   
-  <textarea id="urlInput" placeholder="Tempel banyak link halaman web di sini..."></textarea>
+  <textarea id="urlInput" placeholder="Tempel daftar link halaman web di sini..."></textarea>
 
   <div class="options">
-    <label for="fetchMode">Metode Ambil:</label>
     <select id="fetchMode">
-      <option value="direct">Langsung (Untuk web publik / tanpa CORS)</option>
-      <option value="proxy">Bypass CORS (AllOrigins - Jika metode langsung gagal)</option>
+      <option value="proxy_auto">Bypass CORS (Auto AllOrigins + CodeTabs)</option>
+      <option value="proxy_ao">Bypass CORS (AllOrigins Saja)</option>
+      <option value="direct">Langsung (Tanpa Proxy)</option>
     </select>
+    <div>Jeda (ms): <input type="number" id="delayInput" value="1500" min="500" step="250"></div>
   </div>
   
   <div class="btn-group">
@@ -110,14 +124,25 @@
     <button class="btn-save btn-full" id="btnStart" onclick="startSaveHtml()">Save Semua Sebagai .HTML</button>
   </div>
 
+  <div id="failedSection">
+    <label>Daftar Link yang Gagal (<span id="failedCount">0</span>):</label>
+    <textarea id="failedUrls" readonly></textarea>
+    <button class="btn-retry" id="btnRetry" onclick="retryFailed()">Ulangi Hanya yang Gagal</button>
+  </div>
+
   <div id="log">Siap menyimpan halaman menjadi .html...</div>
 </div>
 
 <script>
   const urlInput = document.getElementById('urlInput');
   const fetchMode = document.getElementById('fetchMode');
+  const delayInput = document.getElementById('delayInput');
   const logBox = document.getElementById('log');
   const btnStart = document.getElementById('btnStart');
+  const failedSection = document.getElementById('failedSection');
+  const failedUrlsEl = document.getElementById('failedUrls');
+  const failedCountEl = document.getElementById('failedCount');
+  const btnRetry = document.getElementById('btnRetry');
 
   function addLog(text, type = '') {
     const div = document.createElement('div');
@@ -140,6 +165,8 @@
 
   function clearAll() {
     urlInput.value = '';
+    failedUrlsEl.value = '';
+    failedSection.style.display = 'none';
     logBox.innerHTML = 'Siap menyimpan halaman menjadi .html...';
   }
 
@@ -152,24 +179,54 @@
         .replace(/_+/g, '_')
         .replace(/^_|_$/g, '');
       if (!slug) slug = `page_${index + 1}`;
-      return `${index + 1}_${slug.substring(0, 60)}.html`;
+      return `${slug.substring(0, 70)}.html`;
     } catch {
       return `page_${index + 1}.html`;
     }
   }
 
-  async function fetchHtmlContent(url, mode) {
-    if (mode === 'proxy') {
-      const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
-      const res = await fetch(proxyUrl);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      if (!data.contents) throw new Error('Konten kosong');
-      return data.contents;
-    } else {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return await res.text();
+  async function fetchViaAllOrigins(url) {
+    const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data.contents) throw new Error('Konten kosong');
+    return data.contents;
+  }
+
+  async function fetchViaCodeTabs(url) {
+    const res = await fetch(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    if (!text) throw new Error('Konten kosong');
+    return text;
+  }
+
+  async function fetchWithRetry(url, mode) {
+    const maxAttempts = 2;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        if (mode === 'direct') {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return await res.text();
+        } else if (mode === 'proxy_ao') {
+          return await fetchViaAllOrigins(url);
+        } else {
+          // Mode Auto: Coba AllOrigins dulu, jika gagal pindah ke CodeTabs
+          try {
+            return await fetchViaAllOrigins(url);
+          } catch {
+            return await fetchViaCodeTabs(url);
+          }
+        }
+      } catch (err) {
+        if (attempt < maxAttempts) {
+          addLog(`Percobaan ${attempt} gagal (${url}), mencoba ulang...`, 'warn');
+          await new Promise(r => setTimeout(r, 2000));
+        } else {
+          throw err;
+        }
+      }
     }
   }
 
@@ -193,34 +250,53 @@
     }
 
     btnStart.disabled = true;
+    btnRetry.style.display = 'none';
+    const failedList = [];
     const mode = fetchMode.value;
-    addLog(`Memulai penyimpanan ${urls.length} halaman (Mode: ${mode})...`);
+    const delayMs = Math.max(500, parseInt(delayInput.value, 10) || 1500);
+
+    addLog(`Memulai ${urls.length} halaman (Jeda: ${delayMs}ms)...`);
 
     for (let i = 0; i < urls.length; i++) {
       const url = urls[i];
       const filename = makeSafeFilename(url, i);
       try {
-        let htmlText = await fetchHtmlContent(url, mode);
-        // Tambahkan tag <base> agar gambar/CSS relatif tetap terbaca saat dibuka offline
+        let htmlText = await fetchWithRetry(url, mode);
         if (htmlText.includes('<head>')) {
           htmlText = htmlText.replace('<head>', `<head>\n<base href="${url}">`);
         }
         triggerHtmlFileDownload(htmlText, filename);
-        addLog(`Tersimpan: ${filename}`, 'success');
+        addLog(`[${i + 1}/${urls.length}] Tersimpan: ${filename}`, 'success');
       } catch (err) {
-        addLog(`Gagal (${url}): ${err.message}. Coba ganti ke mode Bypass CORS.`, 'error');
+        failedList.push(url);
+        addLog(`[${i + 1}/${urls.length}] Gagal permanen (${url}): ${err.message}`, 'error');
       }
 
       if (i < urls.length - 1) {
-        await new Promise(r => setTimeout(r, 900));
+        await new Promise(r => setTimeout(r, delayMs));
       }
     }
 
-    addLog('Proses selesai.', 'success');
+    if (failedList.length > 0) {
+      failedSection.style.display = 'block';
+      failedCountEl.textContent = failedList.length;
+      failedUrlsEl.value = failedList.join('\n');
+      btnRetry.style.display = 'block';
+      addLog(`Selesai dengan ${failedList.length} link gagal. Klik tombol oranye untuk mengulanginya.`, 'warn');
+    } else {
+      failedSection.style.display = 'none';
+      addLog('Semua halaman berhasil disimpan 100%!', 'success');
+    }
+
     btnStart.disabled = false;
+  }
+
+  function retryFailed() {
+    if (!failedUrlsEl.value.trim()) return;
+    urlInput.value = failedUrlsEl.value;
+    startSaveHtml();
   }
 </script>
 
 </body>
 </html>
-
