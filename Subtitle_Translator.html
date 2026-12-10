@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtitle Translator — Terjemahkan File SRT & VTT (Single & Bulk)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .cue-textarea {
+      field-sizing: content;
+      min-height: 2.5rem;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="languages" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Subtitle Translator</h1>
+          <p class="text-xs text-slate-500">Terjemahkan &amp; konversi file .SRT dan .VTT (Single &amp; Bulk maks. 99 file)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+          <i data-lucide="settings-2" class="w-4 h-4"></i>
+          <span>Mesin Terjemahan</span>
+        </button>
+        <button id="btnResetAll" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Upload / Paste Panel -->
+    <section id="uploadSection" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Drag & Drop Zone -->
+        <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/40 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition min-h-[210px]">
+          <input id="fileInput" type="file" accept=".srt,.vtt,text/vtt,application/x-subrip,text/plain" multiple class="hidden" />
+          <div class="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center mb-3">
+            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">Pilih atau seret file <span class="text-indigo-600">.SRT</span> / <span class="text-indigo-600">.VTT</span> ke sini</p>
+          <p class="text-xs text-slate-500 mt-1">Mendukung 1 file atau <strong>Bulk hingga 99 file sekaligus</strong> langsung di browser Anda</p>
+          <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button id="btnBrowseFile" type="button" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
+              Pilih File Subtitle
+            </button>
+            <button id="btnBrowseBulk" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold rounded-lg shadow-sm transition">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+              <span>Bulk (Maks. 99 File)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Paste Text Zone -->
+        <div class="flex flex-col">
+          <label for="pasteInput" class="text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Atau tempel isi file SRT / VTT di sini</label>
+          <textarea id="pasteInput" rows="6" placeholder="Tempel teks subtitle format .srt atau .vtt di sini...&#10;&#10;Contoh:&#10;1&#10;00:00:01,000 --> 00:00:04,000&#10;Hello, welcome to our channel!" class="w-full flex-1 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 p-3 text-xs sm:text-sm font-mono text-slate-700 resize-y outline-none transition"></textarea>
+          <div class="mt-2.5 flex justify-end">
+            <button id="btnParsePaste" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-medium rounded-lg transition">
+              <i data-lucide="file-text" class="w-4 h-4"></i>
+              <span>Muat Teks Subtitle</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Workspace Section -->
+    <section id="workspaceSection" class="hidden space-y-4">
+
+      <!-- Bulk Queue Panel -->
+      <div id="bulkQueuePanel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4 text-amber-500"></i>
+            <h2 class="text-sm font-bold text-slate-800">Daftar Antrean File</h2>
+            <span id="bulkCountBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">1 / 99 file</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnAddBulkFiles" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-semibold rounded-lg transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>Tambah File (Maks. 99)</span>
+            </button>
+            <button id="btnDownloadZipSrt" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+              <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+              <span>Unduh Semua .SRT (.ZIP)</span>
+            </button>
+            <button id="btnDownloadZipVtt" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+              <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+              <span>Unduh Semua .VTT (.ZIP)</span>
+            </button>
+          </div>
+        </div>
+        <div id="bulkFileList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2"></div>
+      </div>
+
+      <!-- Control Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="badgeFormat" class="px-2.5 py-1 text-xs font-bold uppercase rounded-md bg-indigo-100 text-indigo-700">SRT</span>
+            <span id="fileNameDisplay" class="text-sm font-semibold text-slate-800 truncate">subtitle.srt</span>
+            <span id="cueCountBadge" class="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">0 baris</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="engineBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
+              <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+              <span>Google Translate (Gratis)</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Language & Action Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          <div class="lg:col-span-3">
+            <label for="sourceLang" class="block text-xs font-medium text-slate-600 mb-1">Bahasa Asal</label>
+            <select id="sourceLang" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+              <option value="auto" selected>Deteksi Otomatis</option>
+              <option value="en">Inggris (English)</option>
+              <option value="id">Indonesia</option>
+              <option value="ja">Jepang (日本語)</option>
+              <option value="ko">Korea (한국어)</option>
+              <option value="zh-CN">Mandarin (中文)</option>
+              <option value="ar">Arab (العربية)</option>
+              <option value="es">Spanyol (Español)</option>
+              <option value="fr">Prancis (Français)</option>
+              <option value="de">Jerman (Deutsch)</option>
+              <option value="ms">Melayu</option>
+              <option value="th">Thailand</option>
+              <option value="vi">Vietnam</option>
+              <option value="ru">Rusia</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-3">
+            <label for="targetLang" class="block text-xs font-medium text-slate-600 mb-1">Terjemahkan Ke</label>
+            <select id="targetLang" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+              <option value="id" selected>Indonesia</option>
+              <option value="en">Inggris (English)</option>
+              <option value="jv">Jawa (Basa Jawa)</option>
+              <option value="su">Sunda (Basa Sunda)</option>
+              <option value="ms">Melayu</option>
+              <option value="ja">Jepang (日本語)</option>
+              <option value="ko">Korea (한국어)</option>
+              <option value="zh-CN">Mandarin (中文)</option>
+              <option value="ar">Arab (العربية)</option>
+              <option value="es">Spanyol (Español)</option>
+              <option value="fr">Prancis (Français)</option>
+              <option value="de">Jerman (Deutsch)</option>
+              <option value="th">Thailand</option>
+              <option value="vi">Vietnam</option>
+            </select>
+          </div>
+
+          <div class="lg:col-span-6 flex flex-wrap items-center gap-2">
+            <button id="btnTranslateAll" type="button" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-sm font-semibold rounded-lg shadow-sm transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Terjemahkan Semua</span>
+            </button>
+            <button id="btnTranslateUntranslated" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium rounded-lg transition">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              <span>Lanjutkan Kosong</span>
+            </button>
+            <button id="btnStopTranslate" type="button" class="hidden inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium rounded-lg transition">
+              <i data-lucide="square" class="w-4 h-4"></i>
+              <span>Hentikan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="progressContainer" class="hidden space-y-1.5 pt-1">
+          <div class="flex items-center justify-between text-xs text-slate-600">
+            <span id="progressLabel">Menerjemahkan...</span>
+            <span id="progressPercent" class="font-semibold">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Export Toolbar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <label class="inline-flex items-center gap-2 text-xs sm:text-sm text-slate-700 cursor-pointer select-none">
+          <input id="chkBilingual" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>Mode Bilingual (Asli + Terjemahan)</span>
+        </label>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnCopyOutput" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-lg transition">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span>Salin Teks</span>
+          </button>
+          <button id="btnDownloadSrt" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Unduh .SRT</span>
+          </button>
+          <button id="btnDownloadVtt" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-medium rounded-lg shadow-sm transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Unduh .VTT</span>
+          </button>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-base font-bold text-slate-900">Pengaturan Mesin Terjemahan</h2>
+        <button id="btnCloseSettings" type="button" class="p-1 text-slate-400 hover:text-slate-700 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label for="engineSelect" class="block text-xs font-semibold text-slate-600 mb-1">Pilih Layanan Terjemahan</label>
+          <select id="engineSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500">
+            <option value="google">Google Translate (Gratis, Tanpa API Key)</option>
+            <option value="mymemory">MyMemory API (Gratis, Alternatif)</option>
+            <option value="gemini">Gemini API (Pakai API Key Sendiri — Paling Natural)</option>
+          </select>
+        </div>
+
+        <div id="geminiKeyBox" class="hidden space-y-1.5">
+          <label for="geminiApiKey" class="block text-xs font-semibold text-slate-600">Gemini API Key</label>
+          <input id="geminiApiKey" type="password" placeholder="AIzaSy..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
+          <p class="text-xs text-slate-500">API key disimpan lokal di browser Anda dan hanya dikirim ke Google Gemini API.</p>
+        </div>
+
+        <div>
+          <label for="batchSizeSelect" class="block text-xs font-semibold text-slate-600 mb-1">Ukuran Batch per Permintaan</label>
+          <select id="batchSizeSelect" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-800 outline-none focus:border-indigo-500">
+            <option value="10">10 baris / batch (Lebih stabil)</option>
+            <option value="20" selected>20 baris / batch (Seimbang)</option>
+            <option value="30">30 baris / batch (Lebih cepat)</option>
+          </select>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <input id="chkStripTags" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+          <span>Pertahankan tag format HTML (seperti &lt;i&gt;, &lt;b&gt;) saat menerjemahkan</span>
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button id="btnSaveSettings" type="button" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg transition">
+          Simpan Pengaturan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MAX_BULK_FILES = 99;
+
+      // --- State ---
+      const state = {
+        files: [], // { uid, fileName, originalFormat, vttHeader, cues, status: 'pending'|'translating'|'done'|'error' }
+        activeFileIndex: 0,
+        isTranslating: false,
+        abortRequested: false,
+        engine: 'google', // 'google' | 'mymemory' | 'gemini'
+        geminiKey: '',
+        batchSize: 20,
+        preserveTags: true,
+        bilingual: false
+      };
+
+      // --- DOM Elements ---
+      const el = {
+        uploadSection: document.getElementById('uploadSection'),
+        workspaceSection: document.getElementById('workspaceSection'),
+        dropZone: document.getElementById('dropZone'),
+        fileInput: document.getElementById('fileInput'),
+        btnBrowseFile: document.getElementById('btnBrowseFile'),
+        btnBrowseBulk: document.getElementById('btnBrowseBulk'),
+        pasteInput: document.getElementById('pasteInput'),
+        btnParsePaste: document.getElementById('btnParsePaste'),
+        btnResetAll: document.getElementById('btnResetAll'),
+        bulkQueuePanel: document.getElementById('bulkQueuePanel'),
+        bulkCountBadge: document.getElementById('bulkCountBadge'),
+        btnAddBulkFiles: document.getElementById('btnAddBulkFiles'),
+        btnDownloadZipSrt: document.getElementById('btnDownloadZipSrt'),
+        btnDownloadZipVtt: document.getElementById('btnDownloadZipVtt'),
+        bulkFileList: document.getElementById('bulkFileList'),
+        badgeFormat: document.getElementById('badgeFormat'),
+        fileNameDisplay: document.getElementById('fileNameDisplay'),
+        cueCountBadge: document.getElementById('cueCountBadge'),
+        engineBadge: document.getElementById('engineBadge'),
+        sourceLang: document.getElementById('sourceLang'),
+        targetLang: document.getElementById('targetLang'),
+        btnTranslateAll: document.getElementById('btnTranslateAll'),
+        btnTranslateUntranslated: document.getElementById('btnTranslateUntranslated'),
+        btnStopTranslate: document.getElementById('btnStopTranslate'),
+        progressContainer: document.getElementById('progressContainer'),
+        progressLabel: document.getElementById('progressLabel'),
+        progressPercent: document.getElementById('progressPercent'),
+        progressBar: document.getElementById('progressBar'),
+        chkBilingual: document.getElementById('chkBilingual'),
+        btnCopyOutput: document.getElementById('btnCopyOutput'),
+        btnDownloadSrt: document.getElementById('btnDownloadSrt'),
+        btnDownloadVtt: document.getElementById('btnDownloadVtt'),
+        settingsModal: document.getElementById('settingsModal'),
+        btnOpenSettings: document.getElementById('btnOpenSettings'),
+        btnCloseSettings: document.getElementById('btnCloseSettings'),
+        engineSelect: document.getElementById('engineSelect'),
+        geminiKeyBox: document.getElementById('geminiKeyBox'),
+        geminiApiKey: document.getElementById('geminiApiKey'),
+        batchSizeSelect: document.getElementById('batchSizeSelect'),
+        chkStripTags: document.getElementById('chkStripTags'),
+        btnSaveSettings: document.getElementById('btnSaveSettings'),
+        toastContainer: document.getElementById('toastContainer')
+      };
+
+      function getActiveFile() {
+        return state.files[state.activeFileIndex] || null;
+      }
+
+      // --- Utilities ---
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-slate-800 text-white',
+          success: 'bg-emerald-600 text-white',
+          error: 'bg-rose-600 text-white',
+          warning: 'bg-amber-600 text-white'
+        };
+        const toast = document.createElement('div');
+        toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 250);
+        }, 3200);
+      }
+
+      function loadSettings() {
+        try {
+          const saved = localStorage.getItem('sub_translator_settings');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed.engine) state.engine = parsed.engine;
+            if (parsed.geminiKey) state.geminiKey = parsed.geminiKey;
+            if (parsed.batchSize) state.batchSize = Number(parsed.batchSize) || 20;
+            if (typeof parsed.preserveTags === 'boolean') state.preserveTags = parsed.preserveTags;
+          }
+        } catch (e) {
+          // Ignore storage errors in sandboxed iframes
+        }
+        syncSettingsUI();
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem('sub_translator_settings', JSON.stringify({
+            engine: state.engine,
+            geminiKey: state.geminiKey,
+            batchSize: state.batchSize,
+            preserveTags: state.preserveTags
+          }));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      function syncSettingsUI() {
+        el.engineSelect.value = state.engine;
+        el.geminiApiKey.value = state.geminiKey;
+        el.batchSizeSelect.value = String(state.batchSize);
+        el.chkStripTags.checked = state.preserveTags;
+        el.geminiKeyBox.classList.toggle('hidden', state.engine !== 'gemini');
+
+        const labels = {
+          google: 'Google Translate (Gratis)',
+          mymemory: 'MyMemory API (Gratis)',
+          gemini: 'Gemini AI (API Key)'
+        };
+        el.engineBadge.querySelector('span').textContent = labels[state.engine] || labels.google;
+      }
+
+      // --- Subtitle Parsing (.SRT & .VTT) ---
+      function normalizeTimeToMs(timeStr) {
+        const clean = timeStr.trim().replace(',', '.');
+        const parts = clean.split(':');
+        let h = 0, m = 0, s = 0;
+        if (parts.length === 3) {
+          h = parseInt(parts[0], 10) || 0;
+          m = parseInt(parts[1], 10) || 0;
+          s = parseFloat(parts[2]) || 0;
+        } else if (parts.length === 2) {
+          m = parseInt(parts[0], 10) || 0;
+          s = parseFloat(parts[1]) || 0;
+        }
+        return Math.round(((h * 3600) + (m * 60) + s) * 1000);
+      }
+
+      function formatMs(ms, sep = ',') {
+        const total = Math.max(0, ms);
+        const h = Math.floor(total / 3600000);
+        const m = Math.floor((total % 3600000) / 60000);
+        const s = Math.floor((total % 60000) / 1000);
+        const milli = total % 1000;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}${sep}${String(milli).padStart(3, '0')}`;
+      }
+
+      function parseSubtitleToObject(rawText, rawFileName = 'subtitle.srt') {
+        const text = rawText.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+        const isVtt = /^\s*WEBVTT/i.test(text) || rawFileName.toLowerCase().endsWith('.vtt');
+        const originalFormat = isVtt ? 'vtt' : 'srt';
+        const fileName = rawFileName.replace(/\.(srt|vtt|txt)$/i, '') || 'subtitle';
+
+        const blocks = text.split(/\n{2,}/);
+        const cues = [];
+        let vttHeader = 'WEBVTT';
+
+        for (let i = 0; i < blocks.length; i++) {
+          const block = blocks[i].trim();
+          if (!block) continue;
+
+          const lines = block.split('\n');
+          if (i === 0 && /^WEBVTT/i.test(lines[0])) {
+            vttHeader = block;
+            continue;
+          }
+
+          if (/^(NOTE|STYLE|REGION)\b/i.test(lines[0])) {
+            continue;
+          }
+
+          const tsIndex = lines.findIndex(line => line.includes('-->'));
+          if (tsIndex === -1) continue;
+
+          const tsLine = lines[tsIndex];
+          const tsMatch = tsLine.match(/(\d{1,2}:?\d{2}:\d{2}[.,]\d{3})\s*-->\s*(\d{1,2}:?\d{2}:\d{2}[.,]\d{3})(.*)/);
+          if (!tsMatch) continue;
+
+          const startMs = normalizeTimeToMs(tsMatch[1]);
+          const endMs = normalizeTimeToMs(tsMatch[2]);
+          const settings = (tsMatch[3] || '').trim();
+          const cueLabel = tsIndex > 0 ? lines.slice(0, tsIndex).join(' ').trim() : String(cues.length + 1);
+          const cueText = lines.slice(tsIndex + 1).join('\n').trim();
+
+          if (!cueText) continue;
+
+          cues.push({
+            id: cues.length + 1,
+            label: cueLabel,
+            startMs,
+            endMs,
+            settings,
+            text: cueText,
+            translated: ''
+          });
+        }
+
+        return {
+          uid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          fileName,
+          originalFormat,
+          vttHeader,
+          cues,
+          status: 'pending'
+        };
+      }
+
+      // --- Rendering ---
+      function renderBulkQueue() {
+        const count = state.files.length;
+        el.bulkCountBadge.textContent = `${count} / ${MAX_BULK_FILES} file`;
+        el.btnAddBulkFiles.disabled = count >= MAX_BULK_FILES || state.isTranslating;
+        el.btnAddBulkFiles.classList.toggle('opacity-50', count >= MAX_BULK_FILES);
+        el.btnDownloadZipSrt.classList.toggle('hidden', count < 2);
+        el.btnDownloadZipVtt.classList.toggle('hidden', count < 2);
+
+        el.bulkFileList.innerHTML = '';
+        state.files.forEach((fileObj, idx) => {
+          const isActive = idx === state.activeFileIndex;
+          const translatedCount = fileObj.cues.filter(c => c.translated.trim() !== '').length;
+          const totalCues = fileObj.cues.length;
+
+          let statusBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Menunggu</span>';
+          if (fileObj.status === 'translating') {
+            statusBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-semibold">Proses...</span>';
+          } else if (fileObj.status === 'error') {
+            statusBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">Error</span>';
+          } else if (translatedCount === totalCues && totalCues > 0) {
+            statusBadge = '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">Selesai</span>';
+          } else if (translatedCount > 0) {
+            statusBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 font-semibold">${translatedCount}/${totalCues}</span>`;
+          }
+
+          const card = document.createElement('div');
+          card.className = `group relative flex flex-col justify-between p-2.5 rounded-xl border text-left cursor-pointer transition ${
+            isActive
+              ? 'border-indigo-500 bg-indigo-50/70 ring-2 ring-indigo-200'
+              : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100/80'
+          }`;
+
+          const topRow = document.createElement('div');
+          topRow.className = 'flex items-center justify-between gap-1.5 mb-1';
+          topRow.innerHTML = `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${fileObj.originalFormat}</span>`;
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.title = 'Hapus file ini dari antrean';
+          removeBtn.className = 'p-0.5 text-slate-400 hover:text-rose-600 rounded transition';
+          removeBtn.innerHTML = '<i data-lucide="x" class="w-3.5 h-3.5"></i>';
+          removeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.isTranslating) return;
+            state.files.splice(idx, 1);
+            if (!state.files.length) {
+              el.btnResetAll.click();
+              return;
+            }
+            if (state.activeFileIndex >= state.files.length) {
+              state.activeFileIndex = state.files.length - 1;
+            }
+            renderBulkQueue();
+            renderCues();
+          });
+          topRow.appendChild(removeBtn);
+
+          const nameEl = document.createElement('p');
+          nameEl.className = 'text-xs font-semibold text-slate-800 truncate mb-1.5';
+          nameEl.title = `${fileObj.fileName}.${fileObj.originalFormat}`;
+          nameEl.textContent = `${fileObj.fileName}.${fileObj.originalFormat}`;
+
+          const bottomRow = document.createElement('div');
+          bottomRow.className = 'flex items-center justify-between gap-1';
+          bottomRow.innerHTML = `<span class="text-[11px] text-slate-500">${totalCues} baris</span>${statusBadge}`;
+
+          card.appendChild(topRow);
+          card.appendChild(nameEl);
+          card.appendChild(bottomRow);
+
+          card.addEventListener('click', () => {
+            state.activeFileIndex = idx;
+            renderBulkQueue();
+            renderCues();
+          });
+
+          el.bulkFileList.appendChild(card);
+        });
+      }
+
+      function updateWorkspaceHeader() {
+        const active = getActiveFile();
+        if (!active) return;
+        el.badgeFormat.textContent = active.originalFormat.toUpperCase();
+        el.fileNameDisplay.textContent = `${active.fileName}.${active.originalFormat}`;
+        const translatedCount = active.cues.filter(c => c.translated.trim() !== '').length;
+        el.cueCountBadge.textContent = `${active.cues.length} baris (${translatedCount} diterjemahkan)`;
+
+        if (state.files.length > 1) {
+          el.btnTranslateAll.querySelector('span').textContent = `Terjemahkan Semua (${state.files.length} File)`;
+        } else {
+          el.btnTranslateAll.querySelector('span').textContent = 'Terjemahkan Semua';
+        }
+      }
+
+      function renderCues() {
+        const active = getActiveFile();
+        if (!active) return;
+        updateWorkspaceHeader();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      // --- Translation Engines ---
+      function protectTags(text) {
+        if (!state.preserveTags) {
+          return { clean: text.replace(/<[^>]+>/g, ''), tokens: [] };
+        }
+        const tokens = [];
+        const clean = text.replace(/<[^>]+>/g, (match) => {
+          const idx = tokens.length;
+          tokens.push(match);
+          return `[[T${idx}]]`;
+        });
+        return { clean, tokens };
+      }
+
+      function restoreTags(text, tokens) {
+        if (!tokens.length) return text;
+        return text.replace(/\[\[\s*T(\d+)\s*\]\]/gi, (_, idx) => tokens[Number(idx)] || '');
+      }
+
+      async function translateViaGoogle(texts, sl, tl) {
+        const SEP = '\n[[[CUE_SPLIT]]]\n';
+        const joined = texts.join(SEP);
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(joined)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const fullTranslated = (data[0] || []).map(part => part[0] || '').join('');
+        const parts = fullTranslated.split(/\s*\[\[\[CUE_SPLIT\]\]\]\s*/i);
+        if (parts.length !== texts.length) {
+          const singleResults = [];
+          for (const t of texts) {
+            const r = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=${encodeURIComponent(tl)}&dt=t&q=${encodeURIComponent(t)}`);
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const d = await r.json();
+            singleResults.push((d[0] || []).map(p => p[0] || '').join('').trim());
+          }
+          return singleResults;
+        }
+        return parts.map(p => p.trim());
+      }
+
+      async function translateViaMyMemory(texts, sl, tl) {
+        const src = sl === 'auto' ? 'en' : sl;
+        const results = [];
+        for (const t of texts) {
+          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(t)}&langpair=${encodeURIComponent(src)}|${encodeURIComponent(tl)}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (data.responseStatus !== 200 && data.responseStatus !== '200') {
+            throw new Error(data.responseDetails || 'MyMemory error');
+          }
+          results.push((data.responseData?.translatedText || '').trim());
+        }
+        return results;
+      }
+
+      async function translateViaGemini(texts, sl, tl) {
+        if (!state.geminiKey.trim()) {
+          throw new Error('Gemini API Key belum diisi di Pengaturan.');
+        }
+        const targetName = el.targetLang.options[el.targetLang.selectedIndex].text;
+        const sourceName = sl === 'auto' ? 'the detected source language' : el.sourceLang.options[el.sourceLang.selectedIndex].text;
+        const payloadObj = texts.map((t, idx) => ({ id: idx, text: t }));
+
+        const prompt = `Translate the following subtitle lines from ${sourceName} to ${targetName}. Keep translations natural, concise, and suitable for subtitles. Preserve any [[T0]], [[T1]] placeholders and line breaks. Return ONLY a valid JSON array of strings in the exact same order and length (${texts.length} items).\n\nInput:\n${JSON.stringify(payloadObj)}`;
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(state.geminiKey.trim())}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error?.message || `Gemini HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length !== texts.length) {
+          throw new Error('Format respons Gemini tidak sesuai jumlah baris.');
+        }
+        return parsed.map(item => String(item).trim());
+      }
+
+      async function translateBatch(cuesSubset) {
+        const sl = el.sourceLang.value;
+        const tl = el.targetLang.value;
+        const prepared = cuesSubset.map(c => protectTags(c.text));
+        const cleanTexts = prepared.map(p => p.clean);
+
+        let translatedTexts;
+        if (state.engine === 'gemini') {
+          translatedTexts = await translateViaGemini(cleanTexts, sl, tl);
+        } else if (state.engine === 'mymemory') {
+          translatedTexts = await translateViaMyMemory(cleanTexts, sl, tl);
+        } else {
+          try {
+            translatedTexts = await translateViaGoogle(cleanTexts, sl, tl);
+          } catch (err) {
+            translatedTexts = await translateViaMyMemory(cleanTexts, sl, tl);
+          }
+        }
+
+        cuesSubset.forEach((cue, i) => {
+          cue.translated = restoreTags(translatedTexts[i] || '', prepared[i].tokens);
+        });
+      }
+
+      async function translateSingleCue(cue, btn, textarea) {
+        btn.disabled = true;
+        btn.classList.add('animate-spin', 'text-indigo-600');
+        try {
+          await translateBatch([cue]);
+          textarea.value = cue.translated;
+          updateWorkspaceHeader();
+          renderBulkQueue();
+          showToast(`Baris #${cue.id} selesai diterjemahkan.`, 'success');
+        } catch (err) {
+          showToast(`Gagal menerjemahkan baris #${cue.id}: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.classList.remove('animate-spin', 'text-indigo-600');
+        }
+      }
+
+      async function runTranslation(onlyUntranslated = false) {
+        if (state.isTranslating || !state.files.length) return;
+
+        if (state.engine === 'gemini' && !state.geminiKey.trim()) {
+          showToast('Masukkan Gemini API Key terlebih dahulu di Pengaturan.', 'warning');
+          el.settingsModal.classList.remove('hidden');
+          return;
+        }
+
+        // Collect jobs across all queued files
+        const jobs = [];
+        state.files.forEach((fileObj, fIdx) => {
+          const targets = onlyUntranslated
+            ? fileObj.cues.filter(c => c.translated.trim() === '')
+            : fileObj.cues;
+          if (targets.length > 0) {
+            jobs.push({ fileObj, fIdx, targets });
+          }
+        });
+
+        const totalCuesAll = jobs.reduce((sum, j) => sum + j.targets.length, 0);
+        if (!totalCuesAll) {
+          showToast('Semua baris di semua file sudah diterjemahkan.', 'info');
+          return;
+        }
+
+        state.isTranslating = true;
+        state.abortRequested = false;
+        el.btnTranslateAll.disabled = true;
+        el.btnTranslateUntranslated.disabled = true;
+        el.btnStopTranslate.classList.remove('hidden');
+        el.progressContainer.classList.remove('hidden');
+
+        const batchSize = state.batchSize;
+        let doneGlobal = 0;
+
+        try {
+          for (const job of jobs) {
+            if (state.abortRequested) break;
+            job.fileObj.status = 'translating';
+            state.activeFileIndex = job.fIdx;
+            renderBulkQueue();
+            renderCues();
+
+            try {
+              for (let i = 0; i < job.targets.length; i += batchSize) {
+                if (state.abortRequested) break;
+                const batch = job.targets.slice(i, i + batchSize);
+                el.progressLabel.textContent = `[${job.fileObj.fileName}] Baris ${i + 1}–${Math.min(i + batch.length, job.targets.length)} dari ${job.targets.length} (Total: ${doneGlobal}/${totalCuesAll})`;
+                await translateBatch(batch);
+                doneGlobal += batch.length;
+                const pct = Math.round((doneGlobal / totalCuesAll) * 100);
+                el.progressPercent.textContent = `${pct}%`;
+                el.progressBar.style.width = `${pct}%`;
+                renderCues();
+                if (i + batchSize < job.targets.length && !state.abortRequested) {
+                  await new Promise(r => setTimeout(r, 250));
+                }
+              }
+              job.fileObj.status = state.abortRequested ? 'pending' : 'done';
+            } catch (fileErr) {
+              job.fileObj.status = 'error';
+              throw fileErr;
+            }
+          }
+
+          if (state.abortRequested) {
+            showToast(`Terjemahan dihentikan (${doneGlobal}/${totalCuesAll} baris selesai).`, 'warning');
+          } else {
+            showToast(`Selesai menerjemahkan ${doneGlobal} baris dari ${jobs.length} file!`, 'success');
+          }
+        } catch (err) {
+          showToast(`Terhenti karena error: ${err.message}`, 'error');
+        } finally {
+          state.isTranslating = false;
+          el.btnTranslateAll.disabled = false;
+          el.btnTranslateUntranslated.disabled = false;
+          el.btnStopTranslate.classList.add('hidden');
+          renderBulkQueue();
+          renderCues();
+          setTimeout(() => {
+            if (!state.isTranslating) el.progressContainer.classList.add('hidden');
+          }, 1500);
+        }
+      }
+
+      // --- Export / Output ---
+      function buildSubtitleOutput(fileObj, format) {
+        const isVtt = format === 'vtt';
+        const sep = isVtt ? '.' : ',';
+        const lines = [];
+
+        if (isVtt) {
+          lines.push(fileObj.vttHeader || 'WEBVTT');
+          lines.push('');
+        }
+
+        fileObj.cues.forEach((cue, idx) => {
+          const trans = cue.translated.trim();
+          let body = trans || cue.text;
+          if (state.bilingual && trans) {
+            body = `${cue.text}\n${trans}`;
+          }
+
+          if (!isVtt) {
+            lines.push(String(idx + 1));
+          } else if (cue.label && isNaN(Number(cue.label))) {
+            lines.push(cue.label);
+          }
+
+          const settingsPart = isVtt && cue.settings ? ` ${cue.settings}` : '';
+          lines.push(`${formatMs(cue.startMs, sep)} --> ${formatMs(cue.endMs, sep)}${settingsPart}`);
+          lines.push(body);
+          lines.push('');
+        });
+
+        return lines.join('\n');
+      }
+
+      function downloadSingleFile(format) {
+        const active = getActiveFile();
+        if (!active || !active.cues.length) return;
+        const content = buildSubtitleOutput(active, format);
+        const mime = format === 'vtt' ? 'text/vtt;charset=utf-8' : 'application/x-subrip;charset=utf-8';
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const lang = el.targetLang.value;
+        a.href = url;
+        a.download = `${active.fileName}.${lang}.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`File ${active.fileName}.${lang}.${format} berhasil diunduh.`, 'success');
+      }
+
+      async function downloadAllZip(format) {
+        if (!state.files.length) return;
+        if (typeof window.JSZip === 'undefined') {
+          showToast('Library ZIP gagal dimuat. Coba muat ulang halaman.', 'error');
+          return;
+        }
+        const zip = new window.JSZip();
+        const lang = el.targetLang.value;
+        const usedNames = {};
+
+        state.files.forEach((fileObj) => {
+          const content = buildSubtitleOutput(fileObj, format);
+          let base = `${fileObj.fileName}.${lang}`;
+          if (usedNames[base]) {
+            usedNames[base] += 1;
+            base = `${base}_${usedNames[base]}`;
+          } else {
+            usedNames[base] = 1;
+          }
+          zip.file(`${base}.${format}`, content);
+        });
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `subtitles-${lang}-${format}.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`${state.files.length} file .${format.toUpperCase()} berhasil diunduh dalam ZIP.`, 'success');
+      }
+
+      async function copyOutputToClipboard() {
+        const active = getActiveFile();
+        if (!active || !active.cues.length) return;
+        const text = buildSubtitleOutput(active, active.originalFormat);
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('Clipboard API unavailable');
+          }
+          showToast('Teks subtitle berhasil disalin ke clipboard.', 'success');
+        } catch {
+          const temp = document.createElement('textarea');
+          temp.value = text;
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          temp.remove();
+          showToast('Teks subtitle berhasil disalin ke clipboard.', 'success');
+        }
+      }
+
+      // --- File & Input Handling ---
+      function readFileAsText(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve({ name: file.name, text: String(e.target.result || '') });
+          reader.onerror = () => reject(new Error(`Gagal membaca ${file.name}`));
+          reader.readAsText(file, 'UTF-8');
+        });
+      }
+
+      async function handleMultipleFiles(fileList, appendMode = false) {
+        const incoming = Array.from(fileList || []);
+        if (!incoming.length) return;
+
+        const existingCount = appendMode ? state.files.length : 0;
+        const availableSlots = MAX_BULK_FILES - existingCount;
+        if (availableSlots <= 0) {
+          showToast(`Maksimal ${MAX_BULK_FILES} file sekaligus.`, 'warning');
+          return;
+        }
+
+        let selected = incoming;
+        if (incoming.length > availableSlots) {
+          selected = incoming.slice(0, availableSlots);
+          showToast(`Batas maksimal ${MAX_BULK_FILES} file. Hanya ${selected.length} file pertama yang dimuat.`, 'warning');
+        }
+
+        const parsedList = [];
+        for (const f of selected) {
+          try {
+            const { name, text } = await readFileAsText(f);
+            const obj = parseSubtitleToObject(text, name);
+            if (obj.cues.length > 0) {
+              parsedList.push(obj);
+            } else {
+              showToast(`File ${name} tidak memiliki timestamp yang valid.`, 'warning');
+            }
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        }
+
+        if (!parsedList.length) return;
+
+        if (appendMode) {
+          state.files = state.files.concat(parsedList);
+          state.activeFileIndex = state.files.length - parsedList.length;
+        } else {
+          state.files = parsedList;
+          state.activeFileIndex = 0;
+        }
+
+        el.uploadSection.classList.add('hidden');
+        el.workspaceSection.classList.remove('hidden');
+        el.btnResetAll.classList.remove('hidden');
+        renderBulkQueue();
+        renderCues();
+        showToast(`Berhasil memuat ${parsedList.length} file subtitle.`, 'success');
+      }
+
+      function handlePastedText(rawText, name) {
+        const obj = parseSubtitleToObject(rawText, name);
+        if (!obj.cues.length) {
+          showToast('Tidak ditemukan timestamp subtitle yang valid (.srt / .vtt).', 'error');
+          return;
+        }
+        state.files = [obj];
+        state.activeFileIndex = 0;
+        el.uploadSection.classList.add('hidden');
+        el.workspaceSection.classList.remove('hidden');
+        el.btnResetAll.classList.remove('hidden');
+        renderBulkQueue();
+        renderCues();
+        showToast(`Berhasil memuat ${obj.cues.length} baris subtitle.`, 'success');
+      }
+
+      // --- Event Listeners ---
+      let appendNextUpload = false;
+
+      el.btnBrowseFile.addEventListener('click', (e) => {
+        e.stopPropagation();
+        appendNextUpload = false;
+        el.fileInput.removeAttribute('multiple');
+        el.fileInput.click();
+      });
+
+      el.btnBrowseBulk.addEventListener('click', (e) => {
+        e.stopPropagation();
+        appendNextUpload = false;
+        el.fileInput.setAttribute('multiple', 'multiple');
+        el.fileInput.click();
+      });
+
+      el.btnAddBulkFiles.addEventListener('click', () => {
+        appendNextUpload = true;
+        el.fileInput.setAttribute('multiple', 'multiple');
+        el.fileInput.click();
+      });
+
+      el.dropZone.addEventListener('click', () => {
+        appendNextUpload = false;
+        el.fileInput.setAttribute('multiple', 'multiple');
+        el.fileInput.click();
+      });
+
+      el.dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.add('border-indigo-500', 'bg-indigo-50/60');
+      });
+
+      el.dropZone.addEventListener('dragleave', () => {
+        el.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+      });
+
+      el.dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+        if (e.dataTransfer?.files?.length) {
+          handleMultipleFiles(e.dataTransfer.files, false);
+        }
+      });
+
+      el.fileInput.addEventListener('change', (e) => {
+        if (e.target.files?.length) {
+          handleMultipleFiles(e.target.files, appendNextUpload);
+        }
+        el.fileInput.value = '';
+      });
+
+      el.btnParsePaste.addEventListener('click', () => {
+        const raw = el.pasteInput.value.trim();
+        if (!raw) {
+          showToast('Tempel teks subtitle terlebih dahulu.', 'warning');
+          return;
+        }
+        const guessedName = /^\s*WEBVTT/i.test(raw) ? 'subtitle.vtt' : 'subtitle.srt';
+        handlePastedText(raw, guessedName);
+      });
+
+      el.btnResetAll.addEventListener('click', () => {
+        state.abortRequested = true;
+        state.files = [];
+        state.activeFileIndex = 0;
+        el.pasteInput.value = '';
+        el.workspaceSection.classList.add('hidden');
+        el.uploadSection.classList.remove('hidden');
+        el.btnResetAll.classList.add('hidden');
+      });
+
+      el.btnTranslateAll.addEventListener('click', () => runTranslation(false));
+      el.btnTranslateUntranslated.addEventListener('click', () => runTranslation(true));
+      el.btnStopTranslate.addEventListener('click', () => {
+        state.abortRequested = true;
+      });
+
+      el.chkBilingual.addEventListener('change', (e) => {
+        state.bilingual = e.target.checked;
+      });
+
+      el.btnDownloadSrt.addEventListener('click', () => downloadSingleFile('srt'));
+      el.btnDownloadVtt.addEventListener('click', () => downloadSingleFile('vtt'));
+      el.btnDownloadZipSrt.addEventListener('click', () => downloadAllZip('srt'));
+      el.btnDownloadZipVtt.addEventListener('click', () => downloadAllZip('vtt'));
+      el.btnCopyOutput.addEventListener('click', copyOutputToClipboard);
+
+      // Settings Modal
+      el.btnOpenSettings.addEventListener('click', () => {
+        syncSettingsUI();
+        el.settingsModal.classList.remove('hidden');
+      });
+
+      el.btnCloseSettings.addEventListener('click', () => {
+        el.settingsModal.classList.add('hidden');
+      });
+
+      el.settingsModal.addEventListener('click', (e) => {
+        if (e.target === el.settingsModal) el.settingsModal.classList.add('hidden');
+      });
+
+      el.engineSelect.addEventListener('change', (e) => {
+        el.geminiKeyBox.classList.toggle('hidden', e.target.value !== 'gemini');
+      });
+
+      el.btnSaveSettings.addEventListener('click', () => {
+        state.engine = el.engineSelect.value;
+        state.geminiKey = el.geminiApiKey.value.trim();
+        state.batchSize = Number(el.batchSizeSelect.value) || 20;
+        state.preserveTags = el.chkStripTags.checked;
+        saveSettings();
+        syncSettingsUI();
+        el.settingsModal.classList.add('hidden');
+        showToast('Pengaturan berhasil disimpan.', 'success');
+      });
+
+      // Init
+      loadSettings();
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
