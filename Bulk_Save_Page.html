@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bulk Save Page As HTML</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #121212;
+      color: #e0e0e0;
+      margin: 0;
+      padding: 16px;
+    }
+    .container {
+      max-width: 650px;
+      margin: 0 auto;
+      background: #1e1e1e;
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    h2 { margin: 0 0 6px 0; font-size: 1.2rem; color: #4dabf7; }
+    .subtitle { font-size: 0.85rem; color: #aaa; margin-bottom: 12px; line-height: 1.4; }
+    textarea {
+      width: 100%;
+      height: 160px;
+      background: #262626;
+      color: #fff;
+      border: 1px solid #444;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.85rem;
+      font-family: monospace;
+      box-sizing: border-box;
+      resize: vertical;
+    }
+    .options {
+      display: flex;
+      gap: 10px;
+      margin: 10px 0;
+      align-items: center;
+      font-size: 0.85rem;
+      background: #252525;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    .options select {
+      flex: 1;
+      background: #333;
+      color: #fff;
+      border: 1px solid #555;
+      border-radius: 6px;
+      padding: 6px;
+    }
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .btn-full { grid-column: span 2; }
+    button {
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; }
+    .btn-paste { background: #343a40; color: #fff; border: 1px solid #555; }
+    .btn-clear { background: #495057; color: #fff; }
+    .btn-save { background: #1971c2; color: #fff; }
+    #log {
+      font-size: 0.8rem;
+      font-family: monospace;
+      background: #161616;
+      padding: 10px;
+      border-radius: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #333;
+    }
+    .log-item { padding: 4px 0; border-bottom: 1px solid #242424; word-break: break-all; }
+    .success { color: #51cf66; }
+    .error { color: #ff6b6b; }
+    .warn { color: #fcc419; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>Bulk Save Page As (.html)</h2>
+  <div class="subtitle">Mengambil kode sumber HTML dari setiap link yang Anda tempel dan menyimpannya menjadi file <b>.html</b> di folder Download.</div>
+  
+  <textarea id="urlInput" placeholder="Tempel banyak link halaman web di sini..."></textarea>
+
+  <div class="options">
+    <label for="fetchMode">Metode Ambil:</label>
+    <select id="fetchMode">
+      <option value="direct">Langsung (Untuk web publik / tanpa CORS)</option>
+      <option value="proxy">Bypass CORS (AllOrigins - Jika metode langsung gagal)</option>
+    </select>
+  </div>
+  
+  <div class="btn-group">
+    <button class="btn-paste" onclick="pasteClipboard()">Paste Link</button>
+    <button class="btn-clear" onclick="clearAll()">Hapus</button>
+    <button class="btn-save btn-full" id="btnStart" onclick="startSaveHtml()">Save Semua Sebagai .HTML</button>
+  </div>
+
+  <div id="log">Siap menyimpan halaman menjadi .html...</div>
+</div>
+
+<script>
+  const urlInput = document.getElementById('urlInput');
+  const fetchMode = document.getElementById('fetchMode');
+  const logBox = document.getElementById('log');
+  const btnStart = document.getElementById('btnStart');
+
+  function addLog(text, type = '') {
+    const div = document.createElement('div');
+    div.className = 'log-item ' + type;
+    div.textContent = `[${new Date().toLocaleTimeString()}] ${text}`;
+    logBox.prepend(div);
+  }
+
+  async function pasteClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        urlInput.value += (urlInput.value ? '\n' : '') + text;
+        addLog('Link berhasil ditempel.', 'success');
+      }
+    } catch {
+      addLog('Silakan tempel manual di kotak teks.', 'warn');
+    }
+  }
+
+  function clearAll() {
+    urlInput.value = '';
+    logBox.innerHTML = 'Siap menyimpan halaman menjadi .html...';
+  }
+
+  function makeSafeFilename(url, index) {
+    try {
+      const u = new URL(url);
+      let slug = (u.hostname + u.pathname)
+        .replace(/^www\./, '')
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_|_$/g, '');
+      if (!slug) slug = `page_${index + 1}`;
+      return `${index + 1}_${slug.substring(0, 60)}.html`;
+    } catch {
+      return `page_${index + 1}.html`;
+    }
+  }
+
+  async function fetchHtmlContent(url, mode) {
+    if (mode === 'proxy') {
+      const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+      const res = await fetch(proxyUrl);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!data.contents) throw new Error('Konten kosong');
+      return data.contents;
+    } else {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.text();
+    }
+  }
+
+  function triggerHtmlFileDownload(htmlString, filename) {
+    const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+  }
+
+  async function startSaveHtml() {
+    const urls = [...new Set(urlInput.value.match(/https?:\/\/[^\s"'<>\]\)]+/g) || [])];
+    if (!urls.length) {
+      addLog('Tidak ada link http/https valid.', 'error');
+      return;
+    }
+
+    btnStart.disabled = true;
+    const mode = fetchMode.value;
+    addLog(`Memulai penyimpanan ${urls.length} halaman (Mode: ${mode})...`);
+
+    for (let i = 0; i < urls.length; i++) {
+      const url = urls[i];
+      const filename = makeSafeFilename(url, i);
+      try {
+        let htmlText = await fetchHtmlContent(url, mode);
+        // Tambahkan tag <base> agar gambar/CSS relatif tetap terbaca saat dibuka offline
+        if (htmlText.includes('<head>')) {
+          htmlText = htmlText.replace('<head>', `<head>\n<base href="${url}">`);
+        }
+        triggerHtmlFileDownload(htmlText, filename);
+        addLog(`Tersimpan: ${filename}`, 'success');
+      } catch (err) {
+        addLog(`Gagal (${url}): ${err.message}. Coba ganti ke mode Bypass CORS.`, 'error');
+      }
+
+      if (i < urls.length - 1) {
+        await new Promise(r => setTimeout(r, 900));
+      }
+    }
+
+    addLog('Proses selesai.', 'success');
+    btnStart.disabled = false;
+  }
+</script>
+
+</body>
+</html>
+
