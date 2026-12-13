@@ -7,153 +7,362 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-10">
 
-  <div class="max-w-6xl mx-auto px-4 py-8">
-    <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8">
-      <div>
-        <div class="flex items-center gap-2.5 flex-wrap">
-          <h1 class="text-2xl font-bold text-slate-900">Monitor Pending Pinjaman</h1>
-          <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700">
-            <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Menghubungkan...
-          </span>
+  <!-- =========================================================
+       STICKY HEADER & NAVIGASI 3 TAB (MOBILE-FIRST)
+  ========================================================== -->
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-5xl mx-auto px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight truncate">
+            Monitor Pending Pinjaman
+          </h1>
+          <button type="button" onclick="toggleConnectionDetails()" id="connectionBadge"
+            title="Ketuk untuk melihat detail status sinkronisasi"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 hover:opacity-80 transition cursor-pointer">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-pulse"></span> Memuat...
+          </button>
         </div>
-        <p class="text-sm text-slate-500 mt-1">Pengelompokan otomatis berdasarkan Bulan Jatuh Tempo</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 truncate">
+          Cut-off tgl 28 &bull; Periode ringkas (Des 2026, Jan 2027) &bull; Google Sheets
+        </p>
       </div>
-      <button onclick="loadData()" id="btnRefresh" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 active:scale-[0.99] transition shadow-sm">
-        <span id="refreshIcon" class="inline-block">↻</span> Sinkronkan Data
+
+      <button type="button" onclick="loadData(true)" id="btnRefresh"
+        class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 bg-slate-50 hover:bg-slate-100 active:scale-95 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition">
+        <span id="refreshIcon" class="inline-block text-sm leading-none">↻</span>
+        <span>Sinkronkan</span>
       </button>
     </div>
 
-    <!-- RESUME SECTION -->
-    <section class="mb-8">
-      <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Resume Pinjaman</h2>
+    <!-- Panel Detail Status Koneksi (Opsional saat badge diklik) -->
+    <div id="connectionDetailPanel" class="hidden max-w-5xl mx-auto px-4 pb-3">
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="space-y-0.5">
+          <p id="connectionDetailTitle" class="font-bold text-slate-800">Status Sinkronisasi</p>
+          <p id="connectionDetailDesc" class="text-slate-500 text-[11px]">Memeriksa koneksi ke Google Apps Script...</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="loadData(true)"
+            class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg text-[11px] transition">
+            Sambungkan Ulang
+          </button>
+          <button type="button" onclick="toggleConnectionDetails()"
+            class="px-2.5 py-1.5 bg-white border border-slate-200 text-slate-600 font-medium rounded-lg text-[11px]">
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigasi 3 Tab Sticky di Bawah Header (Nyaman diketuk jempol di HP) -->
+    <nav class="max-w-5xl mx-auto px-4 pb-2.5 pt-1">
+      <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
+        <button type="button" onclick="switchTab('resume')" data-tab="resume"
+          class="tab-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+          </svg>
+          <span>Resume</span>
+        </button>
+
+        <button type="button" onclick="switchTab('input')" data-tab="input"
+          class="tab-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span>Input</span>
+        </button>
+
+        <button type="button" onclick="switchTab('monitoring')" data-tab="monitoring"
+          class="tab-btn relative flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          <span>Monitoring</span>
+          <span id="badgePendingCount"
+            class="hidden px-1.5 py-0.2 bg-rose-500 text-white text-[10px] font-bold rounded-full leading-tight">
+            0
+          </span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- =========================================================
+       KONTEN UTAMA 3 TAB
+  ========================================================== -->
+  <main class="max-w-5xl mx-auto px-4 pt-5">
+
+    <!-- =========================================================
+         TAB 1: RESUME
+    ========================================================== -->
+    <section id="view-resume" class="tab-view space-y-6">
       
-      <!-- 3 Kartu Total Utama -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-slate-500">Total Keseluruhan</p>
-          <p id="resTotalAll" class="text-xl font-bold text-slate-900 mt-1">Rp 0</p>
-          <p id="resCountAll" class="text-xs text-slate-400 mt-1">0 transaksi</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-rose-600">Belum Lunas (Pending)</p>
-          <p id="resTotalBelum" class="text-xl font-bold text-rose-600 mt-1">Rp 0</p>
-          <p id="resCountBelum" class="text-xs text-slate-400 mt-1">0 item pending</p>
-        </div>
-        <div class="bg-white p-5 rounded-xl border-l-4 border-l-emerald-500 border border-slate-200 shadow-sm">
-          <p class="text-xs font-medium text-emerald-600">Sudah Lunas</p>
-          <p id="resTotalLunas" class="text-xl font-bold text-emerald-600 mt-1">Rp 0</p>
-          <p id="resCountLunas" class="text-xs text-slate-400 mt-1">0 item selesai</p>
+      <!-- 3 Kartu Ringkasan Utama -->
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Ringkasan Total</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <!-- Total Keseluruhan -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-medium text-slate-500">Total Keseluruhan</p>
+              <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-xs font-bold">Σ</span>
+            </div>
+            <p id="resTotalAll" class="text-xl sm:text-2xl font-bold text-slate-900 mt-2">Rp 0</p>
+            <p id="resCountAll" class="text-xs text-slate-400 mt-1">0 transaksi</p>
+          </div>
+
+          <!-- Belum Lunas (Pending) -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border-l-4 border-l-rose-500 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-rose-600">Belum Lunas (Pending)</p>
+              <span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 text-[11px] font-bold">Aktif</span>
+            </div>
+            <p id="resTotalBelum" class="text-xl sm:text-2xl font-bold text-rose-600 mt-2">Rp 0</p>
+            <p id="resCountBelum" class="text-xs text-slate-400 mt-1">0 item pending</p>
+          </div>
+
+          <!-- Sudah Lunas -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl border-l-4 border-l-emerald-500 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-semibold text-emerald-600">Sudah Lunas</p>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[11px] font-bold">Selesai</span>
+            </div>
+            <p id="resTotalLunas" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-2">Rp 0</p>
+            <p id="resCountLunas" class="text-xs text-slate-400 mt-1">0 item selesai</p>
+          </div>
         </div>
       </div>
 
-      <!-- Resume Rincian per Bulan Jatuh Tempo -->
-      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Rincian Sisa Tagihan per Bulan Jatuh Tempo</h3>
-        <div id="monthlyResumeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <p class="text-xs text-slate-400">Belum ada data transaksi.</p>
+      <!-- Resume per Periode Jatuh Tempo -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Resume per Periode Jatuh Tempo</h2>
+            <p class="text-xs text-slate-400">Urut kronologis &bull; Aturan cut-off tanggal 28 (tgl &lt; 28 masuk bulan lalu)</p>
+          </div>
+          <span class="text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg self-start sm:self-auto">
+            Ketuk kartu periode untuk filter Monitoring
+          </span>
+        </div>
+
+        <div id="monthlyResumeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div class="col-span-full py-6 text-center text-xs text-slate-400">Belum ada data transaksi.</div>
         </div>
       </div>
+
+      <!-- Resume per Bank / Paylater -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Resume per Bank / Paylater</h2>
+            <p class="text-xs text-slate-400">Rekap sisa tagihan & riwayat lunas berdasarkan penyedia</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="bankResumeSort" onchange="updateResume()"
+              class="px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-slate-50 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="pending_desc">Urut: Sisa Terbesar</option>
+              <option value="alpha_asc">Urut: Nama Bank (A-Z)</option>
+            </select>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-slate-50 text-slate-700 cursor-pointer select-none">
+              <input type="checkbox" id="showAllBanksToggle" onchange="updateResume()" class="rounded text-indigo-600 focus:ring-indigo-500">
+              <span>Tampilkan semua bank</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="bankResumeList" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="col-span-full py-6 text-center text-xs text-slate-400">Belum ada data transaksi per bank.</div>
+        </div>
+      </div>
+
     </section>
 
-    <!-- MAIN GRID: INPUT & MONITOR -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      
-      <!-- FORM INPUT (4 Kolom) -->
-      <div class="lg:col-span-4">
-        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm sticky top-6">
-          <h2 class="text-base font-bold text-slate-900 mb-4">Input Pending Pinjaman</h2>
-          
+    <!-- =========================================================
+         TAB 2: INPUT
+    ========================================================== -->
+    <section id="view-input" class="tab-view hidden">
+      <div class="max-w-lg mx-auto">
+        <div class="bg-white p-5 sm:p-7 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="mb-5">
+            <h2 class="text-lg font-bold text-slate-900">Input Pending Pinjaman</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Catat tagihan baru dan sinkronkan ke Google Spreadsheet</p>
+          </div>
+
           <form id="loanForm" class="space-y-4">
-            <!-- Dropdown Bank (Urut Otomatis A-Z) -->
+            <!-- Bank (Dropdown terurut otomatis A-Z) -->
             <div>
-              <label for="bank" class="block text-xs font-semibold text-slate-700 mb-1">Bank / Paylater</label>
+              <label for="bank" class="block text-xs font-semibold text-slate-700 mb-1.5">Bank / Paylater</label>
               <select id="bank" required
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
                 <option value="" disabled selected>Pilih Bank / Paylater...</option>
               </select>
             </div>
 
-            <!-- Nominal -->
+            <!-- Nominal (Rp) dengan Live Preview -->
             <div>
-              <label for="nominal" class="block text-xs font-semibold text-slate-700 mb-1">Nominal (Rp)</label>
-              <input type="number" id="nominal" required min="1" placeholder="Contoh: 5000000"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+              <label for="nominal" class="block text-xs font-semibold text-slate-700 mb-1.5">Nominal (Rp)</label>
+              <input type="number" id="nominal" required min="1" step="any" inputmode="numeric"
+                placeholder="Contoh: 1500000" oninput="updateNominalPreview()"
+                class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+              <div class="flex items-center justify-between mt-1.5 px-1">
+                <span class="text-[11px] text-slate-400">Format Rupiah:</span>
+                <span id="nominalPreview" class="text-xs font-bold text-indigo-600">Rp 0</span>
+              </div>
             </div>
 
-            <!-- Jatuh Tempo -->
+            <!-- Tanggal Jatuh Tempo dengan Live Preview Periode -->
             <div>
-              <label for="jatuhTempo" class="block text-xs font-semibold text-slate-700 mb-1">Jatuh Tempo</label>
-              <input type="date" id="jatuhTempo" required
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
-              <p class="text-[11px] text-slate-400 mt-1.5">Bulan jatuh tempo akan terkelompok otomatis dari tanggal ini.</p>
+              <label for="jatuhTempo" class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Jatuh Tempo</label>
+              <input type="date" id="jatuhTempo" required onchange="updatePeriodPreview()"
+                class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+              
+              <!-- Live Preview Periode -->
+              <div id="periodPreviewBox" class="mt-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                <div>
+                  <p id="periodPreviewText" class="text-xs font-semibold text-slate-700">
+                    Masuk Periode: <span class="text-slate-400 font-normal">Pilih tanggal</span>
+                  </p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">(Aturan cut-off tgl 28: tgl &lt; 28 masuk bulan lalu)</p>
+                </div>
+                <span id="periodPreviewBadge" class="shrink-0 px-3 py-1 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold">
+                  -
+                </span>
+              </div>
             </div>
 
-            <button type="submit" id="btnSubmit"
-              class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm rounded-xl transition shadow-sm">
-              Simpan ke Spreadsheet
-            </button>
+            <!-- Tombol Simpan -->
+            <div class="pt-2 space-y-2.5">
+              <button type="submit" id="btnSubmit"
+                class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-semibold text-sm rounded-xl transition shadow-sm flex items-center justify-center gap-2">
+                <span>Simpan ke Spreadsheet</span>
+              </button>
+
+              <div id="postSaveActions" class="hidden grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="switchTab('resume')"
+                  class="py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-xs rounded-xl transition">
+                  Lihat Resume
+                </button>
+                <button type="button" onclick="switchTab('monitoring')"
+                  class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-xl transition">
+                  Lihat Monitoring
+                </button>
+              </div>
+            </div>
           </form>
         </div>
       </div>
+    </section>
 
-      <!-- TABEL MONITOR (8 Kolom) -->
-      <div class="lg:col-span-8">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h2 class="text-base font-bold text-slate-900">Monitor Data Pinjaman</h2>
-            
-            <!-- Filter Bulan Jatuh Tempo & Status -->
-            <div class="flex flex-wrap gap-2">
-              <select id="filterBulan" onchange="renderTable()" class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="ALL">Semua Bulan Jatuh Tempo</option>
-              </select>
-              <select id="filterStatus" onchange="renderTable()" class="px-3 py-2 border border-slate-300 rounded-xl text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="ALL">Semua Status</option>
-                <option value="Belum">Belum Lunas</option>
-                <option value="Lunas">Lunas</option>
-              </select>
-            </div>
+    <!-- =========================================================
+         TAB 3: MONITORING
+    ========================================================== -->
+    <section id="view-monitoring" class="tab-view hidden space-y-4">
+      
+      <!-- Filter Bar Ringkas -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Daftar Tagihan (<span id="monitorCount">0</span>)</h2>
+            <p class="text-[11px] text-slate-400">Ubah status Belum / Lunas langsung pada baris tagihan</p>
           </div>
+          <button type="button" onclick="resetFilters()" id="btnResetFilter"
+            class="hidden text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-2.5 py-1 rounded-lg bg-indigo-50 transition">
+            Reset Filter
+          </button>
+        </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                  <th class="py-3.5 px-4">Bulan Jatuh Tempo</th>
-                  <th class="py-3.5 px-4">Bank</th>
-                  <th class="py-3.5 px-4 text-right">Nominal</th>
-                  <th class="py-3.5 px-4 text-center">Tgl Jatuh Tempo</th>
-                  <th class="py-3.5 px-4 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
-                <tr>
-                  <td colspan="5" class="py-8 text-center text-slate-400">Belum ada data pinjaman. Silakan input data baru.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <!-- Filter Periode (Hanya menampilkan label ringkas seperti Des 2026, Jan 2027) -->
+          <select id="filterBulan" onchange="renderMonitoring()"
+            class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Semua Periode</option>
+          </select>
+
+          <!-- Filter Bank -->
+          <select id="filterBank" onchange="renderMonitoring()"
+            class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Semua Bank</option>
+          </select>
+
+          <!-- Filter Status -->
+          <select id="filterStatus" onchange="renderMonitoring()"
+            class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Semua Status</option>
+            <option value="Belum">Belum</option>
+            <option value="Lunas">Lunas</option>
+          </select>
+        </div>
+
+        <!-- Bar Subtotal Hasil Filter -->
+        <div id="filteredSummaryBar" class="hidden pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+          <span class="text-slate-500">Subtotal hasil filter:</span>
+          <span id="filteredTotalRp" class="font-bold text-slate-900">Rp 0</span>
         </div>
       </div>
 
-    </div>
-  </div>
+      <!-- Daftar Data Monitoring (Tabel Desktop & Kartu Mobile) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <!-- Tampilan Tabel Desktop -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-3.5 px-4">Periode</th>
+                <th class="py-3.5 px-4">Bank</th>
+                <th class="py-3.5 px-4 text-right">Nominal</th>
+                <th class="py-3.5 px-4 text-center">Jatuh Tempo</th>
+                <th class="py-3.5 px-4 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="tableBodyDesktop" class="divide-y divide-slate-100 text-sm">
+              <tr>
+                <td colspan="5" class="py-10 text-center text-slate-400 text-xs">Memuat data...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Tampilan Kartu Rapi Mobile -->
+        <div id="cardListMobile" class="md:hidden divide-y divide-slate-100">
+          <div class="py-10 text-center text-slate-400 text-xs">Memuat data...</div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg z-50 transition"></div>
+  <div id="toast" class="fixed bottom-5 right-4 left-4 sm:left-auto sm:max-w-sm z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg text-center sm:text-left transition"></div>
 
   <script>
-    // URL Google Apps Script Web App Anda
+    // =========================================================
+    // KONFIGURASI ENDPOINT & KONSTANTA MASTER
+    // =========================================================
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbztkBGyLNyMBn7DvAlICGISliODY_NzhrO-h-FFaoUVA0_9urGXQhxCglkIchy1lEgS/exec";
+    const LOCAL_STORAGE_KEY = "pending_pinjaman_cache";
+    const FETCH_TIMEOUT_MS = 9000;
 
-    // Daftar Bank / Paylater yang akan diurutkan otomatis (A-Z)
-    const BANK_LIST = [
+    // Daftar Bank & Paylater terurut otomatis A-Z
+    const RAW_BANKS = [
       "Mandiri CC Skyz",
       "Mandiri CC Shopee",
       "Kredivo",
@@ -163,21 +372,39 @@
       "Dana Cicil",
       "SuperBank",
       "Allo Paylater",
-      "Honnest"
+      "Honest"
+    ];
+    const BANK_LIST = [...RAW_BANKS].sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
+
+    // Singkatan 3 huruf bulan Indonesia sesuai spesifikasi (Jan, Feb, Mar, Apr, Mei, Jun, Jul, Agu, Sep, Okt, Nov, Des)
+    const SHORT_MONTHS_ID = [
+      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+      "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
     ];
 
-    // State data awal kosong
+    // Peta nama bulan Indonesia & Inggris ke nomor bulan 1-12
+    const MONTH_NAME_TO_NUM = {
+      jan: 1, january: 1, januari: 1,
+      feb: 2, february: 2, februari: 2,
+      mar: 3, march: 3, maret: 3,
+      apr: 4, april: 4,
+      may: 5, mei: 5,
+      jun: 6, june: 6, juni: 6,
+      jul: 7, july: 7, juli: 7,
+      aug: 8, august: 8, agu: 8, agt: 8, agustus: 8,
+      sep: 9, sept: 9, september: 9,
+      oct: 10, october: 10, okt: 10, oktober: 10,
+      nov: 11, november: 11,
+      dec: 12, december: 12, des: 12, desember: 12
+    };
+
+    // State aplikasi (kosong di awal, tanpa dummy data hardcoded)
     let allLoans = [];
+    let activeTab = "resume";
 
-    // Mengisi dan mengurutkan dropdown Bank secara alfabetis
-    function initBankDropdown() {
-      const select = document.getElementById("bank");
-      const sortedBanks = [...BANK_LIST].sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
-
-      select.innerHTML = `<option value="" disabled selected>Pilih Bank / Paylater...</option>` +
-        sortedBanks.map(bankName => `<option value="${bankName}">${bankName}</option>`).join("");
-    }
-
+    // =========================================================
+    // PARSER TANGGAL & PERHITUNGAN PERIODE CUT-OFF 28
+    // =========================================================
     const formatRupiah = (num) => {
       return new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -186,19 +413,329 @@
       }).format(num || 0);
     };
 
-    const getMonthYearLabel = (dateStr) => {
-      if (!dateStr) return "-";
-      const months = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-      ];
-      const parts = dateStr.split("-");
-      if (parts.length < 2) return dateStr;
-      const year = parts[0];
-      const monthIdx = parseInt(parts[1], 10) - 1;
-      return `${months[monthIdx] || parts[1]} ${year}`;
-    };
+    /**
+     * parseDateRobust(rawInput):
+     * Mengekstrak { year, month (1-12), day (1-31), ymd, isMonthOnly } secara kebal timezone
+     * dari berbagai format string tanggal / bulan-tahun Google Sheets & Apps Script.
+     */
+    function parseDateRobust(rawInput) {
+      if (rawInput === null || rawInput === undefined) return null;
 
+      // Jika sudah berupa objek Date valid
+      if (rawInput instanceof Date && !isNaN(rawInput.getTime())) {
+        const y = rawInput.getFullYear();
+        const m = rawInput.getMonth() + 1;
+        const d = rawInput.getDate();
+        return {
+          year: y,
+          month: m,
+          day: d,
+          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+          isMonthOnly: false
+        };
+      }
+
+      const str = String(rawInput).trim();
+      if (!str || str === "-" || str.toLowerCase() === "null" || str.toLowerCase() === "undefined") {
+        return null;
+      }
+
+      // (a) Format JS Date String: "Fri Jan 01 2027 07:00:00 GMT+0700 (Western Indonesia Time)"
+      // Ekstrak nama bulan Inggris, tanggal, dan tahun 4 digit dengan Regex sebelum new Date()
+      const jsDateRegex = /(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)?[a-z]*,?\s*(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})(?:\s+\d{1,2}:\d{2}|$)/i;
+      const jsMatch = str.match(jsDateRegex);
+      if (jsMatch) {
+        const monthNum = MONTH_NAME_TO_NUM[jsMatch[1].toLowerCase()];
+        const d = parseInt(jsMatch[2], 10);
+        const y = parseInt(jsMatch[3], 10);
+        if (monthNum && d >= 1 && d <= 31 && y >= 1900) {
+          return {
+            year: y,
+            month: monthNum,
+            day: d,
+            ymd: `${y}-${String(monthNum).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+            isMonthOnly: false
+          };
+        }
+      }
+
+      // (b) Format ISO: "YYYY-MM-DD" atau "YYYY-MM-DDTHH:mm:ss.sssZ"
+      const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s].*)?$/);
+      if (isoMatch) {
+        const y = parseInt(isoMatch[1], 10);
+        const m = parseInt(isoMatch[2], 10);
+        const d = parseInt(isoMatch[3], 10);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return {
+            year: y,
+            month: m,
+            day: d,
+            ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+            isMonthOnly: false
+          };
+        }
+      }
+
+      // (c) Format lokal: "DD/MM/YYYY" atau "DD-MM-YYYY"
+      const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\s.*)?$/);
+      if (dmyMatch) {
+        const d = parseInt(dmyMatch[1], 10);
+        const m = parseInt(dmyMatch[2], 10);
+        const y = parseInt(dmyMatch[3], 10);
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return {
+            year: y,
+            month: m,
+            day: d,
+            ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+            isMonthOnly: false
+          };
+        }
+      }
+
+      // Format teks tanggal lengkap Indonesia/Inggris: "01 Jan 2027" atau "27 Desember 2026"
+      const dMonthYMatch = str.match(/^(\d{1,2})\s+([A-Za-z]{3,10})\s+(\d{4})$/);
+      if (dMonthYMatch) {
+        const d = parseInt(dMonthYMatch[1], 10);
+        const monthNum = MONTH_NAME_TO_NUM[dMonthYMatch[2].toLowerCase()];
+        const y = parseInt(dMonthYMatch[3], 10);
+        if (monthNum && d >= 1 && d <= 31) {
+          return {
+            year: y,
+            month: monthNum,
+            day: d,
+            ymd: `${y}-${String(monthNum).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+            isMonthOnly: false
+          };
+        }
+      }
+
+      // (e) Format teks bulan-tahun saja (misal "January 2027", "Des 2026", "Desember 2026")
+      const monthYearMatch = str.match(/^([A-Za-z]{3,10})[\s\-\/]+(\d{4})$/);
+      if (monthYearMatch) {
+        const monthNum = MONTH_NAME_TO_NUM[monthYearMatch[1].toLowerCase()];
+        const y = parseInt(monthYearMatch[2], 10);
+        if (monthNum && y >= 1900) {
+          return {
+            year: y,
+            month: monthNum,
+            day: 28, // Sudah merepresentasikan periode bulan tersebut secara langsung
+            ymd: "",
+            isMonthOnly: true
+          };
+        }
+      }
+
+      // (d) Fallback terakhir menggunakan new Date(str) jika valid
+      const fallbackDate = new Date(str);
+      if (!isNaN(fallbackDate.getTime())) {
+        const y = fallbackDate.getFullYear();
+        const m = fallbackDate.getMonth() + 1;
+        const d = fallbackDate.getDate();
+        return {
+          year: y,
+          month: m,
+          day: d,
+          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+          isMonthOnly: false
+        };
+      }
+
+      return null;
+    }
+
+    /**
+     * computePeriodeCutOff28(primaryDateRaw, fallbackPeriodRaw):
+     * Menghitung periode bulan ringkas ('Des 2026', 'Jan 2027') & sortKey kronologis:
+     * - Jika tanggal persis tersedia:
+     *   - day < 28 (1 s/d 27) -> mundur 1 bulan
+     *   - day >= 28 (28 s/d 31) -> tetap di bulan tersebut
+     * - Jika tanggal persis kosong, fallback ke teks periode (misal 'January 2027' -> 'Jan 2027')
+     */
+    function computePeriodeCutOff28(primaryDateRaw, fallbackPeriodRaw = null) {
+      let parsed = parseDateRobust(primaryDateRaw);
+
+      if (!parsed && fallbackPeriodRaw) {
+        parsed = parseDateRobust(fallbackPeriodRaw);
+      }
+
+      if (!parsed) {
+        return {
+          periodeLabel: "Belum Terjadwal",
+          sortKey: 999999,
+          displayDate: "-"
+        };
+      }
+
+      let { year, month, day, isMonthOnly } = parsed;
+
+      // Terapkan aturan cut-off tanggal 28 hanya jika memiliki tanggal kalender persis
+      if (!isMonthOnly && day < 28) {
+        month -= 1;
+        if (month < 1) {
+          month = 12;
+          year -= 1;
+        }
+      }
+
+      const monthIndex0 = month - 1; // 0 s/d 11
+      const periodeLabel = `${SHORT_MONTHS_ID[monthIndex0]} ${year}`;
+      const sortKey = year * 12 + monthIndex0;
+
+      const displayDate = !isMonthOnly
+        ? `${String(day).padStart(2, "0")} ${SHORT_MONTHS_ID[parsed.month - 1]} ${parsed.year}`
+        : periodeLabel;
+
+      return {
+        periodeLabel,
+        sortKey,
+        displayDate
+      };
+    }
+
+    /**
+     * Normalisasi fleksibel setiap baris JSON dari Google Apps Script / Cache
+     * Menangani variasi nama field: jatuhTempo / jatuh_tempo / tanggalJatuhTempo / dueDate
+     * dan bulanJatuhTempo / bulan_jatuh_tempo / periode.
+     */
+    function normalizeLoanItem(rawItem) {
+      const item = rawItem || {};
+
+      const rawDueDate =
+        item.jatuhTempo ??
+        item.jatuh_tempo ??
+        item.tanggalJatuhTempo ??
+        item.tanggal_jatuh_tempo ??
+        item.dueDate ??
+        item["Jatuh Tempo"] ??
+        "";
+
+      const rawFallbackPeriod =
+        item.bulanJatuhTempo ??
+        item.bulan_jatuh_tempo ??
+        item.periode ??
+        item.rule ??
+        item["Bulan Jatuh Tempo"] ??
+        "";
+
+      const rawBank =
+        item.bank ??
+        item.Bank ??
+        item.namaBank ??
+        "Lainnya";
+
+      const rawNominal =
+        item.nominal ??
+        item.Nominal ??
+        item.jumlah ??
+        0;
+
+      const rawStatus =
+        item.status ??
+        item.Status ??
+        "Belum";
+
+      const rawId =
+        item.id ??
+        item.ID ??
+        `PJN-${Math.random().toString(36).slice(2, 8)}`;
+
+      // Normalisasi typo "Honnest" -> "Honest"
+      const trimmedBank = String(rawBank).trim();
+      const cleanBank = trimmedBank.toLowerCase() === "honnest" ? "Honest" : (trimmedBank || "Lainnya");
+
+      // Bersihkan nominal jika berupa string berformat (misal "Rp 1.500.000")
+      const numericNominal = typeof rawNominal === "number"
+        ? rawNominal
+        : Number(String(rawNominal).replace(/[^\d.-]/g, "")) || 0;
+
+      const cleanStatus = String(rawStatus).trim().toLowerCase() === "lunas" ? "Lunas" : "Belum";
+
+      const computed = computePeriodeCutOff28(rawDueDate, rawFallbackPeriod);
+      const parsedExact = parseDateRobust(rawDueDate);
+
+      return {
+        id: String(rawId),
+        bank: cleanBank,
+        nominal: numericNominal,
+        status: cleanStatus,
+        jatuhTempo: parsedExact && parsedExact.ymd ? parsedExact.ymd : String(rawDueDate || ""),
+        periodeLabel: computed.periodeLabel,
+        sortKey: computed.sortKey,
+        displayDate: computed.displayDate
+      };
+    }
+
+    // =========================================================
+    // NAVIGASI 3 TAB
+    // =========================================================
+    function switchTab(tabName) {
+      activeTab = tabName;
+
+      document.querySelectorAll(".tab-view").forEach(el => el.classList.add("hidden"));
+      const targetView = document.getElementById(`view-${tabName}`);
+      if (targetView) targetView.classList.remove("hidden");
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const isSelected = btn.dataset.tab === tabName;
+        if (isSelected) {
+          btn.className = "tab-btn relative flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-indigo-600 shadow-xs transition";
+        } else {
+          btn.className = "tab-btn relative flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition";
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function jumpToMonitoringWithFilter({ periode = "ALL", bank = "ALL", status = "ALL" }) {
+      populateFilterDropdowns();
+      document.getElementById("filterBulan").value = periode;
+      document.getElementById("filterBank").value = bank;
+      document.getElementById("filterStatus").value = status;
+      renderMonitoring();
+      switchTab("monitoring");
+    }
+
+    // =========================================================
+    // DROPDOWN BANK & LIVE PREVIEW INPUT
+    // =========================================================
+    function initBankDropdowns() {
+      const inputBank = document.getElementById("bank");
+      inputBank.innerHTML = `<option value="" disabled selected>Pilih Bank / Paylater...</option>` +
+        BANK_LIST.map(b => `<option value="${b}">${b}</option>`).join("");
+
+      const filterBank = document.getElementById("filterBank");
+      filterBank.innerHTML = `<option value="ALL">Semua Bank</option>` +
+        BANK_LIST.map(b => `<option value="${b}">${b}</option>`).join("");
+    }
+
+    function updateNominalPreview() {
+      const val = Number(document.getElementById("nominal").value) || 0;
+      document.getElementById("nominalPreview").textContent = formatRupiah(val);
+    }
+
+    function updatePeriodPreview() {
+      const dateVal = document.getElementById("jatuhTempo").value;
+      const textEl = document.getElementById("periodPreviewText");
+      const badgeEl = document.getElementById("periodPreviewBadge");
+
+      if (!dateVal) {
+        textEl.innerHTML = `Masuk Periode: <span class="text-slate-400 font-normal">Pilih tanggal</span>`;
+        badgeEl.textContent = "-";
+        badgeEl.className = "shrink-0 px-3 py-1 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold";
+        return;
+      }
+
+      const info = computePeriodeCutOff28(dateVal);
+      textEl.innerHTML = `Masuk Periode: <strong class="text-indigo-700">${info.periodeLabel}</strong>`;
+      badgeEl.textContent = info.periodeLabel;
+      badgeEl.className = "shrink-0 px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold shadow-xs";
+    }
+
+    // =========================================================
+    // SINKRONISASI DATA DENGAN GOOGLE APPS SCRIPT + CACHE LOKAL
+    // =========================================================
     const showToast = (msg) => {
       const toast = document.getElementById("toast");
       toast.textContent = msg;
@@ -207,176 +744,335 @@
       window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
     };
 
-    const setConnectionStatus = (connected) => {
-      const badge = document.getElementById("connectionBadge");
-      if (connected) {
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700";
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Terhubung ke Spreadsheet`;
-      } else {
-        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800";
-        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Mode Lokal (Preview)`;
-      }
-    };
+    function toggleConnectionDetails() {
+      document.getElementById("connectionDetailPanel").classList.toggle("hidden");
+    }
 
-    async function loadData() {
+    function setConnectionStatus(online, reason = "") {
+      const badge = document.getElementById("connectionBadge");
+      const detailTitle = document.getElementById("connectionDetailTitle");
+      const detailDesc = document.getElementById("connectionDetailDesc");
+
+      if (online) {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 hover:opacity-80 transition cursor-pointer";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online &bull; Sheets`;
+        detailTitle.textContent = "Terhubung ke Google Sheets";
+        detailDesc.textContent = "Data berhasil dimuat dan disinkronkan secara langsung dengan Google Apps Script.";
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200 hover:opacity-80 transition cursor-pointer";
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Offline Cache`;
+        detailTitle.textContent = "Menggunakan Penyimpanan Lokal (Cache Browser)";
+        detailDesc.textContent = reason
+          ? `Tidak dapat menjangkau server Apps Script (${reason}). Perubahan tetap tersimpan di perangkat ini.`
+          : "Tidak dapat menjangkau server Apps Script saat ini. Data dimuat dari penyimpanan lokal.";
+      }
+    }
+
+    function saveLocalBackup() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(allLoans));
+      } catch (e) {
+        // Abaikan jika localStorage dibatasi oleh mode incognito
+      }
+    }
+
+    function loadLocalBackup() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.map(normalizeLoanItem) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = FETCH_TIMEOUT_MS) {
+      const controller = new AbortController();
+      const timerId = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, {
+          ...options,
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timerId);
+      }
+    }
+
+    async function loadData(manual = false) {
       const icon = document.getElementById("refreshIcon");
       icon.classList.add("animate-spin");
 
+      // Tampilkan cache lokal lebih dulu agar layar langsung responsif
+      const cachedItems = loadLocalBackup();
+      if (allLoans.length === 0 && cachedItems.length > 0) {
+        allLoans = cachedItems;
+        refreshAllViews();
+      }
+
       try {
-        const res = await fetch(SCRIPT_URL);
-        if (!res.ok) throw new Error("Network response was not ok");
-        const json = await res.json();
-        if (json.status === "success" && Array.isArray(json.data)) {
-          allLoans = json.data;
+        // GET tanpa custom header agar bebas preflight CORS + mengikuti redirect Google Apps Script
+        const fetchUrl = `${SCRIPT_URL}${SCRIPT_URL.includes("?") ? "&" : "?"}t=${Date.now()}`;
+        const res = await fetchWithTimeout(fetchUrl, {
+          method: "GET",
+          redirect: "follow"
+        }, FETCH_TIMEOUT_MS);
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const textBody = await res.text();
+        let json;
+        try {
+          json = JSON.parse(textBody);
+        } catch (parseErr) {
+          throw new Error("Respons server bukan JSON");
+        }
+
+        // Tangani baik format { status: "success", data: [...] } maupun array langsung [...]
+        let rawList = null;
+        if (Array.isArray(json)) {
+          rawList = json;
+        } else if (json && Array.isArray(json.data)) {
+          rawList = json.data;
+        } else if (json && Array.isArray(json.records)) {
+          rawList = json.records;
+        }
+
+        if (rawList !== null) {
+          allLoans = rawList.map(normalizeLoanItem);
+          saveLocalBackup();
           setConnectionStatus(true);
+          if (manual) showToast("Berhasil tersinkronisasi dengan Google Sheets.");
         } else {
-          throw new Error("Invalid response format");
+          throw new Error(json?.message || "Struktur data JSON tidak dikenali");
         }
       } catch (err) {
-        // Tetap gunakan state lokal kosong jika diblokir sandbox preview
-        setConnectionStatus(false);
+        const reasonText = err.name === "AbortError"
+          ? "Timeout koneksi 9 detik"
+          : (err.message || "Koneksi terblokir / offline");
+
+        allLoans = loadLocalBackup();
+        setConnectionStatus(false, reasonText);
+
+        if (manual) {
+          showToast("Gagal menjangkau Sheets. Menggunakan data lokal.");
+        }
       } finally {
-        populateMonthFilter();
-        updateResume();
-        renderTable();
+        refreshAllViews();
         icon.classList.remove("animate-spin");
       }
     }
 
-    function populateMonthFilter() {
-      const select = document.getElementById("filterBulan");
-      const currentVal = select.value;
-      const uniqueMonths = [...new Set(allLoans.map(item => item.bulanJatuhTempo).filter(Boolean))];
+    function refreshAllViews() {
+      populateFilterDropdowns();
+      updateResume();
+      renderMonitoring();
+      updatePendingBadge();
+    }
 
-      select.innerHTML = `<option value="ALL">Semua Bulan Jatuh Tempo</option>` +
-        uniqueMonths.map(m => `<option value="${m}">${m}</option>`).join("");
-
-      if (uniqueMonths.includes(currentVal)) {
-        select.value = currentVal;
+    function updatePendingBadge() {
+      const pendingCount = allLoans.filter(x => x.status !== "Lunas").length;
+      const badge = document.getElementById("badgePendingCount");
+      if (pendingCount > 0) {
+        badge.textContent = pendingCount;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
       }
     }
 
+    // =========================================================
+    // TAB 1: RESUME (TOTAL, PER PERIODE KRONOLOGIS, PER BANK)
+    // =========================================================
     function updateResume() {
       let totalAll = 0, totalBelum = 0, totalLunas = 0;
       let countBelum = 0, countLunas = 0;
+
       const monthlyMap = {};
+      const bankMap = {};
+
+      BANK_LIST.forEach(bankName => {
+        bankMap[bankName] = {
+          bank: bankName,
+          total: 0,
+          belum: 0,
+          lunas: 0,
+          countAll: 0,
+          countBelum: 0
+        };
+      });
 
       allLoans.forEach(item => {
-        const nom = Number(item.nominal) || 0;
-        const bulan = item.bulanJatuhTempo || "Tanpa Bulan";
+        const nom = item.nominal;
+        const periode = item.periodeLabel;
+        const sortKey = item.sortKey;
+        const bankName = item.bank || "Lainnya";
+
         totalAll += nom;
 
-        if (!monthlyMap[bulan]) {
-          monthlyMap[bulan] = { total: 0, belum: 0, lunas: 0, countBelum: 0 };
+        if (!monthlyMap[periode]) {
+          monthlyMap[periode] = {
+            label: periode,
+            sortKey,
+            total: 0,
+            belum: 0,
+            lunas: 0,
+            countBelum: 0,
+            countAll: 0
+          };
         }
-        monthlyMap[bulan].total += nom;
+        monthlyMap[periode].total += nom;
+        monthlyMap[periode].countAll += 1;
+
+        if (!bankMap[bankName]) {
+          bankMap[bankName] = {
+            bank: bankName,
+            total: 0,
+            belum: 0,
+            lunas: 0,
+            countAll: 0,
+            countBelum: 0
+          };
+        }
+        bankMap[bankName].total += nom;
+        bankMap[bankName].countAll += 1;
 
         if (item.status === "Lunas") {
           totalLunas += nom;
           countLunas++;
-          monthlyMap[bulan].lunas += nom;
+          monthlyMap[periode].lunas += nom;
+          bankMap[bankName].lunas += nom;
         } else {
           totalBelum += nom;
           countBelum++;
-          monthlyMap[bulan].belum += nom;
-          monthlyMap[bulan].countBelum++;
+          monthlyMap[periode].belum += nom;
+          monthlyMap[periode].countBelum += 1;
+          bankMap[bankName].belum += nom;
+          bankMap[bankName].countBelum += 1;
         }
       });
 
+      // 1. Update 3 Kartu Utama
       document.getElementById("resTotalAll").textContent = formatRupiah(totalAll);
       document.getElementById("resCountAll").textContent = `${allLoans.length} transaksi`;
-      
+
       document.getElementById("resTotalBelum").textContent = formatRupiah(totalBelum);
       document.getElementById("resCountBelum").textContent = `${countBelum} item pending`;
 
       document.getElementById("resTotalLunas").textContent = formatRupiah(totalLunas);
       document.getElementById("resCountLunas").textContent = `${countLunas} item selesai`;
 
-      const grid = document.getElementById("monthlyResumeGrid");
-      const months = Object.keys(monthlyMap);
+      // 2. Render Kartu Resume per Periode Jatuh Tempo (Urut Kronologis Ascending)
+      const monthlyGrid = document.getElementById("monthlyResumeGrid");
+      const sortedMonths = Object.values(monthlyMap).sort((a, b) => a.sortKey - b.sortKey);
 
-      if (months.length === 0) {
-        grid.innerHTML = `<p class="text-xs text-slate-400">Belum ada data transaksi.</p>`;
-        return;
-      }
-
-      grid.innerHTML = months.map(bulan => {
-        const m = monthlyMap[bulan];
-        const isAllPaid = m.belum === 0;
-        return `
-          <div class="p-3.5 rounded-xl border transition ${isAllPaid ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="text-xs font-bold text-slate-800">${bulan}</span>
-              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap ${isAllPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-                ${isAllPaid ? 'Lunas Semua' : `${m.countBelum} Pending`}
-              </span>
+      if (sortedMonths.length === 0) {
+        monthlyGrid.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">Belum ada data transaksi.</div>`;
+      } else {
+        monthlyGrid.innerHTML = sortedMonths.map(m => {
+          const isAllPaid = m.belum === 0;
+          const safeLabel = m.label.replace(/'/g, "\\'");
+          return `
+            <div onclick="jumpToMonitoringWithFilter({ periode: '${safeLabel}' })"
+              class="cursor-pointer p-3.5 rounded-xl border transition hover:shadow-md active:scale-[0.99] ${isAllPaid ? 'bg-emerald-50/40 border-emerald-200' : 'bg-slate-50/70 border-slate-200 hover:border-indigo-300'}">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${isAllPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
+                  ${m.label}
+                </span>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${isAllPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                  ${isAllPaid ? 'Lunas Semua' : `${m.countBelum} Pending`}
+                </span>
+              </div>
+              <p class="text-base font-bold ${isAllPaid ? 'text-emerald-700' : 'text-rose-600'}">
+                ${formatRupiah(m.belum)}
+              </p>
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1 pt-1 border-t border-slate-200/60">
+                <span>Total bulan ini: ${formatRupiah(m.total)}</span>
+                <span>${m.countAll} item</span>
+              </div>
             </div>
-            <p class="text-sm font-bold ${isAllPaid ? 'text-emerald-700' : 'text-rose-600'}">${formatRupiah(m.belum)}</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">Total bulan ini: ${formatRupiah(m.total)}</p>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function renderTable() {
-      const fBulan = document.getElementById("filterBulan").value;
-      const fStatus = document.getElementById("filterStatus").value;
-      const tbody = document.getElementById("tableBody");
-
-      if (allLoans.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada data pinjaman. Silakan input data baru.</td></tr>`;
-        return;
+          `;
+        }).join("");
       }
 
-      const filtered = allLoans.filter(item => {
-        const matchBulan = fBulan === "ALL" || item.bulanJatuhTempo === fBulan;
-        const matchStatus = fStatus === "ALL" || item.status === fStatus;
-        return matchBulan && matchStatus;
-      });
+      // 3. Render Rekap per Bank / Paylater
+      const bankListContainer = document.getElementById("bankResumeList");
+      const showAllBanks = document.getElementById("showAllBanksToggle").checked;
+      const sortMode = document.getElementById("bankResumeSort").value;
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">Tidak ada data yang sesuai filter.</td></tr>`;
-        return;
+      let bankEntries = Object.values(bankMap);
+      if (!showAllBanks) {
+        bankEntries = bankEntries.filter(b => b.countAll > 0);
       }
 
-      tbody.innerHTML = filtered.map(item => {
-        const isLunas = item.status === "Lunas";
-        const statusStyle = isLunas
-          ? "bg-emerald-100 text-emerald-800 border-emerald-300"
-          : "bg-rose-100 text-rose-800 border-rose-300";
+      if (sortMode === "pending_desc") {
+        bankEntries.sort((a, b) => {
+          if (b.belum !== a.belum) return b.belum - a.belum;
+          if (b.total !== a.total) return b.total - a.total;
+          return a.bank.localeCompare(b.bank, "id");
+        });
+      } else {
+        bankEntries.sort((a, b) => a.bank.localeCompare(b.bank, "id"));
+      }
 
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-3.5 px-4 whitespace-nowrap">
-              <span class="inline-block px-2.5 py-0.5 text-xs font-semibold rounded-lg border bg-indigo-50 text-indigo-700 border-indigo-200">
-                ${item.bulanJatuhTempo}
-              </span>
-            </td>
-            <td class="py-3.5 px-4 font-semibold text-slate-800">${item.bank}</td>
-            <td class="py-3.5 px-4 text-right font-mono font-medium text-slate-900 whitespace-nowrap">${formatRupiah(item.nominal)}</td>
-            <td class="py-3.5 px-4 text-center text-slate-600 text-xs whitespace-nowrap">${item.jatuhTempo}</td>
-            <td class="py-3.5 px-4 text-center">
-              <select onchange="changeStatus('${item.id}', this.value)"
-                class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer focus:outline-none transition ${statusStyle}">
-                <option value="Belum" ${!isLunas ? "selected" : ""}>Belum</option>
-                <option value="Lunas" ${isLunas ? "selected" : ""}>Lunas</option>
-              </select>
-            </td>
-          </tr>
-        `;
-      }).join("");
+      if (bankEntries.length === 0) {
+        bankListContainer.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-slate-400">Belum ada data transaksi per bank.</div>`;
+      } else {
+        bankListContainer.innerHTML = bankEntries.map(b => {
+          const hasPending = b.belum > 0;
+          const isEmpty = b.countAll === 0;
+          const safeBank = b.bank.replace(/'/g, "\\'");
+          return `
+            <div onclick="jumpToMonitoringWithFilter({ bank: '${safeBank}' })"
+              class="cursor-pointer p-3.5 rounded-xl border transition hover:shadow-md active:scale-[0.99] ${isEmpty ? 'bg-slate-50/40 border-slate-100 opacity-70' : hasPending ? 'bg-white border-slate-200 hover:border-indigo-300' : 'bg-emerald-50/30 border-emerald-200'}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold text-slate-900">${b.bank}</span>
+                ${isEmpty
+                  ? `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">0 tagihan</span>`
+                  : hasPending
+                    ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${b.countBelum} pending</span>`
+                    : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Lunas</span>`
+                }
+              </div>
+
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-[11px] text-slate-500">Belum Lunas:</span>
+                <span class="text-sm font-bold ${hasPending ? 'text-rose-600' : 'text-slate-700'}">${formatRupiah(b.belum)}</span>
+              </div>
+
+              <div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Lunas: <strong class="text-emerald-600 font-semibold">${formatRupiah(b.lunas)}</strong></span>
+                <span>Total: <strong class="text-slate-600 font-semibold">${formatRupiah(b.total)}</strong></span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
     }
 
+    // =========================================================
+    // TAB 2: FORM INPUT & SIMPAN KE GOOGLE SHEETS
+    // =========================================================
     document.getElementById("loanForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("btnSubmit");
-      btn.disabled = true;
-      btn.textContent = "Menyimpan...";
+      const postSaveBox = document.getElementById("postSaveActions");
+      postSaveBox.classList.add("hidden");
 
       const bankVal = document.getElementById("bank").value;
       const nominalVal = Number(document.getElementById("nominal").value);
       const jatuhTempoVal = document.getElementById("jatuhTempo").value;
-      const bulanLabel = getMonthYearLabel(jatuhTempoVal);
+
+      if (!bankVal || nominalVal <= 0 || !jatuhTempoVal) {
+        showToast("Harap lengkapi seluruh kolom input.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = `<span class="inline-block animate-spin">↻</span> Menyimpan...`;
 
       const payload = {
         action: "add",
@@ -385,61 +1081,229 @@
         jatuhTempo: jatuhTempoVal
       };
 
+      // Update optimistik ke state lokal & localStorage segera
+      const tempId = "PJN-" + Date.now().toString().slice(-6);
+      const newItem = normalizeLoanItem({
+        id: tempId,
+        tanggalInput: new Date().toISOString().split("T")[0],
+        bank: bankVal,
+        nominal: nominalVal,
+        jatuhTempo: jatuhTempoVal,
+        status: "Belum"
+      });
+      allLoans.unshift(newItem);
+      saveLocalBackup();
+      refreshAllViews();
+
       try {
         await fetch(SCRIPT_URL, {
           method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
           body: JSON.stringify(payload)
         });
+
         document.getElementById("loanForm").reset();
-        showToast("Berhasil disimpan ke Spreadsheet!");
-        await loadData();
+        updateNominalPreview();
+        updatePeriodPreview();
+        postSaveBox.classList.remove("hidden");
+        showToast("Tersimpan & dikirim ke Spreadsheet!");
+
+        // Sinkronisasi ulang untuk mengambil ID resmi dari Sheets
+        setTimeout(() => loadData(false), 1200);
       } catch (err) {
-        // Fallback update di state lokal saat mode preview
-        const newItem = {
-          id: "PJN-" + Date.now().toString().slice(-6),
-          tanggalInput: new Date().toISOString().split("T")[0],
-          bulanJatuhTempo: bulanLabel,
-          bank: bankVal,
-          nominal: nominalVal,
-          jatuhTempo: jatuhTempoVal,
-          status: "Belum"
-        };
-        allLoans.unshift(newItem);
-        populateMonthFilter();
-        updateResume();
-        renderTable();
         document.getElementById("loanForm").reset();
-        showToast("Tersimpan (Mode Lokal Preview)");
+        updateNominalPreview();
+        updatePeriodPreview();
+        postSaveBox.classList.remove("hidden");
+        setConnectionStatus(false, "Gagal mengirim POST ke server");
+        showToast("Tersimpan di cache lokal (Mode Offline).");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Simpan ke Spreadsheet";
+        btn.innerHTML = `<span>Simpan ke Spreadsheet</span>`;
       }
     });
+
+    // =========================================================
+    // TAB 3: MONITORING & FILTER
+    // =========================================================
+    function populateFilterDropdowns() {
+      const filterBulan = document.getElementById("filterBulan");
+      const currentBulan = filterBulan.value;
+
+      // Kumpulkan periode unik dan urutkan kronologis berdasarkan sortKey
+      const periodMap = new Map();
+      allLoans.forEach(item => {
+        if (item.periodeLabel) {
+          periodMap.set(item.periodeLabel, item.sortKey);
+        }
+      });
+
+      const sortedPeriods = Array.from(periodMap.entries())
+        .sort((a, b) => a[1] - b[1])
+        .map(entry => entry[0]);
+
+      filterBulan.innerHTML = `<option value="ALL">Semua Periode</option>` +
+        sortedPeriods.map(p => `<option value="${p}">${p}</option>`).join("");
+
+      if (sortedPeriods.includes(currentBulan)) {
+        filterBulan.value = currentBulan;
+      }
+    }
+
+    function resetFilters() {
+      document.getElementById("filterBulan").value = "ALL";
+      document.getElementById("filterBank").value = "ALL";
+      document.getElementById("filterStatus").value = "ALL";
+      renderMonitoring();
+    }
+
+    function renderMonitoring() {
+      const fBulan = document.getElementById("filterBulan").value;
+      const fBank = document.getElementById("filterBank").value;
+      const fStatus = document.getElementById("filterStatus").value;
+
+      const isFiltered = fBulan !== "ALL" || fBank !== "ALL" || fStatus !== "ALL";
+      const summaryBar = document.getElementById("filteredSummaryBar");
+      const btnReset = document.getElementById("btnResetFilter");
+
+      // Filter & urutkan kronologis dari periode terawal ke terakhir
+      const filtered = allLoans
+        .filter(item => {
+          const matchBulan = fBulan === "ALL" || item.periodeLabel === fBulan;
+          const matchBank = fBank === "ALL" || item.bank === fBank;
+          const matchStatus = fStatus === "ALL" || item.status === fStatus;
+          return matchBulan && matchBank && matchStatus;
+        })
+        .sort((a, b) => {
+          if (a.sortKey !== b.sortKey) {
+            return a.sortKey - b.sortKey;
+          }
+          return (a.jatuhTempo || "").localeCompare(b.jatuhTempo || "");
+        });
+
+      document.getElementById("monitorCount").textContent = filtered.length;
+
+      if (isFiltered) {
+        const sumFiltered = filtered.reduce((acc, cur) => acc + cur.nominal, 0);
+        document.getElementById("filteredTotalRp").textContent = formatRupiah(sumFiltered);
+        summaryBar.classList.remove("hidden");
+        btnReset.classList.remove("hidden");
+      } else {
+        summaryBar.classList.add("hidden");
+        btnReset.classList.add("hidden");
+      }
+
+      const tbodyDesktop = document.getElementById("tableBodyDesktop");
+      const cardListMobile = document.getElementById("cardListMobile");
+
+      if (filtered.length === 0) {
+        const emptyMsg = allLoans.length === 0
+          ? "Belum ada data pinjaman. Silakan tambah di Tab Input."
+          : "Tidak ada data yang sesuai filter.";
+        tbodyDesktop.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400 text-xs">${emptyMsg}</td></tr>`;
+        cardListMobile.innerHTML = `<div class="py-10 px-4 text-center text-slate-400 text-xs">${emptyMsg}</div>`;
+        return;
+      }
+
+      // 1. Render Tabel Desktop
+      tbodyDesktop.innerHTML = filtered.map(item => {
+        const isLunas = item.status === "Lunas";
+        const statusClass = isLunas
+          ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+          : "bg-rose-100 text-rose-800 border-rose-300";
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <span class="inline-block px-2.5 py-0.5 text-xs font-bold rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                ${item.periodeLabel}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 font-semibold text-slate-900">${item.bank}</td>
+            <td class="py-3.5 px-4 text-right font-mono font-semibold text-slate-900 whitespace-nowrap">${formatRupiah(item.nominal)}</td>
+            <td class="py-3.5 px-4 text-center text-xs text-slate-500 whitespace-nowrap">${item.displayDate}</td>
+            <td class="py-3.5 px-4 text-center">
+              <select onchange="changeStatus('${item.id}', this.value)"
+                class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer focus:outline-none transition ${statusClass}">
+                <option value="Belum" ${!isLunas ? "selected" : ""}>Belum</option>
+                <option value="Lunas" ${isLunas ? "selected" : ""}>Lunas</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      // 2. Render Kartu Mobile
+      cardListMobile.innerHTML = filtered.map(item => {
+        const isLunas = item.status === "Lunas";
+        const statusClass = isLunas
+          ? "bg-emerald-100 text-emerald-800 border-emerald-300"
+          : "bg-rose-100 text-rose-800 border-rose-300";
+
+        return `
+          <div class="p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  ${item.periodeLabel}
+                </span>
+                <span class="text-xs font-bold text-slate-900 truncate">${item.bank}</span>
+              </div>
+              <div class="mt-1.5 flex items-baseline gap-2">
+                <span class="text-sm font-bold text-slate-900">${formatRupiah(item.nominal)}</span>
+                <span class="text-[11px] text-slate-400">JT: ${item.displayDate}</span>
+              </div>
+            </div>
+
+            <div class="shrink-0">
+              <select onchange="changeStatus('${item.id}', this.value)"
+                class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer focus:outline-none transition ${statusClass}">
+                <option value="Belum" ${!isLunas ? "selected" : ""}>Belum</option>
+                <option value="Lunas" ${isLunas ? "selected" : ""}>Lunas</option>
+              </select>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
 
     async function changeStatus(id, newStatus) {
       const target = allLoans.find(x => x.id === id);
       if (target) target.status = newStatus;
-      updateResume();
-      renderTable();
-      showToast(`Status diperbarui menjadi ${newStatus}...`);
+      saveLocalBackup();
+      refreshAllViews();
+      showToast(`Status diubah menjadi ${newStatus}.`);
 
       try {
         await fetch(SCRIPT_URL, {
           method: "POST",
+          mode: "no-cors",
+          headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+          },
           body: JSON.stringify({
             action: "updateStatus",
             id: id,
             status: newStatus
           })
         });
+
+        setTimeout(() => loadData(false), 1200);
       } catch (err) {
-        // Status lokal tetap tersimpan di mode preview
+        // Tetap tersimpan di cache lokal jika offline
       }
     }
 
+    // =========================================================
+    // STARTUP APLIKASI
+    // =========================================================
     window.addEventListener("DOMContentLoaded", () => {
-      initBankDropdown();
-      loadData();
+      initBankDropdowns();
+      switchTab("resume");
+      loadData(false);
     });
   </script>
 </body>
