@@ -311,6 +311,31 @@
           </select>
         </div>
 
+        <!-- Bar Kontrol Urutkan (Sort) -->
+        <div class="pt-1">
+          <label for="sortMonitoring" class="block text-[11px] font-semibold text-slate-500 mb-1.5">Urutkan Daftar Tagihan</label>
+          <div class="flex items-center gap-2">
+            <select id="sortMonitoring" onchange="onSortSelectChange()"
+              class="flex-1 min-w-0 px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-medium bg-slate-50 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="due_asc" selected>Tanggal Jatuh Tempo (Terdekat &rarr; Terlama)</option>
+              <option value="due_desc">Tanggal Jatuh Tempo (Terlama &rarr; Terdekat)</option>
+              <option value="nominal_desc">Nominal (Terbesar &rarr; Terkecil)</option>
+              <option value="nominal_asc">Nominal (Terkecil &rarr; Terbesar)</option>
+              <option value="bank_asc">Nama Bank (A &rarr; Z)</option>
+              <option value="bank_desc">Nama Bank (Z &rarr; A)</option>
+              <option value="status_belum">Status (Belum Lunas dulu)</option>
+              <option value="status_lunas">Status (Lunas dulu)</option>
+            </select>
+
+            <button type="button" onclick="toggleSortDirection()" id="btnToggleSortDir"
+              title="Balik arah urutan (Naik / Turun)"
+              class="shrink-0 inline-flex items-center justify-center gap-1 px-3 py-2.5 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition">
+              <span id="sortDirIcon">&uarr;</span>
+              <span id="sortDirLabel" class="hidden sm:inline">Naik</span>
+            </button>
+          </div>
+        </div>
+
         <!-- Bar Subtotal Hasil Filter -->
         <div id="filteredSummaryBar" class="hidden pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
           <span class="text-slate-500">Subtotal hasil filter:</span>
@@ -324,12 +349,37 @@
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <th class="py-3.5 px-4">Periode</th>
-                <th class="py-3.5 px-4">Bank</th>
-                <th class="py-3.5 px-4 text-right">Nominal</th>
-                <th class="py-3.5 px-4 text-center">Jatuh Tempo</th>
-                <th class="py-3.5 px-4 text-center">Status</th>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
+                <th onclick="toggleColumnSort('periode')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100 hover:text-indigo-600 transition">
+                  <div class="inline-flex items-center gap-1">
+                    <span>Periode</span>
+                    <span id="th-sort-periode" class="text-indigo-600 font-extrabold"></span>
+                  </div>
+                </th>
+                <th onclick="toggleColumnSort('bank')" class="py-3.5 px-4 cursor-pointer hover:bg-slate-100 hover:text-indigo-600 transition">
+                  <div class="inline-flex items-center gap-1">
+                    <span>Bank</span>
+                    <span id="th-sort-bank" class="text-indigo-600 font-extrabold"></span>
+                  </div>
+                </th>
+                <th onclick="toggleColumnSort('nominal')" class="py-3.5 px-4 text-right cursor-pointer hover:bg-slate-100 hover:text-indigo-600 transition">
+                  <div class="inline-flex items-center justify-end gap-1 w-full">
+                    <span>Nominal</span>
+                    <span id="th-sort-nominal" class="text-indigo-600 font-extrabold"></span>
+                  </div>
+                </th>
+                <th onclick="toggleColumnSort('due')" class="py-3.5 px-4 text-center cursor-pointer hover:bg-slate-100 hover:text-indigo-600 transition">
+                  <div class="inline-flex items-center justify-center gap-1 w-full">
+                    <span>Jatuh Tempo</span>
+                    <span id="th-sort-due" class="text-indigo-600 font-extrabold">&uarr;</span>
+                  </div>
+                </th>
+                <th onclick="toggleColumnSort('status')" class="py-3.5 px-4 text-center cursor-pointer hover:bg-slate-100 hover:text-indigo-600 transition">
+                  <div class="inline-flex items-center justify-center gap-1 w-full">
+                    <span>Status</span>
+                    <span id="th-sort-status" class="text-indigo-600 font-extrabold"></span>
+                  </div>
+                </th>
               </tr>
             </thead>
             <tbody id="tableBodyDesktop" class="divide-y divide-slate-100 text-sm">
@@ -401,7 +451,7 @@
     // State aplikasi (kosong di awal, tanpa dummy data hardcoded)
     let allLoans = [];
     let activeTab = "resume";
-
+    let currentSortMode = "due_asc";
     // =========================================================
     // PARSER TANGGAL & PERHITUNGAN PERIODE CUT-OFF 28
     // =========================================================
@@ -1157,19 +1207,140 @@
       document.getElementById("filterBulan").value = "ALL";
       document.getElementById("filterBank").value = "ALL";
       document.getElementById("filterStatus").value = "ALL";
+      currentSortMode = "due_asc";
+      document.getElementById("sortMonitoring").value = "due_asc";
       renderMonitoring();
+    }
+
+    function onSortSelectChange() {
+      currentSortMode = document.getElementById("sortMonitoring").value;
+      renderMonitoring();
+    }
+
+    function toggleSortDirection() {
+      const flipMap = {
+        due_asc: "due_desc",
+        due_desc: "due_asc",
+        nominal_desc: "nominal_asc",
+        nominal_asc: "nominal_desc",
+        bank_asc: "bank_desc",
+        bank_desc: "bank_asc",
+        status_belum: "status_lunas",
+        status_lunas: "status_belum"
+      };
+      currentSortMode = flipMap[currentSortMode] || "due_asc";
+      document.getElementById("sortMonitoring").value = currentSortMode;
+      renderMonitoring();
+    }
+
+    function toggleColumnSort(column) {
+      if (column === "periode" || column === "due") {
+        currentSortMode = currentSortMode === "due_asc" ? "due_desc" : "due_asc";
+      } else if (column === "bank") {
+        currentSortMode = currentSortMode === "bank_asc" ? "bank_desc" : "bank_asc";
+      } else if (column === "nominal") {
+        currentSortMode = currentSortMode === "nominal_desc" ? "nominal_asc" : "nominal_desc";
+      } else if (column === "status") {
+        currentSortMode = currentSortMode === "status_belum" ? "status_lunas" : "status_belum";
+      }
+      document.getElementById("sortMonitoring").value = currentSortMode;
+      renderMonitoring();
+    }
+
+    function updateSortIndicators() {
+      const dirIcon = document.getElementById("sortDirIcon");
+      const dirLabel = document.getElementById("sortDirLabel");
+
+      const isAsc = ["due_asc", "nominal_asc", "bank_asc", "status_belum"].includes(currentSortMode);
+      dirIcon.innerHTML = isAsc ? "&uarr;" : "&darr;";
+      dirLabel.textContent = isAsc ? "Naik" : "Turun";
+
+      // Reset semua indikator kolom tabel desktop
+      ["periode", "bank", "nominal", "due", "status"].forEach(col => {
+        const el = document.getElementById(`th-sort-${col}`);
+        if (el) el.innerHTML = "";
+      });
+
+      if (currentSortMode === "due_asc") {
+        document.getElementById("th-sort-due").innerHTML = "&uarr;";
+        document.getElementById("th-sort-periode").innerHTML = "&uarr;";
+      } else if (currentSortMode === "due_desc") {
+        document.getElementById("th-sort-due").innerHTML = "&darr;";
+        document.getElementById("th-sort-periode").innerHTML = "&darr;";
+      } else if (currentSortMode === "bank_asc") {
+        document.getElementById("th-sort-bank").innerHTML = "&uarr;";
+      } else if (currentSortMode === "bank_desc") {
+        document.getElementById("th-sort-bank").innerHTML = "&darr;";
+      } else if (currentSortMode === "nominal_desc") {
+        document.getElementById("th-sort-nominal").innerHTML = "&darr;";
+      } else if (currentSortMode === "nominal_asc") {
+        document.getElementById("th-sort-nominal").innerHTML = "&uarr;";
+      } else if (currentSortMode === "status_belum") {
+        document.getElementById("th-sort-status").innerHTML = "&uarr;";
+      } else if (currentSortMode === "status_lunas") {
+        document.getElementById("th-sort-status").innerHTML = "&darr;";
+      }
+    }
+
+    function compareLoans(a, b, mode) {
+      const dateCompareAsc = () => {
+        if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
+        const dA = a.jatuhTempo || "9999-12-31";
+        const dB = b.jatuhTempo || "9999-12-31";
+        if (dA !== dB) return dA.localeCompare(dB);
+        return a.bank.localeCompare(b.bank, "id");
+      };
+
+      switch (mode) {
+        case "due_desc": {
+          if (b.sortKey !== a.sortKey) return b.sortKey - a.sortKey;
+          const dA = a.jatuhTempo || "0000-01-01";
+          const dB = b.jatuhTempo || "0000-01-01";
+          if (dB !== dA) return dB.localeCompare(dA);
+          return a.bank.localeCompare(b.bank, "id");
+        }
+        case "nominal_desc":
+          return b.nominal !== a.nominal ? b.nominal - a.nominal : dateCompareAsc();
+        case "nominal_asc":
+          return a.nominal !== b.nominal ? a.nominal - b.nominal : dateCompareAsc();
+        case "bank_asc": {
+          const cmp = a.bank.localeCompare(b.bank, "id", { sensitivity: "base" });
+          return cmp !== 0 ? cmp : dateCompareAsc();
+        }
+        case "bank_desc": {
+          const cmp = b.bank.localeCompare(a.bank, "id", { sensitivity: "base" });
+          return cmp !== 0 ? cmp : dateCompareAsc();
+        }
+        case "status_belum": {
+          const sA = a.status === "Lunas" ? 1 : 0;
+          const sB = b.status === "Lunas" ? 1 : 0;
+          return sA !== sB ? sA - sB : dateCompareAsc();
+        }
+        case "status_lunas": {
+          const sA = a.status === "Lunas" ? 0 : 1;
+          const sB = b.status === "Lunas" ? 0 : 1;
+          return sA !== sB ? sA - sB : dateCompareAsc();
+        }
+        case "due_asc":
+        default:
+          return dateCompareAsc();
+      }
     }
 
     function renderMonitoring() {
       const fBulan = document.getElementById("filterBulan").value;
       const fBank = document.getElementById("filterBank").value;
       const fStatus = document.getElementById("filterStatus").value;
+      currentSortMode = document.getElementById("sortMonitoring").value || currentSortMode;
+
+      updateSortIndicators();
 
       const isFiltered = fBulan !== "ALL" || fBank !== "ALL" || fStatus !== "ALL";
+      const isCustomSorted = currentSortMode !== "due_asc";
       const summaryBar = document.getElementById("filteredSummaryBar");
       const btnReset = document.getElementById("btnResetFilter");
 
-      // Filter & urutkan kronologis dari periode terawal ke terakhir
+      // Filter & urutkan sesuai pilihan sort aktif
       const filtered = allLoans
         .filter(item => {
           const matchBulan = fBulan === "ALL" || item.periodeLabel === fBulan;
@@ -1177,12 +1348,7 @@
           const matchStatus = fStatus === "ALL" || item.status === fStatus;
           return matchBulan && matchBank && matchStatus;
         })
-        .sort((a, b) => {
-          if (a.sortKey !== b.sortKey) {
-            return a.sortKey - b.sortKey;
-          }
-          return (a.jatuhTempo || "").localeCompare(b.jatuhTempo || "");
-        });
+        .sort((a, b) => compareLoans(a, b, currentSortMode));
 
       document.getElementById("monitorCount").textContent = filtered.length;
 
@@ -1190,9 +1356,13 @@
         const sumFiltered = filtered.reduce((acc, cur) => acc + cur.nominal, 0);
         document.getElementById("filteredTotalRp").textContent = formatRupiah(sumFiltered);
         summaryBar.classList.remove("hidden");
-        btnReset.classList.remove("hidden");
       } else {
         summaryBar.classList.add("hidden");
+      }
+
+      if (isFiltered || isCustomSorted) {
+        btnReset.classList.remove("hidden");
+      } else {
         btnReset.classList.add("hidden");
       }
 
