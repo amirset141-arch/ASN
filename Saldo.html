@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -401,38 +402,59 @@
        MODAL PENGATURAN KONEKSI GOOGLE APPS SCRIPT
   ========================================================== -->
   <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
-      <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-          <h3 class="text-base font-bold text-slate-900">Koneksi Google Sheets</h3>
+          <h3 class="text-base font-bold text-slate-900">Diagnostik & Koneksi Google Sheets</h3>
         </div>
         <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           ✕
         </button>
       </div>
 
-      <div class="p-5 space-y-4">
-        <div id="modalConnStatusBox" class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
-          <strong>Status saat ini:</strong> Mode Offline / Lokal. Tempel URL Web App Google Apps Script di bawah untuk menyinkronkan data dengan Spreadsheet.
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <!-- Kotak Diagnostik Status Koneksi -->
+        <div id="modalConnStatusBox" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+          <div class="font-bold flex items-center justify-between">
+            <span>Status Koneksi:</span>
+            <span id="modalStatusLabel" class="px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900 font-extrabold">Menghubungkan...</span>
+          </div>
+          <p id="modalDiagnosticDetail" class="text-[11px] leading-relaxed">Memeriksa respons server Google Apps Script...</p>
         </div>
 
+        <!-- Input URL -->
         <div>
           <label for="scriptUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">Web App URL Google Apps Script</label>
           <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
-          <p class="text-[11px] text-slate-400 mt-1.5">URL disimpan otomatis di browser Anda. Data tetap aman tersimpan di cache lokal meskipun sedang offline.</p>
         </div>
 
-        <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <!-- Tombol Aksi Utama -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <button onclick="saveScriptUrl()"
-            class="flex-1 py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition">
+            class="py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition shadow-sm">
             Simpan & Sambungkan
           </button>
-          <button onclick="resetToDefaultScriptUrl()"
-            class="py-2.5 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
-            Reset ke URL Default
+          <button onclick="testOpenScriptUrl()"
+            class="py-2.5 px-3.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl transition">
+            ↗ Test Buka URL di Tab Baru
           </button>
+        </div>
+
+        <button onclick="resetToDefaultScriptUrl()"
+          class="w-full py-2 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
+          Reset ke URL Default Bawaan
+        </button>
+
+        <!-- Panduan Singkat 3 Poin -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1.5">
+          <p class="font-bold text-slate-800">Panduan Cepat Jika Gagal / Timeout:</p>
+          <ol class="list-decimal list-inside space-y-1 leading-relaxed">
+            <li>Ketuk <strong>Test Buka URL di Tab Baru</strong>. Jika muncul teks JSON <code class="bg-slate-200 px-1 rounded">{"status":"success",...}</code>, berarti server aktif (kegagalan di pratinjau disebabkan blokir iframe sandbox, namun akan lancar saat dibuka langsung di browser/GitHub Pages).</li>
+            <li>Jika diminta <strong>Login Akun Google</strong> atau muncul error izin, buka project di <code class="bg-slate-200 px-1 rounded">script.google.com</code> → <strong>Deploy &gt; New deployment</strong> → pastikan <strong>Who has access: Anyone</strong> (bukan <em>Only myself</em>).</li>
+            <li>Pastikan di kode Apps Script variabel <code class="bg-slate-200 px-1 rounded">SHEET_NAME</code> sama persis dengan nama tab di Spreadsheet (<code class="bg-slate-200 px-1 rounded">Data Saldo</code>).</li>
+          </ol>
         </div>
       </div>
     </div>
@@ -484,46 +506,391 @@
     let allSaldo = [];
     let scriptUrl = DEFAULT_SCRIPT_URL;
     let isOnline = false;
-    let lastConnMessage = "Menghubungkan ke Google Apps Script...";
+    let isSyncing = false;
+    let lastConnStatusTitle = "Mode Lokal / Offline";
+    let lastConnMessage = "Menunggu sinkronisasi pertama...";
     let currentTab = "resume";
     let accountSortMode = "amount"; // 'amount' | 'alpha'
     let currentSort = "date_desc";
     let pendingDeleteId = null;
-// ... existing code ... -->
+
+    // Daftar Akun / Bank Default
+    const DEFAULT_ACCOUNTS = [
+      "Allo Bank",
+      "Bank Jago",
+      "BCA",
+      "BRI",
+      "DANA",
+      "GoPay",
+      "Mandiri",
+      "OVO",
+      "SeaBank",
+      "ShopeePay",
+      "SuperBank"
+    ];
+
+    const BULAN_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+    // =========================================================================
+    // 2. HELPER FORMATTER & PARSER TANGGAL / PERIODE CUT-OFF TGL 28
+    // =========================================================================
+    const formatRupiah = (num) => {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+      }).format(Number(num) || 0);
+    };
+
+    const showToast = (msg) => {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
+    };
+
+    function getTodayLocalYMD() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * Parser tanggal universal agar kebal zona waktu dan format string panjang Google Sheets
+     */
+    function parseDateRobust(rawVal) {
+      if (!rawVal) return null;
+
+      if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
+        const y = rawVal.getFullYear();
+        const m = rawVal.getMonth() + 1;
+        const d = rawVal.getDate();
+        return {
+          year: y,
+          month: m,
+          day: d,
+          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+        };
+      }
+
+      const str = String(rawVal).trim();
+      if (!str) return null;
+
+      // 1. Format ISO YYYY-MM-DD (atau dengan timestamp T...)
+      const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (isoMatch) {
+        const y = parseInt(isoMatch[1], 10);
+        const m = parseInt(isoMatch[2], 10);
+        const d = parseInt(isoMatch[3], 10);
+        return {
+          year: y,
+          month: m,
+          day: d,
+          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+        };
+      }
+
+      // 2. Format DD/MM/YYYY atau DD-MM-YYYY
+      const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (dmyMatch) {
+        const d = parseInt(dmyMatch[1], 10);
+        const m = parseInt(dmyMatch[2], 10);
+        const y = parseInt(dmyMatch[3], 10);
+        return {
+          year: y,
+          month: m,
+          day: d,
+          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+        };
+      }
+
+      // 3. Format string JS Date (misal: "Fri Jan 01 2027 07:00:00 GMT+0700...")
+      const monthMap = {
+        jan: 1, feb: 2, mar: 3, apr: 4, may: 5, mei: 5, jun: 6,
+        jul: 7, aug: 8, agu: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, des: 12
+      };
+      const jsDateMatch = str.match(/[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/);
+      if (jsDateMatch) {
+        const m = monthMap[jsDateMatch[1].toLowerCase()];
+        const d = parseInt(jsDateMatch[2], 10);
+        const y = parseInt(jsDateMatch[3], 10);
+        if (m) {
+          return {
+            year: y,
+            month: m,
+            day: d,
+            ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+          };
+        }
+      }
+
+      // 4. Fallback Date.parse
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        const y = parsed.getFullYear();
+        const m = parsed.getMonth() + 1;
+        const d = parsed.getDate();
+        return {
+          year: y,
+          month: m,
+          day: d,
+          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
+        };
+      }
+
+      return null;
+    }
+
+    function formatDisplayDate(rawVal) {
+      const p = parseDateRobust(rawVal);
+      if (!p) return rawVal ? String(rawVal) : "-";
+      return `${String(p.day).padStart(2, "0")} ${BULAN_ID[p.month - 1]} ${p.year}`;
+    }
+
+    /**
+     * Aturan Cut-off Tanggal 28:
+     * - Tanggal >= 28 masuk bulan berjalan
+     * - Tanggal < 28 (1..27) masuk bulan sebelumnya
+     */
+    function computePeriodeCutOff28(rawDate, fallbackPeriodeText = "") {
+      const p = parseDateRobust(rawDate);
+      if (p) {
+        let year = p.year;
+        let monthIdx = p.month - 1; // 0..11
+        if (p.day < 28) {
+          monthIdx -= 1;
+          if (monthIdx < 0) {
+            monthIdx = 11;
+            year -= 1;
+          }
+        }
+        return {
+          label: `${BULAN_ID[monthIdx]} ${year}`,
+          sortKey: year * 12 + monthIdx
+        };
+      }
+
+      // Jika tanggal kosong, coba baca dari label periode teks (misal "Des 2026" / "January 2027")
+      if (fallbackPeriodeText) {
+        const txt = String(fallbackPeriodeText).trim();
+        const mMatch = txt.match(/([A-Za-z]+)\s+(\d{4})/);
+        if (mMatch) {
+          const mStr = mMatch[1].slice(0, 3).toLowerCase();
+          const mapIdx = {
+            jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5,
+            jul: 6, agu: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11
+          };
+          const idx = mapIdx[mStr];
+          const y = parseInt(mMatch[2], 10);
+          if (idx !== undefined && !isNaN(y)) {
+            return {
+              label: `${BULAN_ID[idx]} ${y}`,
+              sortKey: y * 12 + idx
+            };
+          }
+        }
+        return { label: txt, sortKey: 0 };
+      }
+
+      return { label: "Tanpa Periode", sortKey: 0 };
+    }
+
+    // =========================================================================
+    // 3. NORMALISASI DATA & CACHE LOKAL
+    // =========================================================================
+    function normalizeSaldoItem(raw, idx = 0) {
+      const rawDate = raw.tanggalUpdate || raw.tanggal || raw.tanggalInput || "";
+      const parsedDate = parseDateRobust(rawDate);
+      const periodeInfo = computePeriodeCutOff28(rawDate, raw.periode || "");
+
+      let statusVal = String(raw.status || "Aktif").trim();
+      if (/pending/i.test(statusVal)) statusVal = "Pending";
+      else if (/non/i.test(statusVal)) statusVal = "Nonaktif";
+      else statusVal = "Aktif";
+
+      return {
+        id: String(raw.id || `SLD-${Date.now()}-${idx}`),
+        akun: String(raw.bank || raw.akun || "Lainnya").trim(),
+        nominal: Number(raw.nominal) || 0,
+        tanggal: parsedDate ? parsedDate.ymd : String(rawDate),
+        tanggalDisplay: formatDisplayDate(rawDate),
+        dateSortTs: parsedDate ? new Date(parsedDate.year, parsedDate.month - 1, parsedDate.day).getTime() : 0,
+        periode: periodeInfo.label,
+        periodeSortKey: periodeInfo.sortKey,
+        status: statusVal,
+        catatan: String(raw.catatan || "").trim()
+      };
+    }
+
+    function loadFromLocalCache() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            allSaldo = parsed.map((item, idx) => normalizeSaldoItem(item, idx));
+          }
+        }
+      } catch (e) {
+        console.warn("Gagal membaca cache lokal:", e);
+      }
+    }
+
+    function saveToLocalCache() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(allSaldo));
+      } catch (e) {
+        console.warn("Gagal menyimpan cache lokal:", e);
+      }
+    }
+
+    // =========================================================================
+    // 4. SINKRONISASI ANTI-HANGING (PROMISE.RACE + ABORTCONTROLLER 5 DETIK)
+    // =========================================================================
+    function setConnectingState() {
+      const badge = document.getElementById("connBadge");
+      const dot = document.getElementById("connDot");
+      const text = document.getElementById("connText");
+      const modalLabel = document.getElementById("modalStatusLabel");
+      const modalDetail = document.getElementById("modalDiagnosticDetail");
+
+      badge.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100";
+      dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-ping";
+      text.textContent = "Menghubungkan...";
+
+      if (modalLabel) modalLabel.textContent = "Menghubungkan...";
+      if (modalDetail) modalDetail.textContent = "Mengirim permintaan GET ke Google Apps Script (batas waktu maksimal 5 detik)...";
+    }
+
+    function updateConnectionBadge(online, statusTitle, message) {
+      isOnline = online;
+      lastConnStatusTitle = statusTitle;
+      lastConnMessage = message;
+
+      const badge = document.getElementById("connBadge");
+      const dot = document.getElementById("connDot");
+      const text = document.getElementById("connText");
+
+      const modalBox = document.getElementById("modalConnStatusBox");
+      const modalLabel = document.getElementById("modalStatusLabel");
+      const modalDetail = document.getElementById("modalDiagnosticDetail");
+
+      if (online) {
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        text.textContent = "Online • Google Sheets";
+
+        if (modalBox) modalBox.className = "p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1";
+        if (modalLabel) {
+          modalLabel.className = "px-2 py-0.5 rounded-md bg-emerald-200/80 text-emerald-900 font-extrabold";
+          modalLabel.textContent = statusTitle;
+        }
+      } else {
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100";
+        dot.className = "w-2 h-2 rounded-full bg-rose-500";
+        text.textContent = "Mode Lokal / Offline";
+
+        if (modalBox) modalBox.className = "p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1";
+        if (modalLabel) {
+          modalLabel.className = "px-2 py-0.5 rounded-md bg-rose-200/80 text-rose-900 font-extrabold";
+          modalLabel.textContent = statusTitle;
+        }
+      }
+
+      if (modalDetail) modalDetail.textContent = message;
+    }
+
+    /**
+     * Fetch dengan jaminan selesai <= 5 detik menggunakan Promise.race + AbortController
+     * agar tidak pernah hanging di iframe sandbox maupun browser mobile.
+     */
+    function fetchWithStrictTimeout(url, timeoutMs = 5000) {
+      const controller = new AbortController();
+      let timerId;
+
+      const timeoutPromise = new Promise((_, reject) => {
+        timerId = setTimeout(() => {
+          try { controller.abort(); } catch (_) {}
+          reject(new Error("TIMEOUT_5S"));
+        }, timeoutMs);
+      });
+
+      const fetchPromise = fetch(url, {
+        method: "GET",
+        redirect: "follow",
+        cache: "no-store",
+        signal: controller.signal
+      }).then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP_${res.status}`);
+        }
+        const rawText = await res.text();
+        try {
+          return JSON.parse(rawText);
+        } catch (_) {
+          // Biasanya terjadi jika Apps Script belum diset "Anyone" sehingga mengembalikan HTML halaman Login Google
+          throw new Error("NOT_JSON_LOGIN_REQUIRED");
+        }
+      });
+
+      return Promise.race([fetchPromise, timeoutPromise]).finally(() => {
+        clearTimeout(timerId);
+      });
+    }
+
     async function syncData(notifyUser = false) {
+      if (isSyncing) return;
+      isSyncing = true;
+
       const icon = document.getElementById("syncIcon");
       icon.classList.add("animate-spin");
+      setConnectingState();
 
       const activeUrl = (scriptUrl || DEFAULT_SCRIPT_URL).trim();
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
-
       try {
-        const res = await fetch(activeUrl, {
-          method: "GET",
-          redirect: "follow",
-          signal: controller.signal
-        });
-        clearTimeout(timeoutId);
-
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-
+        const json = await fetchWithStrictTimeout(activeUrl, 5000);
         const rows = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : null);
-        if (!rows) throw new Error("Format respons JSON tidak dikenali.");
+
+        if (!rows) {
+          throw new Error("INVALID_JSON_STRUCTURE");
+        }
 
         allSaldo = rows.map((item, idx) => normalizeSaldoItem(item, idx));
         saveToLocalCache();
-        updateConnectionBadge(true, "Data tersinkronisasi dengan Google Sheets.");
+        updateConnectionBadge(
+          true,
+          "Terhubung",
+          `Berhasil memuat ${allSaldo.length} entri dari Google Sheets secara real-time.`
+        );
         refreshAllViews();
         if (notifyUser) showToast("Berhasil sinkronisasi dengan Google Sheets!");
       } catch (err) {
-        clearTimeout(timeoutId);
-        updateConnectionBadge(false, `Gagal menjangkau server (${err.name === "AbortError" ? "Timeout" : err.message}). Menampilkan data cache lokal.`);
+        let shortTitle = "Gagal Terhubung";
+        let detailMsg = "Gagal menjangkau Google Apps Script. Menampilkan data dari penyimpanan lokal browser.";
+
+        if (err.message === "TIMEOUT_5S") {
+          shortTitle = "Timeout 5 detik";
+          detailMsg = "Permintaan melebihi 5 detik (redirect Google Apps Script tertahan oleh sandbox/jaringan). Data tetap aman dimuat dari penyimpanan lokal.";
+        } else if (err.message === "NOT_JSON_LOGIN_REQUIRED") {
+          shortTitle = "Gagal akses / Belum Deploy 'Anyone'";
+          detailMsg = "Server tidak mengembalikan JSON (kemungkinan meminta login Google). Pastikan deployment Web App diset 'Who has access: Anyone'.";
+        } else if (err.message && err.message.startsWith("HTTP_")) {
+          shortTitle = `Error Server (${err.message})`;
+          detailMsg = `Google Apps Script merespons dengan status ${err.message}. Periksa kembali URL Web App Anda.`;
+        } else {
+          shortTitle = "Diblokir CORS / Sandbox";
+          detailMsg = `Browser/iframe pratinjau memblokir akses lintas-domain (${err.message || "NetworkError"}). Aplikasi otomatis berjalan dalam Mode Lokal.`;
+        }
+
+        updateConnectionBadge(false, shortTitle, detailMsg);
         refreshAllViews();
-        if (notifyUser) showToast("Koneksi gagal, menampilkan data lokal.");
+        if (notifyUser) showToast(`${shortTitle} — menampilkan data lokal.`);
       } finally {
+        isSyncing = false;
         icon.classList.remove("animate-spin");
       }
     }
@@ -540,7 +907,6 @@
           },
           body: JSON.stringify(payload)
         });
-        // Refresh otomatis setelah jeda singkat agar sinkron dengan Google Sheets
         setTimeout(() => {
           syncData(false);
         }, 1200);
@@ -550,15 +916,22 @@
     }
 
     // =========================================================================
-    // 6. MODAL PENGATURAN URL APPS SCRIPT
+    // 5. MODAL PENGATURAN URL APPS SCRIPT & DIAGNOSTIK
     // =========================================================================
     function openSettingsModal() {
       document.getElementById("scriptUrlInput").value = scriptUrl || DEFAULT_SCRIPT_URL;
+      updateConnectionBadge(isOnline, lastConnStatusTitle, lastConnMessage);
       document.getElementById("settingsModal").classList.remove("hidden");
     }
 
     function closeSettingsModal() {
       document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function testOpenScriptUrl() {
+      const inputVal = document.getElementById("scriptUrlInput").value.trim();
+      const targetUrl = inputVal || scriptUrl || DEFAULT_SCRIPT_URL;
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
     }
 
     function saveScriptUrl() {
@@ -580,13 +953,139 @@
       closeSettingsModal();
       syncData(true);
     }
-// ... existing code ... -->
-      // Kirim ke Google Apps Script (mengirim field bank & akun sekaligus agar kompatibel)
+
+    // =========================================================================
+    // 6. NAVIGASI 3 TAB & MANAJEMEN AKUN DROPDOWN
+    // =========================================================================
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ["resume", "input", "monitoring"].forEach((t) => {
+        const panel = document.getElementById(`tabPanel-${t}`);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (t === tabName) {
+          panel.classList.remove("hidden");
+          btn.className = "tab-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow-sm";
+        } else {
+          panel.classList.add("hidden");
+          btn.className = "tab-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100";
+        }
+      });
+    }
+
+    function getMergedAccountList() {
+      let custom = [];
+      try {
+        custom = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_ACCOUNTS) || "[]");
+      } catch (_) {}
+      const fromData = allSaldo.map((x) => x.akun).filter(Boolean);
+      const unique = Array.from(new Set([...DEFAULT_ACCOUNTS, ...custom, ...fromData]));
+      return unique.sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
+    }
+
+    function populateInputAkunDropdown() {
+      const select = document.getElementById("inputAkun");
+      const current = select.value;
+      const accounts = getMergedAccountList();
+
+      select.innerHTML =
+        accounts.map((acc) => `<option value="${acc}">${acc}</option>`).join("") +
+        `<option value="__CUSTOM__">+ Tambah Akun / Bank Lainnya...</option>`;
+
+      if (current && (accounts.includes(current) || current === "__CUSTOM__")) {
+        select.value = current;
+      }
+      handleAkunSelectChange();
+    }
+
+    function handleAkunSelectChange() {
+      const val = document.getElementById("inputAkun").value;
+      const wrapper = document.getElementById("customAkunWrapper");
+      const customInput = document.getElementById("inputCustomAkun");
+      if (val === "__CUSTOM__") {
+        wrapper.classList.remove("hidden");
+        customInput.required = true;
+      } else {
+        wrapper.classList.add("hidden");
+        customInput.required = false;
+      }
+    }
+
+    function updateLiveNominalPreview() {
+      const val = Number(document.getElementById("inputNominal").value) || 0;
+      document.getElementById("liveNominalPreview").textContent = formatRupiah(val);
+    }
+
+    function updateLivePeriodePreview() {
+      const tgl = document.getElementById("inputTanggal").value;
+      const info = computePeriodeCutOff28(tgl);
+      document.getElementById("livePeriodePreview").textContent = `Masuk Periode: ${info.label}`;
+    }
+
+    // =========================================================================
+    // 7. FORM INPUT SUBMIT
+    // =========================================================================
+    document.getElementById("saldoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btnSubmitSaldo");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      let selectedAkun = document.getElementById("inputAkun").value;
+      if (selectedAkun === "__CUSTOM__") {
+        selectedAkun = document.getElementById("inputCustomAkun").value.trim();
+        if (!selectedAkun) {
+          showToast("Ketik nama Bank / E-Wallet terlebih dahulu.");
+          btn.disabled = false;
+          btn.textContent = "Simpan Saldo";
+          return;
+        }
+        // Simpan ke daftar akun kustom lokal
+        try {
+          const custom = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_ACCOUNTS) || "[]");
+          if (!custom.includes(selectedAkun)) {
+            custom.push(selectedAkun);
+            localStorage.setItem(STORAGE_KEY_CUSTOM_ACCOUNTS, JSON.stringify(custom));
+          }
+        } catch (_) {}
+      }
+
+      const nominal = Number(document.getElementById("inputNominal").value) || 0;
+      const tanggal = document.getElementById("inputTanggal").value || getTodayLocalYMD();
+      const statusRadio = document.querySelector('input[name="statusRadio"]:checked');
+      const status = statusRadio ? statusRadio.value : "Aktif";
+      const catatan = document.getElementById("inputCatatan").value.trim();
+      const periodeInfo = computePeriodeCutOff28(tanggal);
+      const newId = "SLD-" + Date.now().toString().slice(-6);
+
+      const newItem = normalizeSaldoItem({
+        id: newId,
+        bank: selectedAkun,
+        nominal: nominal,
+        tanggalUpdate: tanggal,
+        periode: periodeInfo.label,
+        status: status,
+        catatan: catatan
+      });
+
+      // Update state & cache lokal secara instan
+      allSaldo.unshift(newItem);
+      saveToLocalCache();
+      populateInputAkunDropdown();
+      refreshAllViews();
+
+      // Reset sebagian form
+      document.getElementById("inputNominal").value = "";
+      document.getElementById("inputCatatan").value = "";
+      document.getElementById("inputCustomAkun").value = "";
+      updateLiveNominalPreview();
+      showToast(`Saldo ${selectedAkun} (${formatRupiah(nominal)}) tersimpan!`);
+
+      // Kirim ke Google Apps Script
       await postToAppsScript({
         action: "add",
         id: newId,
-        bank: finalAkun,
-        akun: finalAkun,
+        bank: selectedAkun,
+        akun: selectedAkun,
         nominal: nominal,
         tanggalUpdate: tanggal,
         tanggal: tanggal,
@@ -598,24 +1097,479 @@
       btn.disabled = false;
       btn.textContent = "Simpan Saldo";
     });
-// ... existing code ... -->
+
+    // =========================================================================
+    // 8. RENDER TAB 1: RESUME (TOTAL, PER PERIODE, PER AKUN/BANK)
+    // =========================================================================
+    function setAccountSortMode(mode) {
+      accountSortMode = mode;
+      const btnAmount = document.getElementById("btnAccSortAmount");
+      const btnAlpha = document.getElementById("btnAccSortAlpha");
+      if (mode === "amount") {
+        btnAmount.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-indigo-600 shadow-sm";
+        btnAlpha.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900";
+      } else {
+        btnAlpha.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-indigo-600 shadow-sm";
+        btnAmount.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900";
+      }
+      renderResume();
+    }
+
+    function quickFilterFromResume(type, value) {
+      switchTab("monitoring");
+      document.getElementById("filterPeriode").value = type === "periode" ? value : "ALL";
+      document.getElementById("filterAkun").value = type === "akun" ? value : "ALL";
+      document.getElementById("filterStatus").value = "ALL";
+      renderMonitoring();
+    }
+
+    function renderResume() {
+      let totalAll = 0, totalAktif = 0, totalPending = 0;
+      let countAll = 0, countAktif = 0, countPending = 0;
+
+      const periodeMap = {};
+      const akunMap = {};
+
+      allSaldo.forEach((item) => {
+        const nom = Number(item.nominal) || 0;
+        const isAktif = item.status === "Aktif";
+        const isPending = item.status === "Pending";
+
+        // Hanya hitung Aktif & Pending ke total keseluruhan utama (Nonaktif dikecualikan atau tetap ditampilkan terpisah)
+        totalAll += nom;
+        countAll++;
+
+        if (isAktif) {
+          totalAktif += nom;
+          countAktif++;
+        } else if (isPending) {
+          totalPending += nom;
+          countPending++;
+        }
+
+        // Grouping Periode
+        const pKey = item.periode || "Tanpa Periode";
+        if (!periodeMap[pKey]) {
+          periodeMap[pKey] = {
+            label: pKey,
+            sortKey: item.periodeSortKey || 0,
+            total: 0,
+            aktif: 0,
+            pending: 0,
+            count: 0
+          };
+        }
+        periodeMap[pKey].total += nom;
+        periodeMap[pKey].count++;
+        if (isAktif) periodeMap[pKey].aktif += nom;
+        if (isPending) periodeMap[pKey].pending += nom;
+
+        // Grouping Akun / Bank
+        const aKey = item.akun || "Lainnya";
+        if (!akunMap[aKey]) {
+          akunMap[aKey] = {
+            akun: aKey,
+            total: 0,
+            aktif: 0,
+            pending: 0,
+            count: 0
+          };
+        }
+        akunMap[aKey].total += nom;
+        akunMap[aKey].count++;
+        if (isAktif) akunMap[aKey].aktif += nom;
+        if (isPending) akunMap[aKey].pending += nom;
+      });
+
+      // Update 3 Kartu Atas
+      document.getElementById("resTotalAll").textContent = formatRupiah(totalAll);
+      document.getElementById("resCountAll").textContent = `${countAll} entri tercatat`;
+
+      document.getElementById("resTotalAktif").textContent = formatRupiah(totalAktif);
+      document.getElementById("resCountAktif").textContent = `${countAktif} entri aktif`;
+
+      document.getElementById("resTotalPending").textContent = formatRupiah(totalPending);
+      document.getElementById("resCountPending").textContent = `${countPending} entri pending`;
+
+      // Render Kartu per Periode (urut kronologis)
+      const periodeList = Object.values(periodeMap).sort((a, b) => a.sortKey - b.sortKey);
+      const periodeGrid = document.getElementById("periodeResumeGrid");
+
+      if (periodeList.length === 0) {
+        periodeGrid.innerHTML = `
+          <div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            Belum ada data saldo. Silakan tambah data di tab <strong>Input</strong> atau ketuk <strong>Sinkronkan</strong>.
+          </div>`;
+      } else {
+        periodeGrid.innerHTML = periodeList.map((p) => `
+          <button onclick="quickFilterFromResume('periode', '${p.label.replace(/'/g, "\\'")}')"
+            class="text-left p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-300 transition group">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">${p.label}</span>
+              <span class="text-[11px] font-semibold text-slate-400 group-hover:text-indigo-600">${p.count} entri →</span>
+            </div>
+            <p class="text-base font-extrabold text-slate-900">${formatRupiah(p.total)}</p>
+            <div class="mt-2 pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px]">
+              <span class="text-emerald-600 font-semibold">Aktif: ${formatRupiah(p.aktif)}</span>
+              <span class="text-rose-600 font-semibold">Pending: ${formatRupiah(p.pending)}</span>
+            </div>
+          </button>
+        `).join("");
+      }
+
+      // Render Kartu per Akun / Bank
+      const akunList = Object.values(akunMap).sort((a, b) => {
+        if (accountSortMode === "alpha") {
+          return a.akun.localeCompare(b.akun, "id", { sensitivity: "base" });
+        }
+        return b.total - a.total;
+      });
+
+      const akunGrid = document.getElementById("accountResumeGrid");
+      if (akunList.length === 0) {
+        akunGrid.innerHTML = `
+          <div class="col-span-full py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            Belum ada rekap akun / bank.
+          </div>`;
+      } else {
+        akunGrid.innerHTML = akunList.map((a) => `
+          <button onclick="quickFilterFromResume('akun', '${a.akun.replace(/'/g, "\\'")}')"
+            class="text-left p-4 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50/50 hover:border-indigo-300 transition shadow-2xs group">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-sm font-extrabold text-slate-800 group-hover:text-indigo-700">${a.akun}</span>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${a.count} item</span>
+            </div>
+            <p class="text-base font-extrabold text-slate-900 mt-1">${formatRupiah(a.total)}</p>
+            <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <span class="text-emerald-600 font-semibold">Aktif: ${formatRupiah(a.aktif)}</span>
+              <span class="text-rose-600 font-semibold">Pending: ${formatRupiah(a.pending)}</span>
+            </div>
+          </button>
+        `).join("");
+      }
+    }
+
+    // =========================================================================
+    // 9. RENDER TAB 3: MONITORING (FILTER, SORT, MOBILE CARDS, DESKTOP TABLE)
+    // =========================================================================
+    function populateMonitoringFilters() {
+      const selPeriode = document.getElementById("filterPeriode");
+      const selAkun = document.getElementById("filterAkun");
+
+      const prevPeriode = selPeriode.value;
+      const prevAkun = selAkun.value;
+
+      // Periode unik terurut kronologis
+      const periodeObjMap = {};
+      allSaldo.forEach((item) => {
+        if (item.periode) {
+          periodeObjMap[item.periode] = item.periodeSortKey || 0;
+        }
+      });
+      const sortedPeriodes = Object.keys(periodeObjMap).sort((a, b) => periodeObjMap[a] - periodeObjMap[b]);
+
+      selPeriode.innerHTML =
+        `<option value="ALL">Semua Periode</option>` +
+        sortedPeriodes.map((p) => `<option value="${p}">${p}</option>`).join("");
+      if (sortedPeriodes.includes(prevPeriode)) selPeriode.value = prevPeriode;
+
+      // Akun unik terurut alfabetis A-Z
+      const uniqueAkuns = Array.from(new Set(allSaldo.map((x) => x.akun).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
+
+      selAkun.innerHTML =
+        `<option value="ALL">Semua Akun / Bank</option>` +
+        uniqueAkuns.map((a) => `<option value="${a}">${a}</option>`).join("");
+      if (uniqueAkuns.includes(prevAkun)) selAkun.value = prevAkun;
+    }
+
+    function handleSortSelectChange() {
+      currentSort = document.getElementById("sortSelect").value;
+      updateSortIndicators();
+      renderMonitoring();
+    }
+
+    function toggleQuickSortDirection() {
+      const flipMap = {
+        date_desc: "date_asc",
+        date_asc: "date_desc",
+        nominal_desc: "nominal_asc",
+        nominal_asc: "nominal_desc",
+        akun_asc: "akun_desc",
+        akun_desc: "akun_asc",
+        status_aktif: "status_pending",
+        status_pending: "status_aktif"
+      };
+      currentSort = flipMap[currentSort] || "date_desc";
+      document.getElementById("sortSelect").value = currentSort;
+      updateSortIndicators();
+      renderMonitoring();
+    }
+
+    function sortByColumn(col) {
+      if (col === "date" || col === "periode") {
+        currentSort = currentSort === "date_desc" ? "date_asc" : "date_desc";
+      } else if (col === "nominal") {
+        currentSort = currentSort === "nominal_desc" ? "nominal_asc" : "nominal_desc";
+      } else if (col === "akun") {
+        currentSort = currentSort === "akun_asc" ? "akun_desc" : "akun_asc";
+      } else if (col === "status") {
+        currentSort = currentSort === "status_aktif" ? "status_pending" : "status_aktif";
+      }
+      document.getElementById("sortSelect").value = currentSort;
+      updateSortIndicators();
+      renderMonitoring();
+    }
+
+    function updateSortIndicators() {
+      const btnDir = document.getElementById("btnQuickDirection");
+      const isAsc = currentSort.endsWith("_asc") || currentSort === "status_aktif";
+      btnDir.textContent = isAsc ? "↑" : "↓";
+
+      ["periode", "akun", "nominal", "date", "status"].forEach((k) => {
+        const el = document.getElementById(`thSort-${k}`);
+        if (el) el.textContent = "";
+      });
+
+      if (currentSort.startsWith("date")) {
+        document.getElementById("thSort-date").textContent = currentSort === "date_asc" ? "↑" : "↓";
+      } else if (currentSort.startsWith("nominal")) {
+        document.getElementById("thSort-nominal").textContent = currentSort === "nominal_asc" ? "↑" : "↓";
+      } else if (currentSort.startsWith("akun")) {
+        document.getElementById("thSort-akun").textContent = currentSort === "akun_asc" ? "↑" : "↓";
+      } else if (currentSort.startsWith("status")) {
+        document.getElementById("thSort-status").textContent = currentSort === "status_aktif" ? "↑" : "↓";
+      }
+    }
+
+    function resetFiltersAndSort() {
+      document.getElementById("filterPeriode").value = "ALL";
+      document.getElementById("filterAkun").value = "ALL";
+      document.getElementById("filterStatus").value = "ALL";
+      currentSort = "date_desc";
+      document.getElementById("sortSelect").value = "date_desc";
+      updateSortIndicators();
+      renderMonitoring();
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === "Aktif") return "bg-emerald-100 text-emerald-800 border-emerald-300";
+      if (status === "Pending") return "bg-rose-100 text-rose-800 border-rose-300";
+      return "bg-slate-200 text-slate-700 border-slate-300";
+    }
+
+    function renderMonitoring() {
+      const fPeriode = document.getElementById("filterPeriode").value;
+      const fAkun = document.getElementById("filterAkun").value;
+      const fStatus = document.getElementById("filterStatus").value;
+
+      let filtered = allSaldo.filter((item) => {
+        const mPeriode = fPeriode === "ALL" || item.periode === fPeriode;
+        const mAkun = fAkun === "ALL" || item.akun === fAkun;
+        const mStatus = fStatus === "ALL" || item.status === fStatus;
+        return mPeriode && mAkun && mStatus;
+      });
+
+      // Sorting
+      filtered.sort((a, b) => {
+        switch (currentSort) {
+          case "date_asc":
+            return a.dateSortTs - b.dateSortTs;
+          case "date_desc":
+            return b.dateSortTs - a.dateSortTs;
+          case "nominal_asc":
+            return a.nominal - b.nominal;
+          case "nominal_desc":
+            return b.nominal - a.nominal;
+          case "akun_asc":
+            return a.akun.localeCompare(b.akun, "id", { sensitivity: "base" });
+          case "akun_desc":
+            return b.akun.localeCompare(a.akun, "id", { sensitivity: "base" });
+          case "status_aktif": {
+            const rank = { Aktif: 1, Pending: 2, Nonaktif: 3 };
+            return (rank[a.status] || 9) - (rank[b.status] || 9);
+          }
+          case "status_pending": {
+            const rank = { Pending: 1, Aktif: 2, Nonaktif: 3 };
+            return (rank[a.status] || 9) - (rank[b.status] || 9);
+          }
+          default:
+            return b.dateSortTs - a.dateSortTs;
+        }
+      });
+
+      const totalFiltered = filtered.reduce((acc, x) => acc + (Number(x.nominal) || 0), 0);
+      document.getElementById("monitoringSummaryLine").textContent =
+        `Menampilkan ${filtered.length} entri • Total ${formatRupiah(totalFiltered)}`;
+      document.getElementById("badgeCountMonitoring").textContent = allSaldo.length;
+
+      const mobileContainer = document.getElementById("mobileCardsContainer");
+      const desktopBody = document.getElementById("desktopTableBody");
+
+      if (filtered.length === 0) {
+        mobileContainer.innerHTML = `
+          <div class="py-10 px-4 text-center text-xs text-slate-400">
+            Tidak ada data saldo yang sesuai filter.
+          </div>`;
+        desktopBody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-xs text-slate-400">
+              Tidak ada data saldo yang sesuai filter.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      // Render Kartu Mobile
+      mobileContainer.innerHTML = filtered.map((item) => {
+        const badgeCls = getStatusBadgeClass(item.status);
+        return `
+          <div class="p-4 space-y-2.5 hover:bg-slate-50/70 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-extrabold text-slate-900">${item.akun}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${item.periode}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Tgl: ${item.tanggalDisplay}${item.catatan ? ` • ${item.catatan}` : ""}</p>
+              </div>
+
+              <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
+                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <p class="text-base font-extrabold text-slate-900 font-mono">${formatRupiah(item.nominal)}</p>
+              <select onchange="changeItemStatus('${item.id}', this.value)"
+                class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer focus:outline-none ${badgeCls}">
+                <option value="Aktif" ${item.status === "Aktif" ? "selected" : ""}>Aktif</option>
+                <option value="Pending" ${item.status === "Pending" ? "selected" : ""}>Pending</option>
+                <option value="Nonaktif" ${item.status === "Nonaktif" ? "selected" : ""}>Nonaktif</option>
+              </select>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Render Tabel Desktop
+      desktopBody.innerHTML = filtered.map((item) => {
+        const badgeCls = getStatusBadgeClass(item.status);
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3.5 px-4">
+              <span class="inline-block px-2.5 py-1 text-xs font-bold rounded-lg border bg-indigo-50 text-indigo-700 border-indigo-200">
+                ${item.periode}
+              </span>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="font-bold text-slate-900">${item.akun}</div>
+              ${item.catatan ? `<div class="text-[11px] text-slate-400">${item.catatan}</div>` : ""}
+            </td>
+            <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+              ${formatRupiah(item.nominal)}
+            </td>
+            <td class="py-3.5 px-4 text-center text-xs text-slate-600">
+              ${item.tanggalDisplay}
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <select onchange="changeItemStatus('${item.id}', this.value)"
+                class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer focus:outline-none ${badgeCls}">
+                <option value="Aktif" ${item.status === "Aktif" ? "selected" : ""}>Aktif</option>
+                <option value="Pending" ${item.status === "Pending" ? "selected" : ""}>Pending</option>
+                <option value="Nonaktif" ${item.status === "Nonaktif" ? "selected" : ""}>Nonaktif</option>
+              </select>
+            </td>
+            <td class="py-3.5 px-4 text-center">
+              <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
+                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 10. UBAH STATUS & HAPUS ITEM
+    // =========================================================================
+    async function changeItemStatus(id, newStatus) {
+      const target = allSaldo.find((x) => x.id === id);
+      if (!target) return;
+
+      target.status = newStatus;
+      saveToLocalCache();
+      refreshAllViews();
+      showToast(`Status ${target.akun} diubah menjadi ${newStatus}.`);
+
+      await postToAppsScript({
+        action: "updateStatus",
+        id: id,
+        status: newStatus
+      });
+    }
+
+    function openDeleteModal(id) {
+      const target = allSaldo.find((x) => x.id === id);
+      if (!target) return;
+      pendingDeleteId = id;
+      document.getElementById("deleteModalDesc").textContent =
+        `Hapus saldo ${target.akun} sebesar ${formatRupiah(target.nominal)} (${target.periode})?`;
+      document.getElementById("deleteModal").classList.remove("hidden");
+    }
+
+    function closeDeleteModal() {
+      pendingDeleteId = null;
+      document.getElementById("deleteModal").classList.add("hidden");
+    }
+
+    async function confirmDeleteItem() {
+      if (!pendingDeleteId) return;
+      const targetId = pendingDeleteId;
+      allSaldo = allSaldo.filter((x) => x.id !== targetId);
+      saveToLocalCache();
+      closeDeleteModal();
+      refreshAllViews();
+      showToast("Entri saldo dihapus.");
+
+      await postToAppsScript({
+        action: "delete",
+        id: targetId
+      });
+    }
+
+    function refreshAllViews() {
+      populateMonitoringFilters();
+      renderResume();
+      renderMonitoring();
+    }
+
+    // =========================================================================
+    // 11. INISIALISASI HALAMAN
+    // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
-      // Muat URL (prioritaskan URL tersimpan jika ada, jika tidak gunakan DEFAULT_SCRIPT_URL permanen)
+      // 1. Muat URL & cache lokal terlebih dahulu agar UI instan tanpa menunggu jaringan
       const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
       scriptUrl = (savedUrl && savedUrl.trim()) ? savedUrl.trim() : DEFAULT_SCRIPT_URL;
       loadFromLocalCache();
 
-      // Siapkan Form Input
+      // 2. Siapkan Form Input
       populateInputAkunDropdown();
       document.getElementById("inputTanggal").value = getTodayLocalYMD();
       updateLiveNominalPreview();
       updateLivePeriodePreview();
       updateSortIndicators();
 
-      // Render awal dari cache lokal
+      // 3. Render langsung dari cache lokal
       refreshAllViews();
 
-      // Sinkronkan langsung dengan Google Sheets
+      // 4. Sinkronkan dengan Google Sheets (pasti selesai <= 5 detik)
       syncData(false);
     });
   </script>
