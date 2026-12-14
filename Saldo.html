@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -58,13 +57,13 @@
           <span>Buka Sheet</span>
         </a>
 
-        <button onclick="openSettingsModal()" id="connBadge" title="Ketuk untuk pengaturan koneksi Google Apps Script"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100">
-          <span id="connDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span id="connText">Menghubungkan...</span>
+        <button onclick="openSettingsModal()" id="connBadge" title="Ketuk untuk melihat diagnostik & pengaturan Google Apps Script"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200">
+          <span id="connDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="connText">Mode Lokal</span>
         </button>
 
-        <button onclick="syncData(true)" id="btnSync"
+        <button onclick="syncFromGoogleSheets(true)" id="btnSync"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white rounded-xl text-xs font-semibold transition shadow-sm">
           <span id="syncIcon" class="inline-block text-sm leading-none">↻</span>
           <span>Sinkronkan</span>
@@ -113,36 +112,26 @@
     ========================================================== -->
     <section id="tabPanel-resume" class="space-y-6">
 
-      <!-- 3 Kartu Ringkasan Utama -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-4">
+      <!-- 2 Kartu Ringkasan Utama -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
         <!-- 1. Total Keseluruhan Saldo -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 border-l-4 border-l-indigo-600 shadow-sm">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Total Keseluruhan Saldo</p>
             <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">Σ</span>
           </div>
-          <p id="resTotalAll" class="text-2xl font-extrabold text-slate-900 mt-2 tracking-tight">Rp 0</p>
-          <p id="resCountAll" class="text-xs text-slate-500 mt-1">0 entri tercatat</p>
+          <p id="resTotalAll" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tracking-tight">Rp 0</p>
+          <p id="resCountAll" class="text-xs text-slate-500 mt-1">0 akun / entri tercatat</p>
         </div>
 
-        <!-- 2. Saldo Aktif / Tersedia -->
+        <!-- 2. Jumlah Akun & Periode -->
         <div class="bg-white p-5 rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 shadow-sm">
           <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Saldo Aktif / Tersedia</p>
-            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-bold">✓</span>
+            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600">Jumlah Akun & Periode</p>
+            <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-bold">🏦</span>
           </div>
-          <p id="resTotalAktif" class="text-2xl font-extrabold text-emerald-600 mt-2 tracking-tight">Rp 0</p>
-          <p id="resCountAktif" class="text-xs text-slate-500 mt-1">0 entri aktif</p>
-        </div>
-
-        <!-- 3. Saldo Pending / Tertahan -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 border-l-4 border-l-rose-500 shadow-sm">
-          <div class="flex items-center justify-between">
-            <p class="text-xs font-semibold uppercase tracking-wider text-rose-600">Saldo Pending / Tertahan</p>
-            <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs font-bold">⏳</span>
-          </div>
-          <p id="resTotalPending" class="text-2xl font-extrabold text-rose-600 mt-2 tracking-tight">Rp 0</p>
-          <p id="resCountPending" class="text-xs text-slate-500 mt-1">0 entri pending</p>
+          <p id="resTotalAkun" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tracking-tight">0 Akun</p>
+          <p id="resAvgAndPeriode" class="text-xs text-slate-500 mt-1">Rata-rata Rp 0 • Periode terbaru: -</p>
         </div>
       </div>
 
@@ -166,7 +155,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Resume per Akun / Bank</h2>
-            <p class="text-xs text-slate-500">Rekap saldo aktif & pending per rekening/e-wallet (1 Bank = 1 entri unik). Ketuk untuk filter Monitoring.</p>
+            <p class="text-xs text-slate-500">Rekap posisi saldo per rekening/e-wallet (1 Bank = 1 entri unik). Ketuk kartu untuk filter atau edit cepat.</p>
           </div>
 
           <!-- Tombol Urutkan Akun -->
@@ -219,8 +208,8 @@
             <!-- Banner Info jika Bank sudah ada (Mode Upsert / Edit Otomatis) -->
             <div id="existingBankBanner" class="hidden mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-extrabold text-amber-800">ⓘ Bank Sudah Terdaftar (Mode Perbarui)</span>
-                <button type="button" onclick="fillFormFromExistingBank()" class="px-2.5 py-1 rounded-lg bg-amber-200/90 hover:bg-amber-300 text-amber-950 font-bold text-[11px] transition">
+                <span class="font-extrabold text-amber-800">ⓘ Bank Sudah Ada — Mode Edit / Perbarui Otomatis</span>
+                <button type="button" onclick="fillFormFromExistingBank()" class="px-2.5 py-1 rounded-lg bg-amber-200/90 hover:bg-amber-300 text-amber-950 font-bold text-[11px] transition shrink-0">
                   Muat Nilai Lama
                 </button>
               </div>
@@ -242,31 +231,12 @@
 
           <!-- Tanggal Update / Pencatatan -->
           <div>
-            <label for="inputTanggal" class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Update / Pencatatan</label>
+            <label for="inputTanggal" class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Update</label>
             <input type="date" id="inputTanggal" required onchange="updateLivePeriodePreview()"
               class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
             <div class="mt-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
               <span class="text-[11px] text-indigo-700 font-medium">Aturan Cut-off Tgl 28:</span>
               <span id="livePeriodePreview" class="text-xs font-extrabold text-indigo-800">Masuk Periode: -</span>
-            </div>
-          </div>
-
-          <!-- Status -->
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5">Status Saldo</label>
-            <div class="grid grid-cols-2 gap-2.5">
-              <label class="cursor-pointer">
-                <input type="radio" name="statusRadio" value="Aktif" checked class="peer sr-only">
-                <div class="p-3 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
-                  ✓ Aktif (Tersedia)
-                </div>
-              </label>
-              <label class="cursor-pointer">
-                <input type="radio" name="statusRadio" value="Pending" class="peer sr-only">
-                <div class="p-3 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
-                  ⏳ Pending (Tertahan)
-                </div>
-              </label>
             </div>
           </div>
 
@@ -307,8 +277,8 @@
             </button>
           </div>
 
-          <!-- Baris 1: 3 Dropdown Filter -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <!-- Baris 1: 2 Dropdown Filter (Periode & Akun/Bank) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select id="filterPeriode" onchange="renderMonitoring()"
               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="ALL">Semua Periode</option>
@@ -317,13 +287,6 @@
             <select id="filterAkun" onchange="renderMonitoring()"
               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="ALL">Semua Akun / Bank</option>
-            </select>
-
-            <select id="filterStatus" onchange="renderMonitoring()"
-              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="ALL">Semua Status</option>
-              <option value="Aktif">Aktif</option>
-              <option value="Pending">Pending</option>
             </select>
           </div>
 
@@ -337,10 +300,8 @@
                 <option value="date_asc">Tanggal Update (Terlama → Terbaru)</option>
                 <option value="nominal_desc">Nominal Saldo (Terbesar → Terkecil)</option>
                 <option value="nominal_asc">Nominal Saldo (Terkecil → Terbesar)</option>
-                <option value="akun_asc">Nama Bank (A → Z)</option>
-                <option value="akun_desc">Nama Bank (Z → A)</option>
-                <option value="status_aktif">Status (Aktif dulu)</option>
-                <option value="status_pending">Status (Pending dulu)</option>
+                <option value="akun_asc">Akun / Bank (A → Z)</option>
+                <option value="akun_desc">Akun / Bank (Z → A)</option>
               </select>
             </div>
             <button onclick="toggleQuickSortDirection()" id="btnQuickDirection" title="Balik arah urutan naik/turun"
@@ -353,7 +314,7 @@
         <!-- TAMPILAN MOBILE: KARTU COMPACT (< md) -->
         <div id="mobileCardsContainer" class="md:hidden divide-y divide-slate-100">
           <div class="py-10 px-4 text-center text-xs text-slate-400">
-            Memuat data saldo...
+            Belum ada data saldo.
           </div>
         </div>
 
@@ -372,17 +333,14 @@
                   Nominal <span id="thSort-nominal" class="text-indigo-600"></span>
                 </th>
                 <th onclick="sortByColumn('date')" class="py-3.5 px-4 text-center cursor-pointer hover:text-indigo-600 select-none">
-                  Tgl Update <span id="thSort-date" class="text-indigo-600">↓</span>
-                </th>
-                <th onclick="sortByColumn('status')" class="py-3.5 px-4 text-center cursor-pointer hover:text-indigo-600 select-none">
-                  Status <span id="thSort-status" class="text-indigo-600"></span>
+                  Tanggal Update <span id="thSort-date" class="text-indigo-600">↓</span>
                 </th>
                 <th class="py-3.5 px-4 text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="desktopTableBody" class="divide-y divide-slate-100 text-sm">
               <tr>
-                <td colspan="6" class="py-10 text-center text-xs text-slate-400">Memuat data saldo...</td>
+                <td colspan="5" class="py-10 text-center text-xs text-slate-400">Belum ada data saldo.</td>
               </tr>
             </tbody>
           </table>
@@ -399,21 +357,21 @@
   <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
-        <h3 class="text-base font-bold text-slate-900">Koneksi Google Sheets</h3>
+        <h3 class="text-base font-bold text-slate-900">Diagnostik & Koneksi Google Sheets</h3>
         <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           ✕
         </button>
       </div>
 
       <div class="p-5 space-y-4 overflow-y-auto">
-        <!-- Kotak Status Koneksi -->
-        <div id="modalConnStatusBox" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+        <!-- Kotak Status & Diagnostik Koneksi -->
+        <div id="modalConnStatusBox" class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-800 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <span class="font-bold">Status Sinkronisasi:</span>
-            <span id="modalStatusLabel" class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900 font-extrabold">Menghubungkan...</span>
+            <span id="modalStatusLabel" class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 font-extrabold">Mode Lokal</span>
           </div>
-          <p id="modalDiagnosticDetail" class="text-[11px] leading-relaxed text-amber-800">
-            Memeriksa koneksi ke Google Apps Script (batas waktu maksimal 3,5 detik)...
+          <p id="modalDiagnosticDetail" class="text-[11px] leading-relaxed text-slate-600">
+            Menyiapkan pemeriksaan koneksi...
           </p>
         </div>
 
@@ -431,10 +389,10 @@
           </div>
         </div>
 
-        <!-- Panduan Singkat -->
+        <!-- Panduan Cek JSON di Tab Baru -->
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1">
-          <p class="font-bold text-slate-800">Catatan Penyimpanan:</p>
-          <p>Data selalu disimpan secara instan di browser (<code>localStorage</code>) dan disinkronkan ke Google Sheets saat dibuka di GitHub Pages / browser reguler.</p>
+          <p class="font-bold text-slate-800">Cara Verifikasi URL Apps Script:</p>
+          <p>Ketuk <strong>Test Buka URL di Tab Baru</strong>. Jika muncul teks JSON <code>{"status":"success","data":[...]}</code>, maka Web App sudah siap dan akan langsung <strong>Online</strong> saat file ini dibuka di browser reguler / GitHub Pages.</p>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-1">
@@ -500,16 +458,6 @@
           </div>
         </div>
 
-        <!-- Status -->
-        <div>
-          <label for="editStatus" class="block text-xs font-bold text-slate-700 mb-1.5">Status Saldo</label>
-          <select id="editStatus"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="Aktif">✓ Aktif (Tersedia)</option>
-            <option value="Pending">⏳ Pending (Tertahan)</option>
-          </select>
-        </div>
-
         <!-- Catatan -->
         <div>
           <label for="editCatatan" class="block text-xs font-bold text-slate-700 mb-1.5">Catatan <span class="font-normal text-slate-400">(Opsional)</span></label>
@@ -567,9 +515,9 @@
     // 1. KONSTANTA & STATE GLOBAL
     // =========================================================================
     const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOI-W2yK5kZGvcixrpLrX5djNDP5jcApYVwglxIGOJApWZBpkGuBNZWulM0AK-Af5i/exec";
-    const STORAGE_KEY_URL = "monitor_saldo_script_url";
-    const STORAGE_KEY_DATA = "monitor_saldo_cache";
-    const STORAGE_KEY_CUSTOM_ACCOUNTS = "monitor_saldo_custom_accounts";
+    const STORAGE_KEY_URL = "monitor_saldo_v3_script_url";
+    const STORAGE_KEY_DATA = "monitor_saldo_v3_cache";
+    const STORAGE_KEY_CUSTOM_ACCOUNTS = "monitor_saldo_v3_custom_accounts";
 
     const DEFAULT_ACCOUNTS = [
       "Allo Bank",
@@ -595,8 +543,9 @@
     let isOnline = false;
     let isSyncing = false;
     let pendingDeleteId = null;
-    let lastConnStatusTitle = "Mode Lokal (Preview/Offline)";
-    let lastConnMessage = "Data tersimpan aman di browser ini. Saat dipasang di GitHub Pages, otomatis terhubung ke Google Sheets.";
+
+    let connDiagTitle = "Mode Lokal (Offline / Preview)";
+    let connDiagDetail = "Data tersimpan instan di browser. Saat dipasang di GitHub Pages / browser reguler, otomatis tersinkronisasi dengan Google Sheets.";
 
     // =========================================================================
     // 2. UTILITAS FORMAT RUPIAH, TOAST & PARSER TANGGAL CUT-OFF 28
@@ -636,7 +585,7 @@
       if (!raw) return null;
       const str = String(raw).trim();
 
-      // 1. Format ISO / YYYY-MM-DD (ambil bagian tanggal sebelum 'T' atau spasi)
+      // 1. Format ISO / YYYY-MM-DD
       const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
       if (isoMatch) {
         const year = parseInt(isoMatch[1], 10);
@@ -728,7 +677,6 @@
         };
       }
 
-      // Jika hanya tersedia teks periode (mis. "Des 2026" atau "January 2027")
       if (fallbackLabel) {
         const clean = String(fallbackLabel).trim();
         const m = clean.match(/^([A-Za-z]+)\s+(\d{4})$/);
@@ -767,9 +715,6 @@
       }) || null;
     }
 
-    /**
-     * Memastikan 1 Bank = 1 Baris Unik (jika ada duplikat, ambil entri dengan tanggal terbaru)
-     */
     function deduplicateByUniqueBank(items) {
       const map = new Map();
       items.forEach((item) => {
@@ -792,10 +737,6 @@
       const parsedDate = parseDateRobust(rawDate);
       const periodeInfo = computePeriodeCutOff28(rawDate, raw.periode || "");
 
-      let statusVal = String(raw.status || "Aktif").trim();
-      if (/pending/i.test(statusVal)) statusVal = "Pending";
-      else statusVal = "Aktif";
-
       return {
         id: String(raw.id || `SLD-${Date.now()}-${idx}`),
         akun: String(raw.bank || raw.akun || "Lainnya").trim(),
@@ -805,7 +746,6 @@
         dateSortTs: parsedDate ? new Date(parsedDate.year, parsedDate.month - 1, parsedDate.day).getTime() : 0,
         periode: periodeInfo.label,
         periodeSortKey: periodeInfo.sortKey,
-        status: statusVal,
         catatan: String(raw.catatan || "").trim()
       };
     }
@@ -813,15 +753,16 @@
     function loadFromLocalCache() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_DATA);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            const normalized = parsed.map((item, idx) => normalizeSaldoItem(item, idx));
-            allSaldo = deduplicateByUniqueBank(normalized);
-          }
+        if (!raw) {
+          allSaldo = [];
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          allSaldo = deduplicateByUniqueBank(parsed.map((item, i) => normalizeSaldoItem(item, i)));
         }
       } catch (e) {
-        console.warn("Gagal membaca cache lokal:", e);
+        allSaldo = [];
       }
     }
 
@@ -830,148 +771,275 @@
         allSaldo = deduplicateByUniqueBank(allSaldo);
         localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(allSaldo));
       } catch (e) {
-        console.warn("Gagal menyimpan cache lokal:", e);
+        // Abaikan jika kuota storage penuh
       }
     }
 
     // =========================================================================
-    // 4. SINKRONISASI SUPER STABIL (SIMPLE GET MURNI + STRICT TIMEOUT 3.5 DETIK)
+    // 4. STATUS KONEKSI & DIAGNOSTIK
     // =========================================================================
-    function setConnectingState() {
-      const badge = document.getElementById("connBadge");
-      const dot = document.getElementById("connDot");
-      const text = document.getElementById("connText");
-      const modalLabel = document.getElementById("modalStatusLabel");
-      const modalDetail = document.getElementById("modalDiagnosticDetail");
-
-      badge.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100";
-      dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-ping";
-      text.textContent = "Menghubungkan...";
-
-      if (modalLabel) modalLabel.textContent = "Menghubungkan...";
-      if (modalDetail) modalDetail.textContent = "Menghubungi Google Apps Script (batas waktu maksimal 3,5 detik)...";
-    }
-
-    function updateConnectionBadge(online, statusTitle, message) {
-      isOnline = online;
-      lastConnStatusTitle = statusTitle;
-      lastConnMessage = message;
-
+    function updateConnectionUI(state, badgeText, diagTitle, diagDetail) {
       const badge = document.getElementById("connBadge");
       const dot = document.getElementById("connDot");
       const text = document.getElementById("connText");
 
-      const modalBox = document.getElementById("modalConnStatusBox");
-      const modalLabel = document.getElementById("modalStatusLabel");
-      const modalDetail = document.getElementById("modalDiagnosticDetail");
+      connDiagTitle = diagTitle || badgeText;
+      connDiagDetail = diagDetail || "";
+      text.textContent = badgeText;
 
-      if (online) {
+      if (state === "online") {
+        isOnline = true;
         badge.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100";
         dot.className = "w-2 h-2 rounded-full bg-emerald-500";
-        text.textContent = "Online • Google Sheets";
-
-        if (modalBox) modalBox.className = "p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1";
-        if (modalLabel) {
-          modalLabel.className = "px-2 py-0.5 rounded-md bg-emerald-200/80 text-emerald-900 font-extrabold";
-          modalLabel.textContent = statusTitle;
-        }
-      } else {
+      } else if (state === "syncing") {
         badge.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100";
-        dot.className = "w-2 h-2 rounded-full bg-amber-500";
-        text.textContent = "Mode Lokal (Preview/Offline)";
-
-        if (modalBox) modalBox.className = "p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1";
-        if (modalLabel) {
-          modalLabel.className = "px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900 font-extrabold";
-          modalLabel.textContent = statusTitle;
-        }
+        dot.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+      } else {
+        isOnline = false;
+        badge.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition shadow-sm bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200";
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
       }
 
-      if (modalDetail) modalDetail.textContent = message;
+      refreshDiagnosticsBox();
     }
 
-    /**
-     * Simple GET murni tanpa custom headers/query tambahan agar tidak memicu CORS preflight,
-     * dibungkus Promise.race + AbortController maksimal 3500ms.
-     */
-    function simpleGetWithStrictTimeout(url, timeoutMs = 3500) {
-      const controller = new AbortController();
-      let timerId = null;
+    function refreshDiagnosticsBox() {
+      const box = document.getElementById("modalConnStatusBox");
+      const label = document.getElementById("modalStatusLabel");
+      const detail = document.getElementById("modalDiagnosticDetail");
+      if (!box || !label || !detail) return;
 
-      const timeoutPromise = new Promise((_, reject) => {
-        timerId = setTimeout(() => {
-          try { controller.abort(); } catch (_) {}
-          reject(new Error("TIMEOUT_3_5S"));
+      label.textContent = connDiagTitle;
+      detail.textContent = connDiagDetail;
+
+      if (isOnline) {
+        box.className = "p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-1.5";
+        label.className = "px-2 py-0.5 rounded-md bg-emerald-200/80 text-emerald-950 font-extrabold";
+        detail.className = "text-[11px] leading-relaxed text-emerald-800";
+      } else {
+        box.className = "p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-800 space-y-1.5";
+        label.className = "px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 font-extrabold";
+        detail.className = "text-[11px] leading-relaxed text-slate-600";
+      }
+    }
+
+    function openSettingsModal() {
+      document.getElementById("scriptUrlInput").value = scriptUrl || DEFAULT_SCRIPT_URL;
+      refreshDiagnosticsBox();
+      document.getElementById("settingsModal").classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.add("hidden");
+    }
+
+    function resetToDefaultScriptUrl() {
+      document.getElementById("scriptUrlInput").value = DEFAULT_SCRIPT_URL;
+      showToast("URL dikembalikan ke endpoint default.");
+    }
+
+    function testOpenScriptUrl() {
+      const targetUrl = document.getElementById("scriptUrlInput").value.trim() || scriptUrl || DEFAULT_SCRIPT_URL;
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+    }
+
+    function saveScriptUrl() {
+      const val = document.getElementById("scriptUrlInput").value.trim();
+      scriptUrl = val || DEFAULT_SCRIPT_URL;
+      try {
+        localStorage.setItem(STORAGE_KEY_URL, scriptUrl);
+      } catch (e) {}
+      closeSettingsModal();
+      syncFromGoogleSheets(true);
+    }
+
+    // =========================================================================
+    // 5. KONEKSI ANTI-HANG MULTI-STRATEGI (FAST FETCH 4s -> JSONP 4s -> LOKAL)
+    // =========================================================================
+    function fastFetchWithTimeout(url, timeoutMs = 4000) {
+      return new Promise((resolve, reject) => {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        let settled = false;
+
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            if (controller) {
+              try { controller.abort(); } catch (e) {}
+            }
+            reject(new Error("TIMEOUT_4S"));
+          }
         }, timeoutMs);
-      });
 
-      const fetchPromise = fetch(url, {
-        method: "GET",
-        redirect: "follow",
-        signal: controller.signal
-      }).then(async (res) => {
-        if (!res.ok) {
-          throw new Error(`HTTP_${res.status}`);
-        }
-        const rawText = await res.text();
-        try {
-          return JSON.parse(rawText);
-        } catch (_) {
-          throw new Error("NOT_JSON_RESPONSE");
-        }
-      });
+        fetch(url, {
+          method: "GET",
+          redirect: "follow",
+          cache: "no-store",
+          signal: controller ? controller.signal : undefined
+        })
+          .then(async (res) => {
+            if (settled) return;
+            const text = await res.text();
+            settled = true;
+            clearTimeout(timer);
 
-      return Promise.race([fetchPromise, timeoutPromise]).finally(() => {
-        if (timerId) clearTimeout(timerId);
+            const trimmed = text.trim();
+            if (trimmed.startsWith("<")) {
+              throw new Error("AUTH_REQUIRED_HTML");
+            }
+            const json = JSON.parse(trimmed);
+            resolve(json);
+          })
+          .catch((err) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            reject(err);
+          });
       });
     }
 
-    async function syncData(notifyUser = false) {
-      if (isSyncing) return;
-      isSyncing = true;
+    function jsonpFallbackWithTimeout(url, timeoutMs = 4000) {
+      return new Promise((resolve, reject) => {
+        const cbName = "__gasCb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+        const scriptEl = document.createElement("script");
+        let settled = false;
 
+        const cleanup = () => {
+          try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
+          if (scriptEl.parentNode) scriptEl.parentNode.removeChild(scriptEl);
+        };
+
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            cleanup();
+            reject(new Error("JSONP_TIMEOUT_4S"));
+          }
+        }, timeoutMs);
+
+        window[cbName] = (payload) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          resolve(payload);
+        };
+
+        scriptEl.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error("JSONP_SCRIPT_ERROR"));
+        };
+
+        const sep = url.includes("?") ? "&" : "?";
+        scriptEl.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
+        document.head.appendChild(scriptEl);
+      });
+    }
+
+    async function syncFromGoogleSheets(showFeedback = false) {
+      if (isSyncing) return;
+      const activeUrl = (scriptUrl || "").trim();
+
+      if (!activeUrl) {
+        updateConnectionUI(
+          "local",
+          "Mode Lokal",
+          "Mode Lokal (URL Kosong)",
+          "Web App URL belum diatur. Ketuk badge ini untuk memasukkan URL Apps Script."
+        );
+        return;
+      }
+
+      isSyncing = true;
       const icon = document.getElementById("syncIcon");
       icon.classList.add("animate-spin");
-      setConnectingState();
 
-      const activeUrl = (scriptUrl || DEFAULT_SCRIPT_URL).trim();
+      // Jangan blokir layar; tampilkan indikator halus hanya saat sinkronisasi berjalan
+      updateConnectionUI(
+        "syncing",
+        "Sinkronisasi...",
+        "Sedang Menghubungkan...",
+        "Mencoba menyinkronkan dengan Google Sheets (batas waktu maksimal 4–5 detik)..."
+      );
 
+      let jsonResult = null;
+      let failureReason = "";
+
+      // Langkah 1: Fast Fetch 4000ms
       try {
-        const json = await simpleGetWithStrictTimeout(activeUrl, 3500);
-        const rows = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : null);
+        jsonResult = await fastFetchWithTimeout(activeUrl, 4000);
+      } catch (err1) {
+        failureReason = err1 && err1.message ? err1.message : "FETCH_FAILED";
 
-        if (!rows) {
-          throw new Error("INVALID_JSON_STRUCTURE");
+        // Langkah 2: JSONP Fallback otomatis 4000ms (kecuali jika errornya jelas halaman login HTML)
+        if (failureReason !== "AUTH_REQUIRED_HTML") {
+          try {
+            jsonResult = await jsonpFallbackWithTimeout(activeUrl, 4000);
+          } catch (err2) {
+            const r2 = err2 && err2.message ? err2.message : "JSONP_FAILED";
+            if (failureReason === "TIMEOUT_4S" || r2 === "JSONP_TIMEOUT_4S") {
+              failureReason = "TIMEOUT";
+            } else {
+              failureReason = "SANDBOX_OR_CORS";
+            }
+          }
         }
+      }
 
-        const normalizedRows = rows.map((item, idx) => normalizeSaldoItem(item, idx));
-        allSaldo = deduplicateByUniqueBank(normalizedRows);
+      // Proses hasil jika berhasil didapat dari Langkah 1 atau Langkah 2
+      if (jsonResult && (jsonResult.status === "success" || Array.isArray(jsonResult.data) || Array.isArray(jsonResult))) {
+        const rawList = Array.isArray(jsonResult.data)
+          ? jsonResult.data
+          : (Array.isArray(jsonResult) ? jsonResult : []);
+
+        const normalized = deduplicateByUniqueBank(rawList.map((item, i) => normalizeSaldoItem(item, i)));
+        allSaldo = normalized;
         saveToLocalCache();
         populateInputAkunDropdown();
-        updateConnectionBadge(
-          true,
+        refreshAllViews();
+
+        updateConnectionUI(
+          "online",
           "Online • Google Sheets",
-          `Terhubung real-time ke Google Sheets (${allSaldo.length} akun unik dimuat).`
+          "Online • Terhubung ke Google Sheets",
+          `Berhasil menyinkronkan ${allSaldo.length} akun unik dari spreadsheet Monitor Saldo Tracker.`
         );
-        refreshAllViews();
-        if (notifyUser) showToast("Berhasil sinkronisasi dengan Google Sheets!");
-      } catch (_) {
-        const localInfoMsg = "Data tersimpan aman di browser ini. Saat dipasang di GitHub Pages, otomatis terhubung ke Google Sheets.";
-        updateConnectionBadge(false, "Mode Lokal (Preview/Offline)", localInfoMsg);
-        refreshAllViews();
-        if (notifyUser) showToast("Mode Lokal aktif — data tersimpan aman di browser ini.");
-      } finally {
-        isSyncing = false;
-        icon.classList.remove("animate-spin");
+        if (showFeedback) showToast("Data berhasil disinkronkan dari Google Sheets!");
+      } else {
+        // Langkah 3: Fallback Instan ke Mode Lokal dalam maks 4–5 detik (tidak pernah menggantung)
+        let diagMsg = "Sandbox Preview memblokir akses keluar — akan otomatis Online saat dipasang di GitHub Pages.";
+        if (failureReason === "AUTH_REQUIRED_HTML") {
+          diagMsg = "Akses ditolak / Belum Deploy 'Anyone' (Google mengembalikan halaman login HTML, bukan JSON).";
+        } else if (failureReason === "TIMEOUT") {
+          diagMsg = "Timeout > 4 detik saat menghubungi Google Apps Script. Menggunakan data lokal di browser.";
+        }
+
+        updateConnectionUI(
+          "local",
+          "Mode Lokal (Offline / Preview)",
+          "Mode Lokal (Offline / Preview)",
+          diagMsg
+        );
+        if (showFeedback) {
+          showToast("Menggunakan penyimpanan lokal (Preview / Offline).");
+        }
       }
+
+      isSyncing = false;
+      icon.classList.remove("animate-spin");
     }
 
     /**
-     * Mengirim POST di latar belakang secara non-blocking setelah Optimistic UI selesai
+     * Pengiriman POST ke Google Apps Script secara non-blocking (bebas CORS preflight)
      */
     function postToAppsScriptBackground(payload) {
-      const activeUrl = (scriptUrl || DEFAULT_SCRIPT_URL).trim();
+      const activeUrl = (scriptUrl || "").trim();
       if (!activeUrl) return;
+
       try {
         fetch(activeUrl, {
           method: "POST",
@@ -980,55 +1048,30 @@
             "Content-Type": "text/plain;charset=utf-8"
           },
           body: JSON.stringify(payload)
-        }).catch(() => {});
-      } catch (_) {}
-    }
-
-    // =========================================================================
-    // 5. MODAL PENGATURAN URL APPS SCRIPT & DIAGNOSTIK
-    // =========================================================================
-    function openSettingsModal() {
-      document.getElementById("scriptUrlInput").value = scriptUrl || DEFAULT_SCRIPT_URL;
-      updateConnectionBadge(isOnline, lastConnStatusTitle, lastConnMessage);
-      document.getElementById("settingsModal").classList.remove("hidden");
-    }
-
-    function closeSettingsModal() {
-      document.getElementById("settingsModal").classList.add("hidden");
-    }
-
-    function testOpenScriptUrl() {
-      const inputVal = document.getElementById("scriptUrlInput").value.trim();
-      const targetUrl = inputVal || scriptUrl || DEFAULT_SCRIPT_URL;
-      window.open(targetUrl, "_blank", "noopener,noreferrer");
-    }
-
-    function saveScriptUrl() {
-      const val = document.getElementById("scriptUrlInput").value.trim();
-      if (!val) {
-        showToast("Masukkan URL Web App Google Apps Script terlebih dahulu.");
-        return;
+        })
+          .then(() => {
+            if (isOnline) {
+              setTimeout(() => {
+                syncFromGoogleSheets(false);
+              }, 1400);
+            }
+          })
+          .catch(() => {
+            // Tetap aman tersimpan di localStorage
+          });
+      } catch (e) {
+        // Tetap aman tersimpan di localStorage
       }
-      scriptUrl = val;
-      localStorage.setItem(STORAGE_KEY_URL, scriptUrl);
-      closeSettingsModal();
-      syncData(true);
-    }
-
-    function resetToDefaultScriptUrl() {
-      scriptUrl = DEFAULT_SCRIPT_URL;
-      localStorage.setItem(STORAGE_KEY_URL, DEFAULT_SCRIPT_URL);
-      document.getElementById("scriptUrlInput").value = DEFAULT_SCRIPT_URL;
-      closeSettingsModal();
-      syncData(true);
     }
 
     // =========================================================================
-    // 6. NAVIGASI 3 TAB & MANAJEMEN AKUN DROPDOWN
+    // 6. NAVIGASI 3 TAB & DROPDOWN AKUN TERURUT A–Z
     // =========================================================================
     function switchTab(tabName) {
       currentTab = tabName;
-      ["resume", "input", "monitoring"].forEach((t) => {
+      const tabs = ["resume", "input", "monitoring"];
+
+      tabs.forEach((t) => {
         const panel = document.getElementById(`tabPanel-${t}`);
         const btn = document.getElementById(`tabBtn-${t}`);
         if (t === tabName) {
@@ -1039,31 +1082,63 @@
           btn.className = "tab-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition text-slate-600 hover:bg-slate-100";
         }
       });
+
+      if (tabName === "resume") renderResume();
+      if (tabName === "monitoring") renderMonitoring();
+      if (tabName === "input") checkExistingBankBanner();
     }
 
-    function getMergedAccountList() {
-      let custom = [];
+    function getCustomAccounts() {
       try {
-        custom = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_ACCOUNTS) || "[]");
-      } catch (_) {}
-      const fromData = allSaldo.map((x) => x.akun).filter(Boolean);
-      const unique = Array.from(new Set([...DEFAULT_ACCOUNTS, ...custom, ...fromData]));
-      return unique.sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
+        const raw = localStorage.getItem(STORAGE_KEY_CUSTOM_ACCOUNTS);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCustomAccount(name) {
+      if (!name) return;
+      const list = getCustomAccounts();
+      const exists = [...DEFAULT_ACCOUNTS, ...list].some(
+        (a) => a.toLowerCase() === name.toLowerCase()
+      );
+      if (!exists) {
+        list.push(name);
+        try {
+          localStorage.setItem(STORAGE_KEY_CUSTOM_ACCOUNTS, JSON.stringify(list));
+        } catch (e) {}
+      }
     }
 
     function populateInputAkunDropdown() {
       const select = document.getElementById("inputAkun");
-      const current = select.value;
-      const accounts = getMergedAccountList();
+      const currentVal = select.value;
+      const fromData = allSaldo.map((x) => x.akun).filter(Boolean);
+      const merged = [...new Set([...DEFAULT_ACCOUNTS, ...getCustomAccounts(), ...fromData])];
+
+      merged.sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
 
       select.innerHTML =
-        accounts.map((acc) => `<option value="${acc}">${acc}</option>`).join("") +
-        `<option value="__CUSTOM__">+ Tambah Akun / Bank Lainnya...</option>`;
+        merged.map((acc) => {
+          const existing = findExistingByBank(acc);
+          const tag = existing ? ` • (${formatRupiah(existing.nominal)})` : "";
+          return `<option value="${acc}">${acc}${tag}</option>`;
+        }).join("") +
+        `<option value="__CUSTOM__">+ Tambah Akun Lainnya...</option>`;
 
-      if (current && (accounts.includes(current) || current === "__CUSTOM__")) {
-        select.value = current;
+      if (currentVal && (merged.includes(currentVal) || currentVal === "__CUSTOM__")) {
+        select.value = currentVal;
       }
-      handleAkunSelectChange();
+      checkExistingBankBanner();
+    }
+
+    function getSelectedInputBankName() {
+      const selectVal = document.getElementById("inputAkun").value;
+      if (selectVal === "__CUSTOM__") {
+        return document.getElementById("inputCustomAkun").value.trim();
+      }
+      return selectVal;
     }
 
     function handleAkunSelectChange() {
@@ -1073,19 +1148,12 @@
       if (val === "__CUSTOM__") {
         wrapper.classList.remove("hidden");
         customInput.required = true;
+        customInput.focus();
       } else {
         wrapper.classList.add("hidden");
         customInput.required = false;
       }
       checkExistingBankBanner();
-    }
-
-    function getSelectedInputBankName() {
-      const val = document.getElementById("inputAkun").value;
-      if (val === "__CUSTOM__") {
-        return document.getElementById("inputCustomAkun").value.trim();
-      }
-      return val.trim();
     }
 
     function checkExistingBankBanner() {
@@ -1097,7 +1165,7 @@
 
       if (existing) {
         banner.classList.remove("hidden");
-        bannerText.innerHTML = `<strong>${existing.akun}</strong> sudah ada (Saldo saat ini: <strong>${formatRupiah(existing.nominal)}</strong> • Periode: <strong>${existing.periode}</strong> • Status: <strong>${existing.status}</strong>). Menyimpan akan otomatis memperbarui data <strong>${existing.akun}</strong> agar tidak duplikat.`;
+        bannerText.innerHTML = `<strong>${existing.akun}</strong> sudah ada (Saldo saat ini: <strong>${formatRupiah(existing.nominal)}</strong> • Periode: <strong>${existing.periode}</strong>). Menyimpan akan otomatis memperbarui data <strong>${existing.akun}</strong> agar tidak duplikat.`;
         submitBtn.textContent = `Perbarui Saldo ${existing.akun}`;
         submitBtn.className = "w-full py-3.5 px-4 bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl transition shadow-md shadow-amber-200";
       } else {
@@ -1116,8 +1184,6 @@
       if (existing.tanggal) {
         document.getElementById("inputTanggal").value = existing.tanggal;
       }
-      const radio = document.querySelector(`input[name="statusRadio"][value="${existing.status}"]`);
-      if (radio) radio.checked = true;
       document.getElementById("inputCatatan").value = existing.catatan || "";
 
       updateLiveNominalPreview();
@@ -1132,12 +1198,16 @@
 
     function updateLivePeriodePreview() {
       const tgl = document.getElementById("inputTanggal").value;
+      if (!tgl) {
+        document.getElementById("livePeriodePreview").textContent = "Masuk Periode: -";
+        return;
+      }
       const info = computePeriodeCutOff28(tgl);
       document.getElementById("livePeriodePreview").textContent = `Masuk Periode: ${info.label}`;
     }
 
     // =========================================================================
-    // 7. FORM INPUT SUBMIT (OPTIMISTIC UI 0MS + UPSERT UNIQUE BANK)
+    // 7. SUBMIT FORM INPUT (OPTIMISTIC UI 0MS + BANK UNIQUE UPSERT)
     // =========================================================================
     document.getElementById("saldoForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1146,26 +1216,18 @@
       if (selectedAkun === "__CUSTOM__") {
         selectedAkun = document.getElementById("inputCustomAkun").value.trim();
         if (!selectedAkun) {
-          showToast("Ketik nama Bank / E-Wallet terlebih dahulu.");
+          showToast("Silakan ketik nama Akun / Bank terlebih dahulu.");
           return;
         }
-        try {
-          const custom = JSON.parse(localStorage.getItem(STORAGE_KEY_CUSTOM_ACCOUNTS) || "[]");
-          if (!custom.includes(selectedAkun)) {
-            custom.push(selectedAkun);
-            localStorage.setItem(STORAGE_KEY_CUSTOM_ACCOUNTS, JSON.stringify(custom));
-          }
-        } catch (_) {}
+        saveCustomAccount(selectedAkun);
       }
 
       const nominal = Number(document.getElementById("inputNominal").value) || 0;
       const tanggal = document.getElementById("inputTanggal").value || getTodayLocalYMD();
-      const statusRadio = document.querySelector('input[name="statusRadio"]:checked');
-      const status = statusRadio ? statusRadio.value : "Aktif";
       const catatan = document.getElementById("inputCatatan").value.trim();
       const periodeInfo = computePeriodeCutOff28(tanggal);
 
-      // Cek apakah Bank sudah ada (Aturan Bank Unique -> Update/Upsert instan)
+      // Cek aturan Bank Unique -> Upsert otomatis
       const existingItem = findExistingByBank(selectedAkun);
       const isUpdateMode = Boolean(existingItem);
       const targetId = isUpdateMode ? existingItem.id : ("SLD-" + Date.now().toString().slice(-6));
@@ -1177,7 +1239,6 @@
         nominal: nominal,
         tanggalUpdate: tanggal,
         periode: periodeInfo.label,
-        status: status,
         catatan: catatan
       });
 
@@ -1213,10 +1274,7 @@
         akun: finalBankName,
         nominal: nominal,
         tanggalUpdate: tanggal,
-        tanggal: tanggal,
-        periode: periodeInfo.label,
-        status: status,
-        catatan: catatan
+        periode: periodeInfo.label
       });
     });
 
@@ -1227,6 +1285,7 @@
       accountSortMode = mode;
       const btnAmount = document.getElementById("btnAccSortAmount");
       const btnAlpha = document.getElementById("btnAccSortAlpha");
+
       if (mode === "amount") {
         btnAmount.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-indigo-600 shadow-sm";
         btnAlpha.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900";
@@ -1241,32 +1300,19 @@
       switchTab("monitoring");
       document.getElementById("filterPeriode").value = type === "periode" ? value : "ALL";
       document.getElementById("filterAkun").value = type === "akun" ? value : "ALL";
-      document.getElementById("filterStatus").value = "ALL";
       renderMonitoring();
     }
 
     function renderResume() {
-      let totalAll = 0, totalAktif = 0, totalPending = 0;
-      let countAll = 0, countAktif = 0, countPending = 0;
+      let totalAll = 0;
+      const countAll = allSaldo.length;
 
       const periodeMap = {};
       const akunMap = {};
 
       allSaldo.forEach((item) => {
         const nom = Number(item.nominal) || 0;
-        const isAktif = item.status === "Aktif";
-        const isPending = item.status === "Pending";
-
         totalAll += nom;
-        countAll++;
-
-        if (isAktif) {
-          totalAktif += nom;
-          countAktif++;
-        } else if (isPending) {
-          totalPending += nom;
-          countPending++;
-        }
 
         // Grouping Periode
         const pKey = item.periode || "Tanpa Periode";
@@ -1275,15 +1321,11 @@
             label: pKey,
             sortKey: item.periodeSortKey || 0,
             total: 0,
-            aktif: 0,
-            pending: 0,
             count: 0
           };
         }
         periodeMap[pKey].total += nom;
         periodeMap[pKey].count++;
-        if (isAktif) periodeMap[pKey].aktif += nom;
-        if (isPending) periodeMap[pKey].pending += nom;
 
         // Grouping Akun / Bank
         const aKey = item.akun || "Lainnya";
@@ -1291,29 +1333,28 @@
           akunMap[aKey] = {
             akun: aKey,
             total: 0,
-            aktif: 0,
-            pending: 0,
+            periode: item.periode || "-",
+            tanggalDisplay: item.tanggalDisplay || "-",
             count: 0
           };
         }
         akunMap[aKey].total += nom;
         akunMap[aKey].count++;
-        if (isAktif) akunMap[aKey].aktif += nom;
-        if (isPending) akunMap[aKey].pending += nom;
       });
 
-      // Update 3 Kartu Atas
-      document.getElementById("resTotalAll").textContent = formatRupiah(totalAll);
-      document.getElementById("resCountAll").textContent = `${countAll} entri tercatat`;
-
-      document.getElementById("resTotalAktif").textContent = formatRupiah(totalAktif);
-      document.getElementById("resCountAktif").textContent = `${countAktif} entri aktif`;
-
-      document.getElementById("resTotalPending").textContent = formatRupiah(totalPending);
-      document.getElementById("resCountPending").textContent = `${countPending} entri pending`;
-
-      // Render Kartu per Periode (urut kronologis)
       const periodeList = Object.values(periodeMap).sort((a, b) => a.sortKey - b.sortKey);
+      const latestPeriodeLabel = periodeList.length > 0 ? periodeList[periodeList.length - 1].label : "-";
+      const avgPerAkun = countAll > 0 ? Math.round(totalAll / countAll) : 0;
+
+      // Update 2 Kartu Ringkasan Utama
+      document.getElementById("resTotalAll").textContent = formatRupiah(totalAll);
+      document.getElementById("resCountAll").textContent = `${countAll} akun / entri tercatat`;
+
+      document.getElementById("resTotalAkun").textContent = `${countAll} Akun`;
+      document.getElementById("resAvgAndPeriode").textContent =
+        `Rata-rata ${formatRupiah(avgPerAkun)} • Periode terbaru: ${latestPeriodeLabel}`;
+
+      // Render Kartu per Periode (urut kronologis ascending)
       const periodeGrid = document.getElementById("periodeResumeGrid");
 
       if (periodeList.length === 0) {
@@ -1327,13 +1368,9 @@
             class="text-left p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-300 transition group">
             <div class="flex items-center justify-between mb-1.5">
               <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">${p.label}</span>
-              <span class="text-[11px] font-semibold text-slate-400 group-hover:text-indigo-600">${p.count} entri →</span>
+              <span class="text-[11px] font-semibold text-slate-400 group-hover:text-indigo-600">${p.count} akun →</span>
             </div>
-            <p class="text-base font-extrabold text-slate-900">${formatRupiah(p.total)}</p>
-            <div class="mt-2 pt-2 border-t border-slate-200/80 flex items-center justify-between text-[11px]">
-              <span class="text-emerald-600 font-semibold">Aktif: ${formatRupiah(p.aktif)}</span>
-              <span class="text-rose-600 font-semibold">Pending: ${formatRupiah(p.pending)}</span>
-            </div>
+            <p class="text-base font-extrabold text-slate-900 mt-1">${formatRupiah(p.total)}</p>
           </button>
         `).join("");
       }
@@ -1372,9 +1409,9 @@
                 </div>
               </div>
               <p class="text-base font-extrabold text-slate-900 mt-1">${formatRupiah(a.total)}</p>
-              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                <span class="text-emerald-600 font-semibold">Aktif: ${formatRupiah(a.aktif)}</span>
-                <span class="text-rose-600 font-semibold">Pending: ${formatRupiah(a.pending)}</span>
+              <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+                <span class="font-semibold text-indigo-700">${a.periode}</span>
+                <span>Update: ${a.tanggalDisplay}</span>
               </div>
             </div>
           `;
@@ -1395,25 +1432,34 @@
       // Periode unik terurut kronologis
       const periodeObjMap = {};
       allSaldo.forEach((item) => {
-        if (item.periode) {
+        if (item.periode && !periodeObjMap[item.periode]) {
           periodeObjMap[item.periode] = item.periodeSortKey || 0;
         }
       });
-      const sortedPeriodes = Object.keys(periodeObjMap).sort((a, b) => periodeObjMap[a] - periodeObjMap[b]);
+      const sortedPeriodes = Object.keys(periodeObjMap).sort(
+        (a, b) => periodeObjMap[a] - periodeObjMap[b]
+      );
 
       selPeriode.innerHTML =
         `<option value="ALL">Semua Periode</option>` +
         sortedPeriodes.map((p) => `<option value="${p}">${p}</option>`).join("");
-      if (sortedPeriodes.includes(prevPeriode)) selPeriode.value = prevPeriode;
+
+      if (sortedPeriodes.includes(prevPeriode)) {
+        selPeriode.value = prevPeriode;
+      }
 
       // Akun unik terurut alfabetis A-Z
-      const uniqueAkuns = Array.from(new Set(allSaldo.map((x) => x.akun).filter(Boolean)))
-        .sort((a, b) => a.localeCompare(b, "id", { sensitivity: "base" }));
+      const sortedAkuns = [...new Set(allSaldo.map((x) => x.akun).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, "id", { sensitivity: "base" })
+      );
 
       selAkun.innerHTML =
         `<option value="ALL">Semua Akun / Bank</option>` +
-        uniqueAkuns.map((a) => `<option value="${a}">${a}</option>`).join("");
-      if (uniqueAkuns.includes(prevAkun)) selAkun.value = prevAkun;
+        sortedAkuns.map((a) => `<option value="${a}">${a}</option>`).join("");
+
+      if (sortedAkuns.includes(prevAkun)) {
+        selAkun.value = prevAkun;
+      }
     }
 
     function handleSortSelectChange() {
@@ -1429,9 +1475,7 @@
         nominal_desc: "nominal_asc",
         nominal_asc: "nominal_desc",
         akun_asc: "akun_desc",
-        akun_desc: "akun_asc",
-        status_aktif: "status_pending",
-        status_pending: "status_aktif"
+        akun_desc: "akun_asc"
       };
       currentSort = flipMap[currentSort] || "date_desc";
       document.getElementById("sortSelect").value = currentSort;
@@ -1446,8 +1490,6 @@
         currentSort = currentSort === "nominal_desc" ? "nominal_asc" : "nominal_desc";
       } else if (col === "akun") {
         currentSort = currentSort === "akun_asc" ? "akun_desc" : "akun_asc";
-      } else if (col === "status") {
-        currentSort = currentSort === "status_aktif" ? "status_pending" : "status_aktif";
       }
       document.getElementById("sortSelect").value = currentSort;
       updateSortIndicators();
@@ -1456,10 +1498,10 @@
 
     function updateSortIndicators() {
       const btnDir = document.getElementById("btnQuickDirection");
-      const isAsc = currentSort.endsWith("_asc") || currentSort === "status_aktif";
+      const isAsc = currentSort.endsWith("_asc");
       btnDir.textContent = isAsc ? "↑" : "↓";
 
-      ["periode", "akun", "nominal", "date", "status"].forEach((k) => {
+      ["periode", "akun", "nominal", "date"].forEach((k) => {
         const el = document.getElementById(`thSort-${k}`);
         if (el) el.textContent = "";
       });
@@ -1470,36 +1512,26 @@
         document.getElementById("thSort-nominal").textContent = currentSort === "nominal_asc" ? "↑" : "↓";
       } else if (currentSort.startsWith("akun")) {
         document.getElementById("thSort-akun").textContent = currentSort === "akun_asc" ? "↑" : "↓";
-      } else if (currentSort.startsWith("status")) {
-        document.getElementById("thSort-status").textContent = currentSort === "status_aktif" ? "↑" : "↓";
       }
     }
 
     function resetFiltersAndSort() {
       document.getElementById("filterPeriode").value = "ALL";
       document.getElementById("filterAkun").value = "ALL";
-      document.getElementById("filterStatus").value = "ALL";
       currentSort = "date_desc";
       document.getElementById("sortSelect").value = "date_desc";
       updateSortIndicators();
       renderMonitoring();
     }
 
-    function getStatusBadgeClass(status) {
-      if (status === "Aktif") return "bg-emerald-100 text-emerald-800 border-emerald-300";
-      return "bg-rose-100 text-rose-800 border-rose-300";
-    }
-
     function renderMonitoring() {
       const fPeriode = document.getElementById("filterPeriode").value;
       const fAkun = document.getElementById("filterAkun").value;
-      const fStatus = document.getElementById("filterStatus").value;
 
       let filtered = allSaldo.filter((item) => {
         const mPeriode = fPeriode === "ALL" || item.periode === fPeriode;
         const mAkun = fAkun === "ALL" || item.akun === fAkun;
-        const mStatus = fStatus === "ALL" || item.status === fStatus;
-        return mPeriode && mAkun && mStatus;
+        return mPeriode && mAkun;
       });
 
       // Sorting
@@ -1517,14 +1549,6 @@
             return a.akun.localeCompare(b.akun, "id", { sensitivity: "base" });
           case "akun_desc":
             return b.akun.localeCompare(a.akun, "id", { sensitivity: "base" });
-          case "status_aktif": {
-            const rank = { Aktif: 1, Pending: 2 };
-            return (rank[a.status] || 9) - (rank[b.status] || 9);
-          }
-          case "status_pending": {
-            const rank = { Pending: 1, Aktif: 2 };
-            return (rank[a.status] || 9) - (rank[b.status] || 9);
-          }
           default:
             return b.dateSortTs - a.dateSortTs;
         }
@@ -1545,7 +1569,7 @@
           </div>`;
         desktopBody.innerHTML = `
           <tr>
-            <td colspan="6" class="py-10 text-center text-xs text-slate-400">
+            <td colspan="5" class="py-10 text-center text-xs text-slate-400">
               Tidak ada data saldo yang sesuai filter.
             </td>
           </tr>`;
@@ -1553,93 +1577,75 @@
       }
 
       // Render Kartu Mobile
-      mobileContainer.innerHTML = filtered.map((item) => {
-        const badgeCls = getStatusBadgeClass(item.status);
-        return `
-          <div class="p-4 space-y-2.5 hover:bg-slate-50/70 transition">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="text-sm font-extrabold text-slate-900">${item.akun}</span>
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${item.periode}</span>
-                </div>
-                <p class="text-[11px] text-slate-400 mt-0.5">Tgl: ${item.tanggalDisplay}${item.catatan ? ` • ${item.catatan}` : ""}</p>
+      mobileContainer.innerHTML = filtered.map((item) => `
+        <div class="p-4 space-y-2 hover:bg-slate-50/70 transition">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-extrabold text-slate-900">${item.akun}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${item.periode}</span>
               </div>
-
-              <div class="flex items-center gap-1">
-                <button onclick="openEditModal('${item.id}')" title="Edit saldo"
-                  class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
-                  ✏️ Edit
-                </button>
-                <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
-                  class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">Update: ${item.tanggalDisplay}${item.catatan ? ` • ${item.catatan}` : ""}</p>
             </div>
 
-            <div class="flex items-center justify-between pt-1">
-              <p class="text-base font-extrabold text-slate-900 font-mono">${formatRupiah(item.nominal)}</p>
-              <select onchange="changeItemStatus('${item.id}', this.value)"
-                class="px-3 py-1.5 rounded-full text-xs font-bold border cursor-pointer focus:outline-none ${badgeCls}">
-                <option value="Aktif" ${item.status === "Aktif" ? "selected" : ""}>Aktif</option>
-                <option value="Pending" ${item.status === "Pending" ? "selected" : ""}>Pending</option>
-              </select>
+            <div class="flex items-center gap-1">
+              <button onclick="openEditModal('${item.id}')" title="Edit saldo"
+                class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                ✏️ Edit
+              </button>
+              <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
+                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
             </div>
           </div>
-        `;
-      }).join("");
+
+          <div class="pt-0.5">
+            <p class="text-base font-extrabold text-slate-900 font-mono">${formatRupiah(item.nominal)}</p>
+          </div>
+        </div>
+      `).join("");
 
       // Render Tabel Desktop
-      desktopBody.innerHTML = filtered.map((item) => {
-        const badgeCls = getStatusBadgeClass(item.status);
-        return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-3.5 px-4">
-              <span class="inline-block px-2.5 py-1 text-xs font-bold rounded-lg border bg-indigo-50 text-indigo-700 border-indigo-200">
-                ${item.periode}
-              </span>
-            </td>
-            <td class="py-3.5 px-4">
-              <div class="font-bold text-slate-900">${item.akun}</div>
-              ${item.catatan ? `<div class="text-[11px] text-slate-400">${item.catatan}</div>` : ""}
-            </td>
-            <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-              ${formatRupiah(item.nominal)}
-            </td>
-            <td class="py-3.5 px-4 text-center text-xs text-slate-600">
-              ${item.tanggalDisplay}
-            </td>
-            <td class="py-3.5 px-4 text-center">
-              <select onchange="changeItemStatus('${item.id}', this.value)"
-                class="px-3 py-1 rounded-full text-xs font-bold border cursor-pointer focus:outline-none ${badgeCls}">
-                <option value="Aktif" ${item.status === "Aktif" ? "selected" : ""}>Aktif</option>
-                <option value="Pending" ${item.status === "Pending" ? "selected" : ""}>Pending</option>
-              </select>
-            </td>
-            <td class="py-3.5 px-4 text-center">
-              <div class="inline-flex items-center justify-center gap-1.5">
-                <button onclick="openEditModal('${item.id}')" title="Edit saldo"
-                  class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
-                  ✏️ Edit
-                </button>
-                <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
-                  class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join("");
+      desktopBody.innerHTML = filtered.map((item) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-4">
+            <span class="inline-block px-2.5 py-1 text-xs font-bold rounded-lg border bg-indigo-50 text-indigo-700 border-indigo-200">
+              ${item.periode}
+            </span>
+          </td>
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-slate-900">${item.akun}</div>
+            ${item.catatan ? `<div class="text-[11px] text-slate-400">${item.catatan}</div>` : ""}
+          </td>
+          <td class="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+            ${formatRupiah(item.nominal)}
+          </td>
+          <td class="py-3.5 px-4 text-center text-xs text-slate-600">
+            ${item.tanggalDisplay}
+          </td>
+          <td class="py-3.5 px-4 text-center">
+            <div class="inline-flex items-center justify-center gap-1.5">
+              <button onclick="openEditModal('${item.id}')" title="Edit saldo"
+                class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                ✏️ Edit
+              </button>
+              <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
+                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
     }
 
     // =========================================================================
-    // 10. MODAL EDIT SALDO, UBAH STATUS & HAPUS ITEM (OPTIMISTIC UI 0MS)
+    // 10. MODAL EDIT SALDO & HAPUS ITEM (OPTIMISTIC UI 0MS)
     // =========================================================================
     function openEditModal(id) {
       const target = allSaldo.find((x) => String(x.id) === String(id));
@@ -1649,7 +1655,6 @@
       document.getElementById("editAkun").value = target.akun;
       document.getElementById("editNominal").value = target.nominal;
       document.getElementById("editTanggal").value = target.tanggal || getTodayLocalYMD();
-      document.getElementById("editStatus").value = target.status || "Aktif";
       document.getElementById("editCatatan").value = target.catatan || "";
       document.getElementById("editModalSubtitle").textContent = `ID: ${target.id} • Periode saat ini: ${target.periode}`;
 
@@ -1669,6 +1674,10 @@
 
     function updateEditPeriodePreview() {
       const tgl = document.getElementById("editTanggal").value;
+      if (!tgl) {
+        document.getElementById("editPeriodePreview").textContent = "-";
+        return;
+      }
       const info = computePeriodeCutOff28(tgl);
       document.getElementById("editPeriodePreview").textContent = info.label;
     }
@@ -1679,7 +1688,6 @@
       const newAkun = document.getElementById("editAkun").value.trim();
       const newNominal = Number(document.getElementById("editNominal").value) || 0;
       const newTanggal = document.getElementById("editTanggal").value || getTodayLocalYMD();
-      const newStatus = document.getElementById("editStatus").value || "Aktif";
       const newCatatan = document.getElementById("editCatatan").value.trim();
 
       if (!newAkun) {
@@ -1701,7 +1709,6 @@
         nominal: newNominal,
         tanggalUpdate: newTanggal,
         periode: periodeInfo.label,
-        status: newStatus,
         catatan: newCatatan
       });
 
@@ -1721,36 +1728,17 @@
         akun: newAkun,
         nominal: newNominal,
         tanggalUpdate: newTanggal,
-        tanggal: newTanggal,
-        periode: periodeInfo.label,
-        status: newStatus,
-        catatan: newCatatan
+        periode: periodeInfo.label
       });
     });
 
-    function changeItemStatus(id, newStatus) {
-      const target = allSaldo.find((x) => x.id === id);
-      if (!target) return;
-
-      // Optimistic UI 0ms
-      target.status = newStatus;
-      saveToLocalCache();
-      refreshAllViews();
-      showToast(`Status ${target.akun} diubah menjadi ${newStatus}.`);
-
-      postToAppsScriptBackground({
-        action: "updateStatus",
-        id: id,
-        status: newStatus
-      });
-    }
-
     function openDeleteModal(id) {
-      const target = allSaldo.find((x) => x.id === id);
-      if (!target) return;
       pendingDeleteId = id;
-      document.getElementById("deleteModalDesc").textContent =
-        `Hapus saldo ${target.akun} sebesar ${formatRupiah(target.nominal)} (${target.periode})?`;
+      const target = allSaldo.find((x) => x.id === id);
+      const desc = target
+        ? `Entri saldo ${target.akun} sebesar ${formatRupiah(target.nominal)} (${target.periode}) akan dihapus.`
+        : "Data yang dihapus tidak dapat dikembalikan.";
+      document.getElementById("deleteModalDesc").textContent = desc;
       document.getElementById("deleteModal").classList.remove("hidden");
     }
 
@@ -1761,49 +1749,56 @@
 
     function confirmDeleteItem() {
       if (!pendingDeleteId) return;
-      const targetId = pendingDeleteId;
-
-      // Optimistic UI 0ms
-      allSaldo = allSaldo.filter((x) => x.id !== targetId);
-      saveToLocalCache();
+      const idToDelete = pendingDeleteId;
       closeDeleteModal();
+
+      allSaldo = allSaldo.filter((x) => x.id !== idToDelete);
+      saveToLocalCache();
+      populateInputAkunDropdown();
       refreshAllViews();
-      showToast("Entri saldo dihapus.");
+      showToast("Entri saldo telah dihapus.");
 
       postToAppsScriptBackground({
         action: "delete",
-        id: targetId
+        id: idToDelete
       });
     }
 
+    // =========================================================================
+    // 11. INISIALISASI HALAMAN (RENDER MILIDETIK KE-0 + BACKGROUND SYNC)
+    // =========================================================================
     function refreshAllViews() {
       populateMonitoringFilters();
       renderResume();
       renderMonitoring();
     }
 
-    // =========================================================================
-    // 11. INISIALISASI HALAMAN (RENDER CACHE 0MS -> SYNC MAKS 3.5 DETIK)
-    // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
-      // 1. Muat URL & cache lokal dalam 0ms agar aplikasi langsung tampil penuh
-      const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
-      scriptUrl = (savedUrl && savedUrl.trim()) ? savedUrl.trim() : DEFAULT_SCRIPT_URL;
-      loadFromLocalCache();
+      // 1. Muat URL dari localStorage atau gunakan DEFAULT_SCRIPT_URL
+      try {
+        const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
+        if (savedUrl && savedUrl.trim().startsWith("https://")) {
+          scriptUrl = savedUrl.trim();
+        } else {
+          scriptUrl = DEFAULT_SCRIPT_URL;
+          localStorage.setItem(STORAGE_KEY_URL, DEFAULT_SCRIPT_URL);
+        }
+      } catch (e) {
+        scriptUrl = DEFAULT_SCRIPT_URL;
+      }
 
-      // 2. Siapkan Form Input & Filter
+      // 2. Render data dari localStorage di milidetik ke-0 tanpa memblokir layar
+      loadFromLocalCache();
       populateInputAkunDropdown();
-      document.getElementById("inputTanggal").value = getTodayLocalYMD();
-      updateLiveNominalPreview();
+
+      const todayStr = getTodayLocalYMD();
+      document.getElementById("inputTanggal").value = todayStr;
       updateLivePeriodePreview();
       updateSortIndicators();
-
-      // 3. Render langsung dari cache lokal (0ms)
       refreshAllViews();
-      checkExistingBankBanner();
 
-      // 4. Sinkronkan dengan Google Sheets (pasti selesai <= 3.5 detik)
-      syncData(false);
+      // 3. Jalankan sinkronisasi Google Sheets di latar belakang secara halus
+      syncFromGoogleSheets(false);
     });
   </script>
 </body>
