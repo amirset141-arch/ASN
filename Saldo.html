@@ -212,8 +212,19 @@
 
             <!-- Input Manual jika pilih "+ Tambah Akun Lainnya" -->
             <div id="customAkunWrapper" class="hidden mt-2.5">
-              <input type="text" id="inputCustomAkun" placeholder="Ketik nama Bank / E-Wallet baru..."
+              <input type="text" id="inputCustomAkun" oninput="checkExistingBankBanner()" placeholder="Ketik nama Bank / E-Wallet baru..."
                 class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <!-- Banner Info jika Bank sudah ada (Mode Upsert / Edit Otomatis) -->
+            <div id="existingBankBanner" class="hidden mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-900 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-amber-800">ⓘ Bank Sudah Terdaftar (Mode Perbarui)</span>
+                <button type="button" onclick="fillFormFromExistingBank()" class="px-2 py-0.5 rounded-md bg-amber-200/80 hover:bg-amber-300 text-amber-900 font-bold text-[11px] transition">
+                  Muat Nilai Lama
+                </button>
+              </div>
+              <p id="existingBankBannerText" class="text-[11px] leading-relaxed text-amber-800"></p>
             </div>
           </div>
 
@@ -243,17 +254,23 @@
           <!-- Status -->
           <div>
             <label for="inputStatus" class="block text-xs font-bold text-slate-700 mb-1.5">Status Saldo</label>
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-3 gap-2">
               <label class="cursor-pointer">
                 <input type="radio" name="statusRadio" value="Aktif" checked class="peer sr-only">
-                <div class="p-3 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
-                  ✓ Aktif (Tersedia)
+                <div class="p-2.5 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition">
+                  ✓ Aktif
                 </div>
               </label>
               <label class="cursor-pointer">
                 <input type="radio" name="statusRadio" value="Pending" class="peer sr-only">
-                <div class="p-3 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
-                  ⏳ Pending (Tertahan)
+                <div class="p-2.5 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition">
+                  ⏳ Pending
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="statusRadio" value="Nonaktif" class="peer sr-only">
+                <div class="p-2.5 rounded-xl border border-slate-200 text-center text-xs font-bold text-slate-600 peer-checked:bg-slate-100 peer-checked:border-slate-500 peer-checked:text-slate-800 transition">
+                  ⊘ Nonaktif
                 </div>
               </label>
             </div>
@@ -278,185 +295,85 @@
     </section>
 
     <!-- =========================================================
-         TAB 3: MONITORING
-    ========================================================== -->
-    <section id="tabPanel-monitoring" class="hidden">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-
-        <!-- Header & Kontrol Filter + Sort -->
-        <div class="p-4 sm:p-5 border-b border-slate-200 space-y-3.5 bg-slate-50/60">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 class="text-base font-bold text-slate-900">Daftar Saldo</h2>
-              <p id="monitoringSummaryLine" class="text-xs text-slate-500">Menampilkan 0 entri • Total Rp 0</p>
-            </div>
-
-            <button onclick="resetFiltersAndSort()"
-              class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
-              <span>↺</span> Reset Filter
-            </button>
-          </div>
-
-          <!-- Baris 1: 3 Dropdown Filter -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div>
-              <label for="filterPeriode" class="block text-[11px] font-semibold text-slate-500 mb-1">Filter Periode</label>
-              <select id="filterPeriode" onchange="renderMonitoring()"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="ALL">Semua Periode</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="filterAkun" class="block text-[11px] font-semibold text-slate-500 mb-1">Filter Akun / Bank</label>
-              <select id="filterAkun" onchange="renderMonitoring()"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="ALL">Semua Akun / Bank</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="filterStatus" class="block text-[11px] font-semibold text-slate-500 mb-1">Filter Status</label>
-              <select id="filterStatus" onchange="renderMonitoring()"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="ALL">Semua Status</option>
-                <option value="Aktif">Aktif</option>
-                <option value="Pending">Pending</option>
-                <option value="Nonaktif">Nonaktif</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Baris 2: Kontrol Urutkan (Sort) -->
-          <div class="pt-1 flex items-center gap-2">
-            <div class="flex-1">
-              <label for="sortSelect" class="block text-[11px] font-semibold text-slate-500 mb-1">Urutkan (Sort)</label>
-              <select id="sortSelect" onchange="handleSortSelectChange()"
-                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="date_desc">Tanggal (Terbaru → Terlama)</option>
-                <option value="date_asc">Tanggal (Terlama → Terbaru)</option>
-                <option value="nominal_desc">Nominal (Terbesar → Terkecil)</option>
-                <option value="nominal_asc">Nominal (Terkecil → Terbesar)</option>
-                <option value="akun_asc">Akun/Bank (A → Z)</option>
-                <option value="akun_desc">Akun/Bank (Z → A)</option>
-                <option value="status_aktif">Status (Aktif dulu)</option>
-                <option value="status_pending">Status (Pending dulu)</option>
-              </select>
-            </div>
-
-            <div class="pt-4">
-              <button onclick="toggleQuickSortDirection()" id="btnQuickDirection" title="Balik arah urutan naik/turun"
-                class="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-extrabold text-indigo-600 transition shadow-sm">
-                ↓
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- TAMPILAN MOBILE: KARTU RINGKAS (Layar < md) -->
-        <div id="mobileCardsContainer" class="md:hidden divide-y divide-slate-100">
-          <div class="py-10 px-4 text-center text-xs text-slate-400">
-            Belum ada data saldo untuk ditampilkan.
-          </div>
-        </div>
-
-        <!-- TAMPILAN DESKTOP: TABEL INTERAKTIF (Layar >= md) -->
-        <div class="hidden md:block overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
-                <th onclick="sortByColumn('periode')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">
-                  Periode <span id="thSort-periode" class="ml-0.5 text-indigo-600"></span>
-                </th>
-                <th onclick="sortByColumn('akun')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">
-                  Akun / Bank <span id="thSort-akun" class="ml-0.5 text-indigo-600"></span>
-                </th>
-                <th onclick="sortByColumn('nominal')" class="py-3.5 px-4 text-right cursor-pointer hover:text-indigo-600 transition">
-                  Nominal <span id="thSort-nominal" class="ml-0.5 text-indigo-600"></span>
-                </th>
-                <th onclick="sortByColumn('date')" class="py-3.5 px-4 text-center cursor-pointer hover:text-indigo-600 transition">
-                  Tanggal <span id="thSort-date" class="ml-0.5 text-indigo-600">↓</span>
-                </th>
-                <th onclick="sortByColumn('status')" class="py-3.5 px-4 text-center cursor-pointer hover:text-indigo-600 transition">
-                  Status <span id="thSort-status" class="ml-0.5 text-indigo-600"></span>
-                </th>
-                <th class="py-3.5 px-4 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="desktopTableBody" class="divide-y divide-slate-100 text-sm">
-              <tr>
-                <td colspan="6" class="py-10 text-center text-xs text-slate-400">
-                  Belum ada data saldo untuk ditampilkan.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-      </div>
-    </section>
-
-  </main>
-
-  <!-- =========================================================
-       MODAL PENGATURAN KONEKSI GOOGLE APPS SCRIPT
+       MODAL EDIT SALDO CEPAT
   ========================================================== -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
       <div class="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-          <h3 class="text-base font-bold text-slate-900">Diagnostik & Koneksi Google Sheets</h3>
+          <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs font-bold">✏️</span>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Edit Data Saldo</h3>
+            <p id="editModalSubtitle" class="text-[11px] text-slate-500">Perbarui posisi saldo akun yang sudah ada</p>
+          </div>
         </div>
-        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+        <button onclick="closeEditModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
           ✕
         </button>
       </div>
 
-      <div class="p-5 space-y-4 overflow-y-auto">
-        <!-- Kotak Diagnostik Status Koneksi -->
-        <div id="modalConnStatusBox" class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-          <div class="font-bold flex items-center justify-between">
-            <span>Status Koneksi:</span>
-            <span id="modalStatusLabel" class="px-2 py-0.5 rounded-md bg-amber-200/70 text-amber-900 font-extrabold">Menghubungkan...</span>
-          </div>
-          <p id="modalDiagnosticDetail" class="text-[11px] leading-relaxed">Memeriksa respons server Google Apps Script...</p>
-        </div>
+      <form id="editSaldoForm" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="editItemId">
 
-        <!-- Input URL -->
+        <!-- Akun / Bank (Unique Check) -->
         <div>
-          <label for="scriptUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">Web App URL Google Apps Script</label>
-          <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label for="editAkun" class="block text-xs font-bold text-slate-700 mb-1.5">Akun / Bank <span class="font-normal text-slate-400">(Unique)</span></label>
+          <input type="text" id="editAkun" required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <p class="text-[11px] text-slate-400 mt-1">Setiap nama Bank/Akun bersifat unik (1 Bank = 1 entri aktif).</p>
         </div>
 
-        <!-- Tombol Aksi Utama -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button onclick="saveScriptUrl()"
-            class="py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition shadow-sm">
-            Simpan & Sambungkan
+        <!-- Nominal Baru -->
+        <div>
+          <label for="editNominal" class="block text-xs font-bold text-slate-700 mb-1.5">Nominal Saldo Baru (Rp)</label>
+          <input type="number" id="editNominal" required min="0" step="any" oninput="updateEditNominalPreview()"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <div class="flex items-center justify-between mt-1 px-1">
+            <span class="text-[11px] text-slate-400">Preview Nominal:</span>
+            <span id="editNominalPreview" class="text-xs font-extrabold text-indigo-600">Rp 0</span>
+          </div>
+        </div>
+
+        <!-- Tanggal Update -->
+        <div>
+          <label for="editTanggal" class="block text-xs font-bold text-slate-700 mb-1.5">Tanggal Update</label>
+          <input type="date" id="editTanggal" required onchange="updateEditPeriodePreview()"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <div class="mt-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
+            <span class="text-[11px] text-indigo-700 font-medium">Periode (Cut-off Tgl 28):</span>
+            <span id="editPeriodePreview" class="text-xs font-extrabold text-indigo-800">-</span>
+          </div>
+        </div>
+
+        <!-- Status -->
+        <div>
+          <label for="editStatus" class="block text-xs font-bold text-slate-700 mb-1.5">Status Saldo</label>
+          <select id="editStatus"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Aktif">✓ Aktif (Tersedia)</option>
+            <option value="Pending">⏳ Pending (Tertahan)</option>
+            <option value="Nonaktif">⊘ Nonaktif</option>
+          </select>
+        </div>
+
+        <!-- Catatan -->
+        <div>
+          <label for="editCatatan" class="block text-xs font-bold text-slate-700 mb-1.5">Catatan <span class="font-normal text-slate-400">(Opsional)</span></label>
+          <input type="text" id="editCatatan" placeholder="Catatan tambahan..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeEditModal()"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Batal
           </button>
-          <button onclick="testOpenScriptUrl()"
-            class="py-2.5 px-3.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold rounded-xl transition">
-            ↗ Test Buka URL di Tab Baru
+          <button type="submit" id="btnSaveEdit"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-bold text-white shadow-sm transition">
+            Simpan Perubahan
           </button>
         </div>
-
-        <button onclick="resetToDefaultScriptUrl()"
-          class="w-full py-2 px-3.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">
-          Reset ke URL Default Bawaan
-        </button>
-
-        <!-- Panduan Singkat 3 Poin -->
-        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 space-y-1.5">
-          <p class="font-bold text-slate-800">Panduan Cepat Jika Gagal / Timeout:</p>
-          <ol class="list-decimal list-inside space-y-1 leading-relaxed">
-            <li>Ketuk <strong>Test Buka URL di Tab Baru</strong>. Jika muncul teks JSON <code class="bg-slate-200 px-1 rounded">{"status":"success",...}</code>, berarti server aktif (kegagalan di pratinjau disebabkan blokir iframe sandbox, namun akan lancar saat dibuka langsung di browser/GitHub Pages).</li>
-            <li>Jika diminta <strong>Login Akun Google</strong> atau muncul error izin, buka project di <code class="bg-slate-200 px-1 rounded">script.google.com</code> → <strong>Deploy &gt; New deployment</strong> → pastikan <strong>Who has access: Anyone</strong> (bukan <em>Only myself</em>).</li>
-            <li>Pastikan di kode Apps Script variabel <code class="bg-slate-200 px-1 rounded">SHEET_NAME</code> sama persis dengan nama tab di Spreadsheet (<code class="bg-slate-200 px-1 rounded">Data Saldo</code>).</li>
-          </ol>
-        </div>
-      </div>
+      </form>
     </div>
   </div>
 
@@ -493,214 +410,42 @@
   ========================================================== -->
   <script>
     // =========================================================================
-    // 1. KONFIGURASI & STATE UTAMA
+    // 3. NORMALISASI DATA, DEDUPLIKASI BANK UNIQUE & CACHE LOKAL
     // =========================================================================
-    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwOI-W2yK5kZGvcixrpLrX5djNDP5jcApYVwglxIGOJApWZBpkGuBNZWulM0AK-Af5i/exec";
-    const SPREADSHEET_URL    = "https://docs.google.com/spreadsheets/d/1aeGw6P1YPgjxB4HWHWpvlKTPPO9yZ6EaRU0pVkWqppE/edit";
+    function normalizeBankKey(name) {
+      return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
 
-    const STORAGE_KEY_DATA = "monitor_saldo_cache";
-    const STORAGE_KEY_URL  = "monitor_saldo_script_url";
-    const STORAGE_KEY_CUSTOM_ACCOUNTS = "monitor_saldo_custom_accounts";
-// ... existing code ... -->
-    // State aplikasi (kosong di awal sesuai spesifikasi)
-    let allSaldo = [];
-    let scriptUrl = DEFAULT_SCRIPT_URL;
-    let isOnline = false;
-    let isSyncing = false;
-    let lastConnStatusTitle = "Mode Lokal / Offline";
-    let lastConnMessage = "Menunggu sinkronisasi pertama...";
-    let currentTab = "resume";
-    let accountSortMode = "amount"; // 'amount' | 'alpha'
-    let currentSort = "date_desc";
-    let pendingDeleteId = null;
-
-    // Daftar Akun / Bank Default
-    const DEFAULT_ACCOUNTS = [
-      "Allo Bank",
-      "Bank Jago",
-      "BCA",
-      "BRI",
-      "DANA",
-      "GoPay",
-      "Mandiri",
-      "OVO",
-      "SeaBank",
-      "ShopeePay",
-      "SuperBank"
-    ];
-
-    const BULAN_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-
-    // =========================================================================
-    // 2. HELPER FORMATTER & PARSER TANGGAL / PERIODE CUT-OFF TGL 28
-    // =========================================================================
-    const formatRupiah = (num) => {
-      return new Intl.NumberFormat("id-ID", {
-        style: "currency",
-        currency: "IDR",
-        maximumFractionDigits: 0
-      }).format(Number(num) || 0);
-    };
-
-    const showToast = (msg) => {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.remove("hidden");
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
-    };
-
-    function getTodayLocalYMD() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, "0");
-      const d = String(now.getDate()).padStart(2, "0");
-      return `${y}-${m}-${d}`;
+    function findExistingByBank(bankName, excludeId = null) {
+      const key = normalizeBankKey(bankName);
+      if (!key) return null;
+      return allSaldo.find((item) => {
+        if (excludeId && String(item.id) === String(excludeId)) return false;
+        return normalizeBankKey(item.akun) === key;
+      }) || null;
     }
 
     /**
-     * Parser tanggal universal agar kebal zona waktu dan format string panjang Google Sheets
+     * Memastikan 1 Bank = 1 Baris Unik (jika ada duplikat di sheet, ambil entri dengan tanggal terbaru / posisi terakhir)
      */
-    function parseDateRobust(rawVal) {
-      if (!rawVal) return null;
-
-      if (rawVal instanceof Date && !isNaN(rawVal.getTime())) {
-        const y = rawVal.getFullYear();
-        const m = rawVal.getMonth() + 1;
-        const d = rawVal.getDate();
-        return {
-          year: y,
-          month: m,
-          day: d,
-          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
-        };
-      }
-
-      const str = String(rawVal).trim();
-      if (!str) return null;
-
-      // 1. Format ISO YYYY-MM-DD (atau dengan timestamp T...)
-      const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-      if (isoMatch) {
-        const y = parseInt(isoMatch[1], 10);
-        const m = parseInt(isoMatch[2], 10);
-        const d = parseInt(isoMatch[3], 10);
-        return {
-          year: y,
-          month: m,
-          day: d,
-          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
-        };
-      }
-
-      // 2. Format DD/MM/YYYY atau DD-MM-YYYY
-      const dmyMatch = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-      if (dmyMatch) {
-        const d = parseInt(dmyMatch[1], 10);
-        const m = parseInt(dmyMatch[2], 10);
-        const y = parseInt(dmyMatch[3], 10);
-        return {
-          year: y,
-          month: m,
-          day: d,
-          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
-        };
-      }
-
-      // 3. Format string JS Date (misal: "Fri Jan 01 2027 07:00:00 GMT+0700...")
-      const monthMap = {
-        jan: 1, feb: 2, mar: 3, apr: 4, may: 5, mei: 5, jun: 6,
-        jul: 7, aug: 8, agu: 8, sep: 9, oct: 10, okt: 10, nov: 11, dec: 12, des: 12
-      };
-      const jsDateMatch = str.match(/[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/);
-      if (jsDateMatch) {
-        const m = monthMap[jsDateMatch[1].toLowerCase()];
-        const d = parseInt(jsDateMatch[2], 10);
-        const y = parseInt(jsDateMatch[3], 10);
-        if (m) {
-          return {
-            year: y,
-            month: m,
-            day: d,
-            ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
-          };
-        }
-      }
-
-      // 4. Fallback Date.parse
-      const parsed = new Date(str);
-      if (!isNaN(parsed.getTime())) {
-        const y = parsed.getFullYear();
-        const m = parsed.getMonth() + 1;
-        const d = parsed.getDate();
-        return {
-          year: y,
-          month: m,
-          day: d,
-          ymd: `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`
-        };
-      }
-
-      return null;
-    }
-
-    function formatDisplayDate(rawVal) {
-      const p = parseDateRobust(rawVal);
-      if (!p) return rawVal ? String(rawVal) : "-";
-      return `${String(p.day).padStart(2, "0")} ${BULAN_ID[p.month - 1]} ${p.year}`;
-    }
-
-    /**
-     * Aturan Cut-off Tanggal 28:
-     * - Tanggal >= 28 masuk bulan berjalan
-     * - Tanggal < 28 (1..27) masuk bulan sebelumnya
-     */
-    function computePeriodeCutOff28(rawDate, fallbackPeriodeText = "") {
-      const p = parseDateRobust(rawDate);
-      if (p) {
-        let year = p.year;
-        let monthIdx = p.month - 1; // 0..11
-        if (p.day < 28) {
-          monthIdx -= 1;
-          if (monthIdx < 0) {
-            monthIdx = 11;
-            year -= 1;
+    function deduplicateByUniqueBank(items) {
+      const map = new Map();
+      items.forEach((item) => {
+        const key = normalizeBankKey(item.akun);
+        if (!key) return;
+        if (!map.has(key)) {
+          map.set(key, item);
+        } else {
+          const existing = map.get(key);
+          // Pertahankan yang tanggalnya lebih baru, atau yang muncul belakangan di sheet jika tanggal sama
+          if ((item.dateSortTs || 0) >= (existing.dateSortTs || 0)) {
+            map.set(key, item);
           }
         }
-        return {
-          label: `${BULAN_ID[monthIdx]} ${year}`,
-          sortKey: year * 12 + monthIdx
-        };
-      }
-
-      // Jika tanggal kosong, coba baca dari label periode teks (misal "Des 2026" / "January 2027")
-      if (fallbackPeriodeText) {
-        const txt = String(fallbackPeriodeText).trim();
-        const mMatch = txt.match(/([A-Za-z]+)\s+(\d{4})/);
-        if (mMatch) {
-          const mStr = mMatch[1].slice(0, 3).toLowerCase();
-          const mapIdx = {
-            jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5,
-            jul: 6, agu: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11
-          };
-          const idx = mapIdx[mStr];
-          const y = parseInt(mMatch[2], 10);
-          if (idx !== undefined && !isNaN(y)) {
-            return {
-              label: `${BULAN_ID[idx]} ${y}`,
-              sortKey: y * 12 + idx
-            };
-          }
-        }
-        return { label: txt, sortKey: 0 };
-      }
-
-      return { label: "Tanpa Periode", sortKey: 0 };
+      });
+      return Array.from(map.values());
     }
 
-    // =========================================================================
-    // 3. NORMALISASI DATA & CACHE LOKAL
-    // =========================================================================
     function normalizeSaldoItem(raw, idx = 0) {
       const rawDate = raw.tanggalUpdate || raw.tanggal || raw.tanggalInput || "";
       const parsedDate = parseDateRobust(rawDate);
@@ -731,7 +476,8 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed)) {
-            allSaldo = parsed.map((item, idx) => normalizeSaldoItem(item, idx));
+            const normalized = parsed.map((item, idx) => normalizeSaldoItem(item, idx));
+            allSaldo = deduplicateByUniqueBank(normalized);
           }
         }
       } catch (e) {
@@ -741,6 +487,7 @@
 
     function saveToLocalCache() {
       try {
+        allSaldo = deduplicateByUniqueBank(allSaldo);
         localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(allSaldo));
       } catch (e) {
         console.warn("Gagal menyimpan cache lokal:", e);
@@ -859,12 +606,14 @@
           throw new Error("INVALID_JSON_STRUCTURE");
         }
 
-        allSaldo = rows.map((item, idx) => normalizeSaldoItem(item, idx));
+        const normalizedRows = rows.map((item, idx) => normalizeSaldoItem(item, idx));
+        allSaldo = deduplicateByUniqueBank(normalizedRows);
         saveToLocalCache();
+        populateInputAkunDropdown();
         updateConnectionBadge(
           true,
           "Terhubung",
-          `Berhasil memuat ${allSaldo.length} entri dari Google Sheets secara real-time.`
+          `Berhasil memuat ${allSaldo.length} akun unik dari Google Sheets secara real-time.`
         );
         refreshAllViews();
         if (notifyUser) showToast("Berhasil sinkronisasi dengan Google Sheets!");
@@ -1008,6 +757,52 @@
         wrapper.classList.add("hidden");
         customInput.required = false;
       }
+      checkExistingBankBanner();
+    }
+
+    function getSelectedInputBankName() {
+      const val = document.getElementById("inputAkun").value;
+      if (val === "__CUSTOM__") {
+        return document.getElementById("inputCustomAkun").value.trim();
+      }
+      return val.trim();
+    }
+
+    function checkExistingBankBanner() {
+      const bankName = getSelectedInputBankName();
+      const existing = findExistingByBank(bankName);
+      const banner = document.getElementById("existingBankBanner");
+      const bannerText = document.getElementById("existingBankBannerText");
+      const submitBtn = document.getElementById("btnSubmitSaldo");
+
+      if (existing) {
+        banner.classList.remove("hidden");
+        bannerText.innerHTML = `<strong>${existing.akun}</strong> sudah ada (Saldo saat ini: <strong>${formatRupiah(existing.nominal)}</strong> • Periode: <strong>${existing.periode}</strong> • Status: <strong>${existing.status}</strong>). Menyimpan akan otomatis memperbarui data <strong>${existing.akun}</strong> agar tidak duplikat.`;
+        submitBtn.textContent = `Perbarui Saldo ${existing.akun}`;
+        submitBtn.className = "w-full py-3.5 px-4 bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl transition shadow-md shadow-amber-200";
+      } else {
+        banner.classList.add("hidden");
+        submitBtn.textContent = "Simpan Saldo";
+        submitBtn.className = "w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm rounded-xl transition shadow-md shadow-indigo-200";
+      }
+    }
+
+    function fillFormFromExistingBank() {
+      const bankName = getSelectedInputBankName();
+      const existing = findExistingByBank(bankName);
+      if (!existing) return;
+
+      document.getElementById("inputNominal").value = existing.nominal;
+      if (existing.tanggal) {
+        document.getElementById("inputTanggal").value = existing.tanggal;
+      }
+      const radio = document.querySelector(`input[name="statusRadio"][value="${existing.status}"]`);
+      if (radio) radio.checked = true;
+      document.getElementById("inputCatatan").value = existing.catatan || "";
+
+      updateLiveNominalPreview();
+      updateLivePeriodePreview();
+      showToast(`Data lama ${existing.akun} dimuat ke form.`);
     }
 
     function updateLiveNominalPreview() {
@@ -1022,11 +817,12 @@
     }
 
     // =========================================================================
-    // 7. FORM INPUT SUBMIT
+    // 7. FORM INPUT SUBMIT (UPSERT UNIQUE BANK)
     // =========================================================================
     document.getElementById("saldoForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("btnSubmitSaldo");
+      const prevBtnText = btn.textContent;
       btn.disabled = true;
       btn.textContent = "Menyimpan...";
 
@@ -1036,7 +832,7 @@
         if (!selectedAkun) {
           showToast("Ketik nama Bank / E-Wallet terlebih dahulu.");
           btn.disabled = false;
-          btn.textContent = "Simpan Saldo";
+          btn.textContent = prevBtnText;
           return;
         }
         // Simpan ke daftar akun kustom lokal
@@ -1055,17 +851,63 @@
       const status = statusRadio ? statusRadio.value : "Aktif";
       const catatan = document.getElementById("inputCatatan").value.trim();
       const periodeInfo = computePeriodeCutOff28(tanggal);
-      const newId = "SLD-" + Date.now().toString().slice(-6);
 
-      const newItem = normalizeSaldoItem({
-        id: newId,
-        bank: selectedAkun,
+      // Cek apakah Bank sudah ada (Aturan Bank Unique -> Update/Upsert)
+      const existingItem = findExistingByBank(selectedAkun);
+      const isUpdateMode = Boolean(existingItem);
+      const targetId = isUpdateMode ? existingItem.id : ("SLD-" + Date.now().toString().slice(-6));
+      const finalBankName = isUpdateMode ? existingItem.akun : selectedAkun;
+
+      const updatedItem = normalizeSaldoItem({
+        id: targetId,
+        bank: finalBankName,
         nominal: nominal,
         tanggalUpdate: tanggal,
         periode: periodeInfo.label,
         status: status,
         catatan: catatan
       });
+
+      if (isUpdateMode) {
+        allSaldo = allSaldo.map((item) => (item.id === targetId ? updatedItem : item));
+      } else {
+        allSaldo.unshift(updatedItem);
+      }
+
+      saveToLocalCache();
+      populateInputAkunDropdown();
+      refreshAllViews();
+
+      // Reset sebagian form & perbarui status banner
+      document.getElementById("inputNominal").value = "";
+      document.getElementById("inputCatatan").value = "";
+      document.getElementById("inputCustomAkun").value = "";
+      updateLiveNominalPreview();
+      checkExistingBankBanner();
+
+      showToast(
+        isUpdateMode
+          ? `Saldo ${finalBankName} diperbarui menjadi ${formatRupiah(nominal)}!`
+          : `Saldo ${finalBankName} (${formatRupiah(nominal)}) tersimpan!`
+      );
+
+      // Kirim ke Google Apps Script (action: "update" jika sudah ada, "add" jika baru)
+      await postToAppsScript({
+        action: isUpdateMode ? "update" : "add",
+        id: targetId,
+        bank: finalBankName,
+        akun: finalBankName,
+        nominal: nominal,
+        tanggalUpdate: tanggal,
+        tanggal: tanggal,
+        periode: periodeInfo.label,
+        status: status,
+        catatan: catatan
+      });
+
+      btn.disabled = false;
+      checkExistingBankBanner();
+    });
 
       // Update state & cache lokal secara instan
       allSaldo.unshift(newItem);
@@ -1232,20 +1074,32 @@
             Belum ada rekap akun / bank.
           </div>`;
       } else {
-        akunGrid.innerHTML = akunList.map((a) => `
-          <button onclick="quickFilterFromResume('akun', '${a.akun.replace(/'/g, "\\'")}')"
-            class="text-left p-4 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50/50 hover:border-indigo-300 transition shadow-2xs group">
-            <div class="flex items-center justify-between mb-1">
+        akunGrid.innerHTML = akunList.map((a) => {
+          const matchingItem = findExistingByBank(a.akun);
+          const editBtnHtml = matchingItem
+            ? `<button type="button" onclick="event.stopPropagation(); openEditModal('${matchingItem.id}')" title="Edit saldo ${a.akun}"
+                class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold transition">
+                ✏️ Edit
+              </button>`
+            : "";
+
+          return `
+          <div onclick="quickFilterFromResume('akun', '${a.akun.replace(/'/g, "\\'")}')"
+            class="cursor-pointer text-left p-4 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50/50 hover:border-indigo-300 transition shadow-2xs group">
+            <div class="flex items-center justify-between gap-2 mb-1">
               <span class="text-sm font-extrabold text-slate-800 group-hover:text-indigo-700">${a.akun}</span>
-              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${a.count} item</span>
+              <div class="flex items-center gap-1.5">
+                ${editBtnHtml}
+              </div>
             </div>
             <p class="text-base font-extrabold text-slate-900 mt-1">${formatRupiah(a.total)}</p>
             <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
               <span class="text-emerald-600 font-semibold">Aktif: ${formatRupiah(a.aktif)}</span>
               <span class="text-rose-600 font-semibold">Pending: ${formatRupiah(a.pending)}</span>
             </div>
-          </button>
-        `).join("");
+          </div>
+        `;
+        }).join("");
       }
     }
 
@@ -1434,12 +1288,18 @@
                 <p class="text-[11px] text-slate-400 mt-0.5">Tgl: ${item.tanggalDisplay}${item.catatan ? ` • ${item.catatan}` : ""}</p>
               </div>
 
-              <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
-                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
+              <div class="flex items-center gap-1">
+                <button onclick="openEditModal('${item.id}')" title="Edit saldo"
+                  class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                  ✏️ Edit
+                </button>
+                <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
+                  class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <div class="flex items-center justify-between pt-1">
@@ -1484,12 +1344,18 @@
               </select>
             </td>
             <td class="py-3.5 px-4 text-center">
-              <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
-                class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
+              <div class="inline-flex items-center justify-center gap-1.5">
+                <button onclick="openEditModal('${item.id}')" title="Edit saldo"
+                  class="px-2.5 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+                  ✏️ Edit
+                </button>
+                <button onclick="openDeleteModal('${item.id}')" title="Hapus entri"
+                  class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
             </td>
           </tr>
         `;
@@ -1497,8 +1363,100 @@
     }
 
     // =========================================================================
-    // 10. UBAH STATUS & HAPUS ITEM
+    // 10. MODAL EDIT SALDO, UBAH STATUS & HAPUS ITEM
     // =========================================================================
+    function openEditModal(id) {
+      const target = allSaldo.find((x) => String(x.id) === String(id));
+      if (!target) return;
+
+      document.getElementById("editItemId").value = target.id;
+      document.getElementById("editAkun").value = target.akun;
+      document.getElementById("editNominal").value = target.nominal;
+      document.getElementById("editTanggal").value = target.tanggal || getTodayLocalYMD();
+      document.getElementById("editStatus").value = target.status || "Aktif";
+      document.getElementById("editCatatan").value = target.catatan || "";
+      document.getElementById("editModalSubtitle").textContent = `ID: ${target.id} • Periode saat ini: ${target.periode}`;
+
+      updateEditNominalPreview();
+      updateEditPeriodePreview();
+      document.getElementById("editModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+    }
+
+    function updateEditNominalPreview() {
+      const val = Number(document.getElementById("editNominal").value) || 0;
+      document.getElementById("editNominalPreview").textContent = formatRupiah(val);
+    }
+
+    function updateEditPeriodePreview() {
+      const tgl = document.getElementById("editTanggal").value;
+      const info = computePeriodeCutOff28(tgl);
+      document.getElementById("editPeriodePreview").textContent = info.label;
+    }
+
+    document.getElementById("editSaldoForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editItemId").value;
+      const newAkun = document.getElementById("editAkun").value.trim();
+      const newNominal = Number(document.getElementById("editNominal").value) || 0;
+      const newTanggal = document.getElementById("editTanggal").value || getTodayLocalYMD();
+      const newStatus = document.getElementById("editStatus").value || "Aktif";
+      const newCatatan = document.getElementById("editCatatan").value.trim();
+
+      if (!newAkun) {
+        showToast("Nama Akun / Bank tidak boleh kosong.");
+        return;
+      }
+
+      // Validasi Unique Bank (tidak boleh bentrok dengan ID lain yang memakai nama Bank sama)
+      const duplicateBank = findExistingByBank(newAkun, id);
+      if (duplicateBank) {
+        showToast(`Gagal: Akun "${duplicateBank.akun}" sudah ada! Pilih nama lain atau edit akun tersebut.`);
+        return;
+      }
+
+      const btn = document.getElementById("btnSaveEdit");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      const periodeInfo = computePeriodeCutOff28(newTanggal);
+      const updatedItem = normalizeSaldoItem({
+        id: id,
+        bank: newAkun,
+        nominal: newNominal,
+        tanggalUpdate: newTanggal,
+        periode: periodeInfo.label,
+        status: newStatus,
+        catatan: newCatatan
+      });
+
+      allSaldo = allSaldo.map((item) => (String(item.id) === String(id) ? updatedItem : item));
+      saveToLocalCache();
+      populateInputAkunDropdown();
+      refreshAllViews();
+      closeEditModal();
+      showToast(`Perubahan saldo ${newAkun} (${formatRupiah(newNominal)}) tersimpan!`);
+
+      await postToAppsScript({
+        action: "update",
+        id: id,
+        bank: newAkun,
+        akun: newAkun,
+        nominal: newNominal,
+        tanggalUpdate: newTanggal,
+        tanggal: newTanggal,
+        periode: periodeInfo.label,
+        status: newStatus,
+        catatan: newCatatan
+      });
+
+      btn.disabled = false;
+      btn.textContent = "Simpan Perubahan";
+    });
+
     async function changeItemStatus(id, newStatus) {
       const target = allSaldo.find((x) => x.id === id);
       if (!target) return;
@@ -1568,6 +1526,7 @@
 
       // 3. Render langsung dari cache lokal
       refreshAllViews();
+      checkExistingBankBanner();
 
       // 4. Sinkronkan dengan Google Sheets (pasti selesai <= 5 detik)
       syncData(false);
