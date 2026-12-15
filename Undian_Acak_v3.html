@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Undian Acak XLS & CSV</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.35); }
+      50% { box-shadow: 0 0 32px 6px rgba(99, 102, 241, 0.25); }
+    }
+    .stage-rolling {
+      animation: pulseGlow 0.9s infinite ease-in-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .winner-pop {
+      animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-lg font-bold text-slate-900">Konfirmasi</h3>
+          <p id="modalMessage" class="text-sm text-slate-600 mt-1">Apakah Anda yakin?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-2">
+        <button id="modalCancelBtn" type="button" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+          Batal
+        </button>
+        <button id="modalConfirmBtn" type="button" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Undian Acak XLS &amp; CSV</h1>
+          <p class="text-xs text-slate-500">Mendukung 1.000+ hingga puluhan ribu baris secara instan di browser</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="loadSampleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span>Muat 1.500 Data Contoh</span>
+        </button>
+        <button id="soundToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition" title="Suara Efek">
+          <i id="soundIcon" data-lucide="volume-2" class="w-4 h-4"></i>
+          <span id="soundLabel" class="hidden sm:inline">Suara Aktif</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-6">
+
+    <!-- Top Grid: Upload/Config + Raffle Stage -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Upload & Column Selection -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+            Upload File &amp; Pilih Kolom
+          </h2>
+          <span id="fileBadge" class="hidden text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 truncate max-w-[160px]"></span>
+        </div>
+
+        <!-- Dropzone -->
+        <label id="dropZone" for="fileInput" class="block border-2 border-dashed border-slate-300 hover:border-indigo-500 hover:bg-indigo-50/40 rounded-2xl p-5 text-center cursor-pointer transition">
+          <input id="fileInput" type="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="hidden" />
+          <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-2.5">
+            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-800">Klik atau seret file ke sini</p>
+          <p class="text-xs text-slate-500 mt-1">Format: <span class="font-medium">.XLSX, .XLS, atau .CSV</span> (bebas jumlah baris)</p>
+        </label>
+
+        <!-- Sheet & Header Settings -->
+        <div id="configPanel" class="space-y-4 opacity-50 pointer-events-none transition-opacity">
+          <div id="sheetSelectorWrap" class="hidden">
+            <label for="sheetSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">Pilih Sheet Excel</label>
+            <select id="sheetSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+
+          <div id="csvDelimiterWrap" class="hidden">
+            <label for="csvDelimiterSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">Pemisah Kolom CSV</label>
+            <select id="csvDelimiterSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="auto">Otomatis (Deteksi Cerdas)</option>
+              <option value=",">Koma (,)</option>
+              <option value=";">Titik Koma (;) — Excel Indonesia</option>
+              <option value="	">Tab (TSV)</option>
+              <option value="|">Garis Tegak (|)</option>
+            </select>
+          </div>
+
+          <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
+            <input id="hasHeaderChk" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+            <span>Baris pertama adalah nama kolom (Header)</span>
+          </label>
+
+          <!-- Primary Column -->
+          <div>
+            <label for="primaryColSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Pilih 1 Kolom yang Diundi <span class="text-rose-500">*</span>
+            </label>
+            <select id="primaryColSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+
+          <!-- Optional Secondary Column -->
+          <div>
+            <label for="secondaryColSelect" class="block text-xs font-semibold text-slate-700 mb-1.5">
+              Kolom Info Tambahan (Opsional)
+            </label>
+            <select id="secondaryColSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="-1">-- Tidak ditampilkan --</option>
+            </select>
+          </div>
+
+          <!-- Filter & Raffle Rules -->
+          <div class="pt-2 border-t border-slate-100 space-y-2.5">
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
+              <input id="skipEmptyChk" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+              <span>Abaikan baris dengan sel kosong</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
+              <input id="dedupeChk" type="checkbox" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+              <span>Hapus data duplikat pada kolom terpilih</span>
+            </label>
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none">
+              <input id="excludeWinnersChk" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+              <span>Keluarkan pemenang dari putaran berikutnya</span>
+            </label>
+          </div>
+
+          <!-- Quick Summary Stats -->
+          <div class="grid grid-cols-3 gap-2 pt-2">
+            <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/70 text-center">
+              <div id="statTotalRaw" class="text-base font-bold text-slate-900">0</div>
+              <div class="text-[11px] text-slate-500">Total Baris</div>
+            </div>
+            <div class="bg-indigo-50 rounded-xl p-2.5 border border-indigo-200/70 text-center">
+              <div id="statPool" class="text-base font-bold text-indigo-700">0</div>
+              <div class="text-[11px] text-indigo-600">Siap Diundi</div>
+            </div>
+            <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-200/70 text-center">
+              <div id="statWinners" class="text-base font-bold text-emerald-700">0</div>
+              <div class="text-[11px] text-emerald-600">Pemenang</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Raffle Stage -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col justify-between space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+            Panggung Undian
+          </h2>
+          <span id="roundBadge" class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-700">
+            Putaran #1
+          </span>
+        </div>
+
+        <!-- Stage Display -->
+        <div id="stageBox" class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-6 sm:p-10 min-h-[240px] flex flex-col items-center justify-center text-center border border-indigo-900/60 shadow-inner">
+          <div id="stageStatusLabel" class="text-xs uppercase tracking-widest font-semibold text-indigo-300 mb-3">
+            Siap Mengundi
+          </div>
+
+          <!-- Single / Rolling Display -->
+          <div id="singleDisplay" class="w-full">
+            <div id="winnerPrimaryText" class="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight break-words leading-tight text-white">
+              Upload File Terlebih Dahulu
+            </div>
+            <div id="winnerSecondaryText" class="text-sm sm:text-base text-indigo-200 mt-2.5 font-medium hidden"></div>
+          </div>
+
+          <!-- Multi-winner Display -->
+          <div id="multiDisplay" class="hidden w-full grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[280px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Draw Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-3">
+            <label for="drawCountInput" class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Pemenang</label>
+            <input id="drawCountInput" type="number" min="1" max="50" value="1" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="durationSelect" class="block text-xs font-semibold text-slate-700 mb-1">Durasi Animasi</label>
+            <select id="durationSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1500">Cepat (1,5 detik)</option>
+              <option value="3000" selected>Normal (3 detik)</option>
+              <option value="5000">Dramatis (5 detik)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-5">
+            <button id="drawBtn" type="button" disabled class="w-full py-2.5 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-base shadow-sm hover:shadow transition flex items-center justify-center gap-2">
+              <i data-lucide="play" class="w-5 h-5"></i>
+              <span id="drawBtnText">Mulai Undian!</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Bottom Grid: Data Preview (Paginated) & Winner History -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Paginated Participant Preview -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Daftar Peserta Aktif</h2>
+            <p id="previewSubtitle" class="text-xs text-slate-500">Menampilkan data dari kolom terpilih</p>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="searchInput" type="text" placeholder="Cari di antara ribuan baris..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-3.5 py-2.5 w-16">No</th>
+                <th id="thPrimary" class="px-3.5 py-2.5">Nilai Kolom Undian</th>
+                <th id="thSecondary" class="px-3.5 py-2.5 hidden">Info Tambahan</th>
+                <th class="px-3.5 py-2.5 w-24 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="previewTableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="4" class="px-4 py-8 text-center text-slate-400 text-sm">
+                  Belum ada data. Silakan upload file XLS/XLSX/CSV atau klik "Muat 1.500 Data Contoh".
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div id="paginationBar" class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span id="pageInfo">Halaman 0 dari 0</span>
+          <div class="flex items-center gap-1.5">
+            <button id="prevPageBtn" type="button" disabled class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-medium">
+              Sebelumnya
+            </button>
+            <button id="nextPageBtn" type="button" disabled class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-medium">
+              Berikutnya
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Winner History -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Riwayat Pemenang</h2>
+            <p class="text-xs text-slate-500">Tersimpan otomatis selama sesi berlangsung</p>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="copyWinnersBtn" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed" title="Salin semua pemenang ke clipboard">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+            </button>
+            <button id="exportCsvBtn" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+            </button>
+            <button id="exportXlsxBtn" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> XLSX
+            </button>
+            <button id="resetWinnersBtn" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset
+            </button>
+          </div>
+        </div>
+
+        <div id="winnerList" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+          <div class="py-10 text-center text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">
+            Belum ada pemenang yang diundi.
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    // Initialize Lucide icons
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+
+    // Application State
+    const state = {
+      workbook: null,
+      sheetNames: [],
+      currentSheetName: '',
+      rawMatrix: [],
+      rawCsvText: '',
+      csvDelimiter: 'auto',
+      hasHeader: true,
+      columns: [],
+      primaryColIndex: 0,
+      secondaryColIndex: -1,
+      skipEmpty: true,
+      dedupe: false,
+      excludeWinners: true,
+      allEntries: [],
+      winners: [],
+      winnerEntryIds: new Set(),
+      round: 1,
+      isDrawing: false,
+      soundEnabled: true,
+      searchQuery: '',
+      currentPage: 1,
+      pageSize: 25,
+      rafId: null
+    };
+
+    // DOM Elements
+    const el = {
+      fileInput: document.getElementById('fileInput'),
+      dropZone: document.getElementById('dropZone'),
+      fileBadge: document.getElementById('fileBadge'),
+      configPanel: document.getElementById('configPanel'),
+      sheetSelectorWrap: document.getElementById('sheetSelectorWrap'),
+      sheetSelect: document.getElementById('sheetSelect'),
+      csvDelimiterWrap: document.getElementById('csvDelimiterWrap'),
+      csvDelimiterSelect: document.getElementById('csvDelimiterSelect'),
+      hasHeaderChk: document.getElementById('hasHeaderChk'),
+      primaryColSelect: document.getElementById('primaryColSelect'),
+      secondaryColSelect: document.getElementById('secondaryColSelect'),
+      skipEmptyChk: document.getElementById('skipEmptyChk'),
+      dedupeChk: document.getElementById('dedupeChk'),
+      excludeWinnersChk: document.getElementById('excludeWinnersChk'),
+      statTotalRaw: document.getElementById('statTotalRaw'),
+      statPool: document.getElementById('statPool'),
+      statWinners: document.getElementById('statWinners'),
+      roundBadge: document.getElementById('roundBadge'),
+      stageBox: document.getElementById('stageBox'),
+      stageStatusLabel: document.getElementById('stageStatusLabel'),
+      singleDisplay: document.getElementById('singleDisplay'),
+      winnerPrimaryText: document.getElementById('winnerPrimaryText'),
+      winnerSecondaryText: document.getElementById('winnerSecondaryText'),
+      multiDisplay: document.getElementById('multiDisplay'),
+      drawCountInput: document.getElementById('drawCountInput'),
+      durationSelect: document.getElementById('durationSelect'),
+      drawBtn: document.getElementById('drawBtn'),
+      drawBtnText: document.getElementById('drawBtnText'),
+      searchInput: document.getElementById('searchInput'),
+      previewSubtitle: document.getElementById('previewSubtitle'),
+      thPrimary: document.getElementById('thPrimary'),
+      thSecondary: document.getElementById('thSecondary'),
+      previewTableBody: document.getElementById('previewTableBody'),
+      pageInfo: document.getElementById('pageInfo'),
+      prevPageBtn: document.getElementById('prevPageBtn'),
+      nextPageBtn: document.getElementById('nextPageBtn'),
+      winnerList: document.getElementById('winnerList'),
+      copyWinnersBtn: document.getElementById('copyWinnersBtn'),
+      exportCsvBtn: document.getElementById('exportCsvBtn'),
+      exportXlsxBtn: document.getElementById('exportXlsxBtn'),
+      resetWinnersBtn: document.getElementById('resetWinnersBtn'),
+      loadSampleBtn: document.getElementById('loadSampleBtn'),
+      soundToggleBtn: document.getElementById('soundToggleBtn'),
+      soundIcon: document.getElementById('soundIcon'),
+      soundLabel: document.getElementById('soundLabel'),
+      toastContainer: document.getElementById('toastContainer'),
+      confirmModal: document.getElementById('confirmModal'),
+      modalTitle: document.getElementById('modalTitle'),
+      modalMessage: document.getElementById('modalMessage'),
+      modalCancelBtn: document.getElementById('modalCancelBtn'),
+      modalConfirmBtn: document.getElementById('modalConfirmBtn')
+    };
+
+    // Audio Context for subtle tick & win fanfare
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTickSound() {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, ctx.currentTime);
+        gain.gain.setValueAtTime(0.05, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.045);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.05);
+      } catch (e) {}
+    }
+
+    function playWinSound() {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          const start = ctx.currentTime + idx * 0.09;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.1, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    // Toast Notification
+    function showToast(message, type = 'info') {
+      const colors = {
+        info: 'bg-slate-900 text-white',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-500 text-white'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      div.textContent = message;
+      el.toastContainer.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(-6px)';
+        setTimeout(() => div.remove(), 300);
+      }, 3200);
+    }
+
+    // In-page Confirm Modal
+    let modalCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      el.modalTitle.textContent = title;
+      el.modalMessage.textContent = message;
+      modalCallback = onConfirm;
+      el.confirmModal.classList.remove('hidden');
+      el.confirmModal.classList.add('flex');
+    }
+    function closeConfirmModal() {
+      el.confirmModal.classList.add('hidden');
+      el.confirmModal.classList.remove('flex');
+      modalCallback = null;
+    }
+    el.modalCancelBtn.addEventListener('click', closeConfirmModal);
+    el.modalConfirmBtn.addEventListener('click', () => {
+      if (modalCallback) modalCallback();
+      closeConfirmModal();
+    });
+
+    // Cryptographically Fair Random Integer [0, max - 1]
+    function secureRandomInt(max) {
+      if (max <= 1) return 0;
+      if (window.crypto && window.crypto.getRandomValues) {
+        const range = max;
+        const maxValid = Math.floor(0x100000000 / range) * range;
+        const arr = new Uint32Array(1);
+        let val;
+        do {
+          window.crypto.getRandomValues(arr);
+          val = arr[0];
+        } while (val >= maxValid);
+        return val % range;
+      }
+      return Math.floor(Math.random() * max);
+    }
+
+    // Escape HTML
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function encodeColName(c) {
+      if (window.XLSX && XLSX.utils && XLSX.utils.encode_col) {
+        return XLSX.utils.encode_col(c);
+      }
+      let s = '';
+      let n = c;
+      while (n >= 0) {
+        s = String.fromCharCode((n % 26) + 65) + s;
+        n = Math.floor(n / 26) - 1;
+      }
+      return s;
+    }
+
+    function detectCsvDelimiter(text) {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '').slice(0, 15);
+      if (lines.length === 0) return ',';
+      const candidates = [',', ';', '\t', '|'];
+      let bestDelim = ',';
+      let bestScore = -1;
+
+      for (const delim of candidates) {
+        const counts = lines.map((line) => {
+          let count = 0;
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              inQuotes = !inQuotes;
+            } else if (!inQuotes && ch === delim) {
+              count++;
+            }
+          }
+          return count;
+        });
+        const nonZero = counts.filter((c) => c > 0);
+        if (nonZero.length === 0) continue;
+        const avg = nonZero.reduce((a, b) => a + b, 0) / lines.length;
+        const first = counts[0];
+        const consistent = counts.filter((c) => c === first && c > 0).length;
+        const score = consistent * 10 + avg;
+        if (score > bestScore) {
+          bestScore = score;
+          bestDelim = delim;
+        }
+      }
+      return bestDelim;
+    }
+
+    function parseCsvToMatrix(rawText, delimiterSetting = 'auto') {
+      // Strip UTF-8 BOM if present
+      let text = rawText.replace(/^\uFEFF/, '');
+      if (!text.trim()) return [];
+
+      let forcedDelim = null;
+      // Handle Excel "sep=;" or "sep=," directive on first line
+      const firstLineMatch = text.match(/^sep=(.)\r?\n/i);
+      if (firstLineMatch) {
+        forcedDelim = firstLineMatch[1];
+        text = text.slice(firstLineMatch[0].length);
+      }
+
+      const delim = delimiterSetting !== 'auto'
+        ? delimiterSetting
+        : (forcedDelim || detectCsvDelimiter(text));
+
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(field);
+            field = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+
+      // Remove trailing completely empty rows
+      while (rows.length > 0 && rows[rows.length - 1].every((cell) => String(cell).trim() === '')) {
+        rows.pop();
+      }
+      return rows;
+    }
+
+    function loadMatrix(matrix) {
+      state.rawMatrix = matrix;
+      state.winners = [];
+      state.winnerEntryIds.clear();
+      state.round = 1;
+      state.currentPage = 1;
+
+      el.configPanel.classList.remove('opacity-50', 'pointer-events-none');
+      buildColumnsAndEntries();
+      resetStageIdle();
+    }
+
+    // Parse Uploaded File (XLS, XLSX, CSV)
+    function handleFile(file) {
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+        showToast('Format file tidak didukung. Gunakan .xlsx, .xls, atau .csv', 'error');
+        return;
+      }
+
+      if (ext === 'csv') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const text = e.target.result;
+            state.workbook = null;
+            state.sheetNames = [];
+            state.currentSheetName = '';
+            state.rawCsvText = text;
+            state.csvDelimiter = 'auto';
+            el.csvDelimiterSelect.value = 'auto';
+            el.csvDelimiterWrap.classList.remove('hidden');
+            el.sheetSelectorWrap.classList.add('hidden');
+      el.csvDelimiterWrap.classList.add('hidden');
+      state.rawCsvText = '';
+
+            const matrix = parseCsvToMatrix(text, 'auto');
+            if (matrix.length === 0) {
+              showToast('File CSV kosong atau tidak memiliki data.', 'warning');
+              return;
+            }
+
+            el.fileBadge.textContent = file.name;
+            el.fileBadge.classList.remove('hidden');
+            loadMatrix(matrix);
+            showToast(`Berhasil memuat "${file.name}" (${matrix.length.toLocaleString('id-ID')} baris)`, 'success');
+          } catch (err) {
+            console.error(err);
+            showToast('Gagal membaca file CSV. Pastikan format file valid.', 'error');
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+        return;
+      }
+
+      if (!window.XLSX) {
+        showToast('Library pembaca Excel belum termuat. Periksa koneksi internet Anda.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          state.workbook = workbook;
+          state.rawCsvText = '';
+          state.sheetNames = workbook.SheetNames;
+          state.currentSheetName = workbook.SheetNames[0];
+          el.csvDelimiterWrap.classList.add('hidden');
+
+          el.fileBadge.textContent = file.name;
+          el.fileBadge.classList.remove('hidden');
+
+          el.sheetSelect.innerHTML = '';
+          state.sheetNames.forEach((name) => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            el.sheetSelect.appendChild(opt);
+          });
+          if (state.sheetNames.length > 1) {
+            el.sheetSelectorWrap.classList.remove('hidden');
+          } else {
+            el.sheetSelectorWrap.classList.add('hidden');
+          }
+
+          loadSheet(state.currentSheetName);
+          showToast(`Berhasil memuat "${file.name}"`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Gagal membaca file Excel. Pastikan file XLS/XLSX tidak rusak.', 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function loadSheet(sheetName) {
+      if (!state.workbook) return;
+      const sheet = state.workbook.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      loadMatrix(matrix);
+    }
+
+    function buildColumnsAndEntries() {
+      const matrix = state.rawMatrix;
+      if (!matrix || matrix.length === 0) {
+        state.columns = [];
+        state.allEntries = [];
+        renderAll();
+        return;
+      }
+
+      let maxCols = 0;
+      const checkLimit = Math.min(matrix.length, 50);
+      for (let i = 0; i < checkLimit; i++) {
+        if (Array.isArray(matrix[i]) && matrix[i].length > maxCols) {
+          maxCols = matrix[i].length;
+        }
+      }
+
+      const startRow = state.hasHeader ? 1 : 0;
+      const headerRow = state.hasHeader ? matrix[0] || [] : [];
+      const firstDataRow = matrix[startRow] || [];
+
+      const cols = [];
+      for (let c = 0; c < maxCols; c++) {
+        const rawHeader = state.hasHeader ? String(headerRow[c] ?? '').trim() : '';
+        const colLetter = encodeColName(c);
+        const name = rawHeader || `Kolom ${colLetter}`;
+        const sample = firstDataRow[c] !== undefined && String(firstDataRow[c]).trim() !== ''
+          ? String(firstDataRow[c]).trim().slice(0, 28)
+          : '(kosong)';
+        cols.push({ index: c, name, sample });
+      }
+      state.columns = cols;
+
+      if (state.primaryColIndex >= cols.length || state.primaryColIndex < 0) {
+        state.primaryColIndex = 0;
+      }
+      if (state.secondaryColIndex >= cols.length) {
+        state.secondaryColIndex = -1;
+      }
+
+      el.primaryColSelect.innerHTML = '';
+      el.secondaryColSelect.innerHTML = '<option value="-1">-- Tidak ditampilkan --</option>';
+      cols.forEach((col) => {
+        const opt1 = document.createElement('option');
+        opt1.value = String(col.index);
+        opt1.textContent = `${col.name} (contoh: ${col.sample})`;
+        el.primaryColSelect.appendChild(opt1);
+
+        const opt2 = document.createElement('option');
+        opt2.value = String(col.index);
+        opt2.textContent = col.name;
+        el.secondaryColSelect.appendChild(opt2);
+      });
+      el.primaryColSelect.value = String(state.primaryColIndex);
+      el.secondaryColSelect.value = String(state.secondaryColIndex);
+
+      rebuildEntries();
+    }
+
+    function rebuildEntries() {
+      const matrix = state.rawMatrix;
+      if (!matrix || matrix.length === 0 || state.columns.length === 0) {
+        state.allEntries = [];
+        renderAll();
+        return;
+      }
+
+      const startRow = state.hasHeader ? 1 : 0;
+      const pIdx = state.primaryColIndex;
+      const sIdx = state.secondaryColIndex;
+      const seen = new Set();
+      const entries = [];
+
+      for (let r = startRow; r < matrix.length; r++) {
+        const row = matrix[r];
+        if (!row) continue;
+        const primaryVal = String(row[pIdx] ?? '').trim();
+        if (state.skipEmpty && primaryVal === '') continue;
+
+        if (state.dedupe) {
+          const key = primaryVal.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+        }
+
+        const secondaryVal = sIdx >= 0 ? String(row[sIdx] ?? '').trim() : '';
+        entries.push({
+          id: `r_${r}`,
+          rowNumber: r + 1,
+          primary: primaryVal || '(Kosong)',
+          secondary: secondaryVal
+        });
+      }
+
+      state.allEntries = entries;
+      state.currentPage = 1;
+      renderAll();
+    }
+
+    function getActivePool() {
+      if (!state.excludeWinners) return state.allEntries;
+      return state.allEntries.filter((e) => !state.winnerEntryIds.has(e.id));
+    }
+
+    function resetStageIdle() {
+      const pool = getActivePool();
+      el.stageBox.classList.remove('stage-rolling');
+      el.singleDisplay.classList.remove('hidden');
+      el.multiDisplay.classList.add('hidden');
+      el.winnerSecondaryText.classList.add('hidden');
+      el.stageStatusLabel.textContent = 'Siap Mengundi';
+      if (pool.length > 0) {
+        el.winnerPrimaryText.textContent = `${pool.length.toLocaleString('id-ID')} Peserta Siap Diundi`;
+      } else if (state.allEntries.length > 0) {
+        el.winnerPrimaryText.textContent = 'Semua Peserta Sudah Menang';
+      } else {
+        el.winnerPrimaryText.textContent = 'Upload File Terlebih Dahulu';
+      }
+    }
+
+    function renderAll() {
+      const pool = getActivePool();
+      const rawTotal = Math.max(0, state.rawMatrix.length - (state.hasHeader ? 1 : 0));
+
+      el.statTotalRaw.textContent = rawTotal.toLocaleString('id-ID');
+      el.statPool.textContent = pool.length.toLocaleString('id-ID');
+      el.statWinners.textContent = state.winners.length.toLocaleString('id-ID');
+      el.roundBadge.textContent = `Putaran #${state.round}`;
+
+      el.drawBtn.disabled = state.isDrawing || pool.length === 0;
+
+      const primaryColName = state.columns[state.primaryColIndex]?.name || 'Nilai Kolom Undian';
+      el.thPrimary.textContent = primaryColName;
+      el.previewSubtitle.textContent = `Kolom aktif: "${primaryColName}" (${state.allEntries.length.toLocaleString('id-ID')} baris valid)`;
+
+      if (state.secondaryColIndex >= 0 && state.columns[state.secondaryColIndex]) {
+        el.thSecondary.textContent = state.columns[state.secondaryColIndex].name;
+        el.thSecondary.classList.remove('hidden');
+      } else {
+        el.thSecondary.classList.add('hidden');
+      }
+
+      renderPreviewTable();
+      renderWinnerHistory();
+    }
+
+    function renderPreviewTable() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = q
+        ? state.allEntries.filter((item) =>
+            item.primary.toLowerCase().includes(q) ||
+            (item.secondary && item.secondary.toLowerCase().includes(q))
+          )
+        : state.allEntries;
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+      if (filtered.length === 0) {
+        el.previewTableBody.innerHTML = `
+          <tr>
+            <td colspan="4" class="px-4 py-8 text-center text-slate-400 text-sm">
+              ${state.allEntries.length === 0 ? 'Belum ada data untuk ditampilkan.' : 'Tidak ada data yang cocok dengan pencarian.'}
+            </td>
+          </tr>`;
+        el.pageInfo.textContent = '0 data';
+        el.prevPageBtn.disabled = true;
+        el.nextPageBtn.disabled = true;
+        return;
+      }
+
+      const start = (state.currentPage - 1) * state.pageSize;
+      const slice = filtered.slice(start, start + state.pageSize);
+      const showSec = state.secondaryColIndex >= 0;
+
+      el.previewTableBody.innerHTML = slice.map((item, idx) => {
+        const isWinner = state.winnerEntryIds.has(item.id);
+        const badge = isWinner
+          ? '<span class="inline-block px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-700">Menang</span>'
+          : '<span class="inline-block px-2 py-0.5 text-[11px] font-medium rounded-full bg-slate-100 text-slate-600">Aktif</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="px-3.5 py-2 text-xs text-slate-500 font-mono">${start + idx + 1}</td>
+            <td class="px-3.5 py-2 font-medium text-slate-800 break-words max-w-[260px]">${escapeHtml(item.primary)}</td>
+            ${showSec ? `<td class="px-3.5 py-2 text-slate-600 break-words max-w-[200px]">${escapeHtml(item.secondary || '-')}</td>` : ''}
+            <td class="px-3.5 py-2 text-right">${badge}</td>
+          </tr>`;
+      }).join('');
+
+      el.pageInfo.textContent = `Halaman ${state.currentPage} dari ${totalPages} (${filtered.length.toLocaleString('id-ID')} baris)`;
+      el.prevPageBtn.disabled = state.currentPage <= 1;
+      el.nextPageBtn.disabled = state.currentPage >= totalPages;
+    }
+
+    function renderWinnerHistory() {
+      const hasWinners = state.winners.length > 0;
+      el.copyWinnersBtn.disabled = !hasWinners;
+      el.exportCsvBtn.disabled = !hasWinners;
+      el.exportXlsxBtn.disabled = !hasWinners;
+      el.resetWinnersBtn.disabled = !hasWinners;
+
+      if (!hasWinners) {
+        el.winnerList.innerHTML = `
+          <div class="py-10 text-center text-slate-400 text-sm border border-dashed border-slate-200 rounded-xl">
+            Belum ada pemenang yang diundi.
+          </div>`;
+        return;
+      }
+
+      const reversed = [...state.winners].reverse();
+      el.winnerList.innerHTML = reversed.map((w) => `
+        <div class="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-700">Putaran #${w.round}</span>
+              <span class="text-[11px] text-slate-400">${escapeHtml(w.timestamp)}</span>
+            </div>
+            <div class="font-bold text-slate-900 mt-1 break-words">${escapeHtml(w.entry.primary)}</div>
+            ${w.entry.secondary ? `<div class="text-xs text-slate-500 mt-0.5 break-words">${escapeHtml(w.entry.secondary)}</div>` : ''}
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-copy-id="${escapeHtml(w.drawId)}" class="copy-winner-btn p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Salin pemenang ini">
+              <i data-lucide="copy" class="w-4 h-4"></i>
+            </button>
+            <button type="button" data-remove-id="${escapeHtml(w.drawId)}" class="remove-winner-btn p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus pemenang">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // Raffle Draw Execution
+    function startDraw() {
+      if (state.isDrawing) return;
+      const pool = getActivePool();
+      if (pool.length === 0) {
+        showToast('Tidak ada peserta yang tersisa untuk diundi.', 'warning');
+        return;
+      }
+
+      let count = parseInt(el.drawCountInput.value, 10) || 1;
+      if (count < 1) count = 1;
+      if (count > pool.length) {
+        count = pool.length;
+        el.drawCountInput.value = String(count);
+        showToast(`Jumlah pemenang disesuaikan ke sisa peserta (${count}).`, 'info');
+      }
+
+      const duration = parseInt(el.durationSelect.value, 10) || 3000;
+      state.isDrawing = true;
+      el.drawBtn.disabled = true;
+      el.drawBtnText.textContent = 'Mengacak...';
+      el.stageBox.classList.add('stage-rolling');
+      el.singleDisplay.classList.remove('hidden');
+      el.multiDisplay.classList.add('hidden');
+      el.winnerSecondaryText.classList.add('hidden');
+      el.stageStatusLabel.textContent = `Mengacak ${pool.length.toLocaleString('id-ID')} Peserta...`;
+
+      const chosenWinners = [];
+      const availableIndices = pool.map((_, idx) => idx);
+      for (let i = 0; i < count; i++) {
+        const randIdx = secureRandomInt(availableIndices.length);
+        const pickedPoolIndex = availableIndices[randIdx];
+        chosenWinners.push(pool[pickedPoolIndex]);
+        availableIndices[randIdx] = availableIndices[availableIndices.length - 1];
+        availableIndices.pop();
+      }
+
+      const startTime = performance.now();
+      let lastTickTime = 0;
+
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / duration);
+        const tickInterval = 40 + Math.pow(progress, 2.2) * 220;
+
+        if (now - lastTickTime >= tickInterval) {
+          lastTickTime = now;
+          const sample = pool[secureRandomInt(pool.length)];
+          el.winnerPrimaryText.textContent = sample.primary;
+          if (sample.secondary) {
+            el.winnerSecondaryText.textContent = sample.secondary;
+            el.winnerSecondaryText.classList.remove('hidden');
+          } else {
+            el.winnerSecondaryText.classList.add('hidden');
+          }
+          playTickSound();
+        }
+
+        if (progress < 1) {
+          state.rafId = requestAnimationFrame(animate);
+        } else {
+          finalizeDraw(chosenWinners);
+        }
+      }
+
+      state.rafId = requestAnimationFrame(animate);
+    }
+
+    function finalizeDraw(chosenWinners) {
+      state.isDrawing = false;
+      el.stageBox.classList.remove('stage-rolling');
+      el.drawBtnText.textContent = 'Mulai Undian!';
+
+      const nowStr = new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+
+      const currentRound = state.round;
+      chosenWinners.forEach((entry, idx) => {
+        state.winners.push({
+          drawId: `win_${Date.now()}_${idx}`,
+          round: currentRound,
+          entry,
+          timestamp: nowStr
+        });
+        state.winnerEntryIds.add(entry.id);
+      });
+      state.round += 1;
+
+      el.stageStatusLabel.textContent = chosenWinners.length > 1
+        ? `Selamat! ${chosenWinners.length} Pemenang Putaran #${currentRound}`
+        : `Selamat! Pemenang Putaran #${currentRound}`;
+
+      if (chosenWinners.length === 1) {
+        const w = chosenWinners[0];
+        el.singleDisplay.classList.remove('hidden');
+        el.multiDisplay.classList.add('hidden');
+        el.winnerPrimaryText.textContent = w.primary;
+        el.winnerPrimaryText.classList.remove('winner-pop');
+        void el.winnerPrimaryText.offsetWidth;
+        el.winnerPrimaryText.classList.add('winner-pop');
+
+        if (w.secondary) {
+          el.winnerSecondaryText.textContent = w.secondary;
+          el.winnerSecondaryText.classList.remove('hidden');
+        } else {
+          el.winnerSecondaryText.classList.add('hidden');
+        }
+      } else {
+        el.singleDisplay.classList.add('hidden');
+        el.multiDisplay.classList.remove('hidden');
+        el.multiDisplay.innerHTML = chosenWinners.map((w, i) => `
+          <div class="winner-pop bg-white/10 border border-white/20 rounded-xl p-3 text-left backdrop-blur-sm">
+            <div class="text-[11px] font-semibold text-indigo-300">#${i + 1}</div>
+            <div class="text-base sm:text-lg font-bold text-white break-words">${escapeHtml(w.primary)}</div>
+            ${w.secondary ? `<div class="text-xs text-indigo-200 mt-0.5 break-words">${escapeHtml(w.secondary)}</div>` : ''}
+          </div>
+        `).join('');
+      }
+
+      playWinSound();
+      if (window.confetti) {
+        confetti({
+          particleCount: 90,
+          spread: 75,
+          origin: { y: 0.55 }
+        });
+      }
+
+      renderAll();
+    }
+
+    // Copy to Clipboard (with execCommand fallback)
+    async function copyTextToClipboard(text, successMsg) {
+      if (!text) return;
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (err) {
+          copied = false;
+        }
+      }
+      if (!copied) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (err) {
+          copied = false;
+        }
+      }
+      if (copied) {
+        showToast(successMsg, 'success');
+      } else {
+        showToast('Gagal menyalin ke clipboard.', 'error');
+      }
+    }
+
+    function copyAllWinners() {
+      if (state.winners.length === 0) return;
+      const lines = state.winners.map((w, idx) => {
+        const sec = w.entry.secondary ? ` (${w.entry.secondary})` : '';
+        return `${idx + 1}. [Putaran #${w.round}] ${w.entry.primary}${sec}`;
+      });
+      copyTextToClipboard(
+        lines.join('\n'),
+        `${state.winners.length} pemenang berhasil disalin ke clipboard!`
+      );
+    }
+
+    // Export Winners
+    function exportWinners(format) {
+      if (state.winners.length === 0) return;
+      const primaryColName = state.columns[state.primaryColIndex]?.name || 'Pemenang';
+      const secondaryColName = state.secondaryColIndex >= 0
+        ? state.columns[state.secondaryColIndex]?.name
+        : null;
+
+      const rows = state.winners.map((w, idx) => {
+        const obj = {
+          No: idx + 1,
+          Putaran: w.round,
+          [primaryColName]: w.entry.primary
+        };
+        if (secondaryColName) {
+          obj[secondaryColName] = w.entry.secondary || '';
+        }
+        obj['Waktu Undian'] = w.timestamp;
+        return obj;
+      });
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Pemenang');
+
+      const filename = `hasil_undian_${new Date().toISOString().slice(0, 10)}.${format}`;
+      XLSX.writeFile(wb, filename);
+      showToast(`Berhasil mengunduh ${filename}`, 'success');
+    }
+
+    // Generate 1,500 Sample Records
+    function loadSampleData() {
+      const firstNames = ['Adi', 'Budi', 'Citra', 'Dewi', 'Eka', 'Fajar', 'Gita', 'Hadi', 'Indah', 'Joko', 'Kartika', 'Lukman', 'Maya', 'Nanda', 'Oki', 'Putri', 'Rizky', 'Sari', 'Taufik', 'Wulan'];
+      const lastNames = ['Pratama', 'Saputra', 'Wijaya', 'Kusuma', 'Santoso', 'Hidayat', 'Lestari', 'Nugroho', 'Permata', 'Ramadhan', 'Setiawan', 'Utami', 'Wibowo', 'Yulianto'];
+      const cities = ['Surabaya', 'Jakarta', 'Bandung', 'Semarang', 'Yogyakarta', 'Malang', 'Medan', 'Makassar', 'Denpasar', 'Sidoarjo'];
+
+      const matrix = [['No Kupon', 'Nama Peserta', 'Kota', 'Divisi']];
+      for (let i = 1; i <= 1500; i++) {
+        const kupon = `UND-${String(i).padStart(4, '0')}`;
+        const nama = `${firstNames[i % firstNames.length]} ${lastNames[(i * 3) % lastNames.length]} #${i}`;
+        const kota = cities[i % cities.length];
+        const divisi = ['Operasional', 'Pemasaran', 'Keuangan', 'Teknologi', 'Umum'][i % 5];
+        matrix.push([kupon, nama, kota, divisi]);
+      }
+
+      const ws = XLSX.utils.aoa_to_sheet(matrix);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Peserta_1500');
+
+      state.workbook = wb;
+      state.sheetNames = wb.SheetNames;
+      state.currentSheetName = 'Peserta_1500';
+      state.primaryColIndex = 1;
+      state.secondaryColIndex = 0;
+
+      el.fileBadge.textContent = 'Contoh_1500_Data.xlsx';
+      el.fileBadge.classList.remove('hidden');
+      el.sheetSelectorWrap.classList.add('hidden');
+
+      loadSheet('Peserta_1500');
+      showToast('1.500 data contoh berhasil dimuat!', 'success');
+    }
+
+    // Event Listeners
+    el.fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleFile(e.target.files[0]);
+        e.target.value = '';
+      }
+    });
+
+    el.dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      el.dropZone.classList.add('border-indigo-500', 'bg-indigo-50/60');
+    });
+    el.dropZone.addEventListener('dragleave', () => {
+      el.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+    });
+    el.dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    el.sheetSelect.addEventListener('change', (e) => {
+      state.currentSheetName = e.target.value;
+      loadSheet(state.currentSheetName);
+    });
+
+    el.csvDelimiterSelect.addEventListener('change', (e) => {
+      state.csvDelimiter = e.target.value;
+      if (state.rawCsvText) {
+        const matrix = parseCsvToMatrix(state.rawCsvText, state.csvDelimiter);
+        loadMatrix(matrix);
+      }
+    });
+
+    el.hasHeaderChk.addEventListener('change', (e) => {
+      state.hasHeader = e.target.checked;
+      buildColumnsAndEntries();
+      resetStageIdle();
+    });
+
+    el.primaryColSelect.addEventListener('change', (e) => {
+      state.primaryColIndex = parseInt(e.target.value, 10) || 0;
+      rebuildEntries();
+      resetStageIdle();
+    });
+
+    el.secondaryColSelect.addEventListener('change', (e) => {
+      state.secondaryColIndex = parseInt(e.target.value, 10);
+      rebuildEntries();
+    });
+
+    el.skipEmptyChk.addEventListener('change', (e) => {
+      state.skipEmpty = e.target.checked;
+      rebuildEntries();
+      resetStageIdle();
+    });
+
+    el.dedupeChk.addEventListener('change', (e) => {
+      state.dedupe = e.target.checked;
+      rebuildEntries();
+      resetStageIdle();
+    });
+
+    el.excludeWinnersChk.addEventListener('change', (e) => {
+      state.excludeWinners = e.target.checked;
+      renderAll();
+      resetStageIdle();
+    });
+
+    el.drawBtn.addEventListener('click', startDraw);
+
+    el.searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      state.currentPage = 1;
+      renderPreviewTable();
+    });
+
+    el.prevPageBtn.addEventListener('click', () => {
+      if (state.currentPage > 1) {
+        state.currentPage--;
+        renderPreviewTable();
+      }
+    });
+
+    el.nextPageBtn.addEventListener('click', () => {
+      state.currentPage++;
+      renderPreviewTable();
+    });
+
+    el.winnerList.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('.copy-winner-btn');
+      if (copyBtn) {
+        const drawId = copyBtn.getAttribute('data-copy-id');
+        const winner = state.winners.find((w) => w.drawId === drawId);
+        if (winner) {
+          const sec = winner.entry.secondary ? ` (${winner.entry.secondary})` : '';
+          copyTextToClipboard(
+            `${winner.entry.primary}${sec}`,
+            `"${winner.entry.primary}" disalin ke clipboard!`
+          );
+        }
+        return;
+      }
+
+      const btn = e.target.closest('.remove-winner-btn');
+      if (!btn) return;
+      const drawId = btn.getAttribute('data-remove-id');
+      const idx = state.winners.findIndex((w) => w.drawId === drawId);
+      if (idx !== -1) {
+        const removed = state.winners[idx];
+        state.winners.splice(idx, 1);
+        const stillWinner = state.winners.some((w) => w.entry.id === removed.entry.id);
+        if (!stillWinner) {
+          state.winnerEntryIds.delete(removed.entry.id);
+        }
+        renderAll();
+        showToast(`"${removed.entry.primary}" dihapus dari riwayat pemenang.`, 'info');
+      }
+    });
+
+    el.copyWinnersBtn.addEventListener('click', copyAllWinners);
+    el.exportCsvBtn.addEventListener('click', () => exportWinners('csv'));
+    el.exportXlsxBtn.addEventListener('click', () => exportWinners('xlsx'));
+
+    el.resetWinnersBtn.addEventListener('click', () => {
+      openConfirmModal(
+        'Reset Riwayat Pemenang?',
+        'Semua daftar pemenang akan dihapus dan semua peserta kembali dapat diundi.',
+        () => {
+          state.winners = [];
+          state.winnerEntryIds.clear();
+          state.round = 1;
+          renderAll();
+          resetStageIdle();
+          showToast('Riwayat pemenang telah direset.', 'info');
+        }
+      );
+    });
+
+    el.loadSampleBtn.addEventListener('click', loadSampleData);
+
+    el.soundToggleBtn.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      el.soundLabel.textContent = state.soundEnabled ? 'Suara Aktif' : 'Suara Mati';
+      el.soundIcon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
