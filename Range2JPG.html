@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spreadsheet Named Range to JPG</title>
+  <style>
+    :root {
+      --primary: #005eb8;
+      --primary-hover: #00468b;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); font-size: 14px; }
+    .container { max-width: 780px; margin: 0 auto; }
+    .header {
+      background: var(--card); border-radius: 12px; padding: 16px 18px;
+      border-left: 5px solid var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      margin-bottom: 12px;
+    }
+    .header h1 { margin: 0 0 4px; font-size: 18px; color: var(--primary); }
+    .header p { margin: 0; font-size: 12.5px; color: var(--muted); }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 12px;
+    }
+    label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 5px; }
+    input[type="text"], select {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff; color: var(--text); margin-bottom: 12px;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(0,94,184,0.12);
+    }
+    select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+    .url-row { display: flex; gap: 8px; align-items: stretch; margin-bottom: 12px; }
+    .url-row input { margin-bottom: 0; flex: 1; }
+    .btn-fetch {
+      background: #eff6ff; color: var(--primary); border: 1px solid #93c5fd;
+      border-radius: 8px; padding: 0 14px; font-weight: 600; font-size: 13px;
+      cursor: pointer; white-space: nowrap; transition: 0.15s;
+    }
+    .btn-fetch:hover:not(:disabled) { background: #dbeafe; }
+    .btn-fetch:disabled { opacity: 0.5; cursor: not-allowed; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 540px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .url-row { flex-direction: column; }
+      .btn-fetch { padding: 10px; }
+    }
+    .checkbox-row {
+      display: flex; align-items: center; gap: 8px; font-size: 13px;
+      margin-bottom: 14px; cursor: pointer; user-select: none;
+    }
+    .checkbox-row input { width: 17px; height: 17px; accent-color: var(--primary); }
+    .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .btn-group { grid-template-columns: 1fr; } }
+    .btn {
+      width: 100%; border: none; border-radius: 8px; padding: 12px 14px;
+      font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .status {
+      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px;
+      background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; display: none;
+    }
+    .status.show { display: block; }
+    .status.err { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .status.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .preview-box {
+      border: 1px solid var(--border); border-radius: 10px; background: #e2e8f0;
+      padding: 10px; overflow: auto; max-height: 480px; text-align: center;
+    }
+    canvas {
+      max-width: 100%; height: auto; background: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12); border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Named Range to JPG (Full Format Asli)</h1>
+      <p>Tempel link Google Sheets &rarr; pilih <strong>Named Range</strong> dari dropdown &rarr; otomatis render ke JPG HD tanpa baris/kolom tersembunyi.</p>
+    </div>
+
+    <div class="card">
+      <label for="sheetUrl">1. Link Google Sheets</label>
+      <div class="url-row">
+        <input type="text" id="sheetUrl" placeholder="https://docs.google.com/spreadsheets/d/..." />
+        <button type="button" class="btn-fetch" id="btnLoadRanges">Muat Named Ranges</button>
+      </div>
+
+      <label for="namedRangeSelect">2. Pilih Range (Named Range)</label>
+      <select id="namedRangeSelect" disabled>
+        <option value="">-- Tempel link lalu klik Muat Named Ranges --</option>
+      </select>
+
+      <div class="grid-2">
+        <div>
+          <label for="scaleSelect">Resolusi Gambar</label>
+          <select id="scaleSelect">
+            <option value="1.5">Standar (1.5x)</option>
+            <option value="2.5" selected>HD Tajam (2.5x)</option>
+            <option value="3.5">Ultra HD (3.5x)</option>
+          </select>
+        </div>
+        <div>
+          <label for="qualitySelect">Kualitas Kompresi JPG</label>
+          <select id="qualitySelect">
+            <option value="0.88">88% (Ringan)</option>
+            <option value="0.95" selected>95% (Tajam)</option>
+            <option value="1.0">100% (Maksimal)</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="showGrid" />
+        <span>Tampilkan garis grid tipis (biarkan tidak dicentang agar tampilan bersih sesuai border asli)</span>
+      </label>
+
+      <div class="btn-group">
+        <button type="button" class="btn btn-primary" id="btnGenerate" disabled>Generate Preview JPG</button>
+        <button type="button" class="btn btn-success" id="btnDownload" disabled>Download JPG</button>
+      </div>
+
+      <div id="statusBox" class="status"></div>
+    </div>
+
+    <div class="card">
+      <label style="margin-bottom:8px;">Preview Hasil Render:</label>
+      <div class="preview-box">
+        <canvas id="canvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // URL Web App Apps Script Anda (ditanam permanen)
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwGqcGPw3ckNuGkpquV21t-7IUrvygA6OD1CLNVpdC2n92sq17T1Rffeeg_EuwOZY7i4w/exec';
+
+    const el = (id) => document.getElementById(id);
+    let lastGridData = null;
+    let lastJpgDataUrl = null;
+    let lastFileName = 'NamedRange.jpg';
+
+    function setStatus(msg, type = '') {
+      const box = el('statusBox');
+      box.textContent = msg;
+      box.className = 'status show' + (type ? ' ' + type : '');
+    }
+
+    async function callGasApi(payload) {
+      const resp = await fetch(GAS_WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      if (!resp.ok) {
+        throw new Error('HTTP Error ' + resp.status + ' dari server Apps Script.');
+      }
+      return await resp.json();
+    }
+
+    el('btnLoadRanges').addEventListener('click', async () => {
+      const url = el('sheetUrl').value.trim();
+      if (!url) {
+        setStatus('Tempel link Google Sheets terlebih dahulu.', 'err');
+        return;
+      }
+
+      el('btnLoadRanges').disabled = true;
+      el('namedRangeSelect').disabled = true;
+      el('btnGenerate').disabled = true;
+      setStatus('Membaca daftar Named Ranges dari Google Sheets...');
+
+      try {
+        const res = await callGasApi({ action: 'getNamedRangesMeta', sheetUrl: url });
+        if (!res || !res.success) {
+          setStatus(res ? res.error : 'Gagal membaca spreadsheet.', 'err');
+          return;
+        }
+
+        const sel = el('namedRangeSelect');
+        sel.innerHTML = '';
+
+        if (!res.namedRanges || res.namedRanges.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = '-- Tidak ada Named Range di file ini --';
+          sel.appendChild(opt);
+          setStatus(`Terhubung ke "${res.title}", namun belum ada Range yang di-rename (Data > Named ranges).`, 'err');
+          return;
+        }
+
+        res.namedRanges.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.name;
+          opt.textContent = `${item.name}  (${item.sheetName} • ${item.rangeA1})`;
+          sel.appendChild(opt);
+        });
+
+        sel.disabled = false;
+        el('btnGenerate').disabled = false;
+        setStatus(`Berhasil! Ditemukan ${res.namedRanges.length} Named Range di "${res.title}".`, 'ok');
+      } catch (err) {
+        setStatus('Error: ' + err.message, 'err');
+      } finally {
+        el('btnLoadRanges').disabled = false;
+      }
+    });
+
+    el('btnGenerate').addEventListener('click', async () => {
+      const url = el('sheetUrl').value.trim();
+      const namedRangeName = el('namedRangeSelect').value;
+
+      if (!url || !namedRangeName) {
+        setStatus('Pilih salah satu Named Range dari dropdown terlebih dahulu.', 'err');
+        return;
+      }
+
+      el('btnGenerate').disabled = true;
+      el('btnDownload').disabled = true;
+      setStatus(`Menyedot data & format asli dari "${namedRangeName}"...`);
+
+      try {
+        const res = await callGasApi({
+          action: 'getFormattedNamedRangeData',
+          sheetUrl: url,
+          namedRangeName: namedRangeName
+        });
+
+        if (!res || !res.success) {
+          setStatus(res ? res.error : 'Gagal mengambil Named Range.', 'err');
+          return;
+        }
+
+        lastGridData = res;
+        renderFullFormatToCanvas(res);
+        const safeName = res.namedRangeName.replace(/[^a-zA-Z0-9_-]/g, '_');
+        lastFileName = `${safeName}.jpg`;
+        setStatus(`Selesai! (${res.namedRangeName} • ${res.sheetName} • ${res.rangeA1})`, 'ok');
+      } catch (err) {
+        setStatus('Error: ' + err.message, 'err');
+      } finally {
+        el('btnGenerate').disabled = false;
+      }
+    });
+
+    function getWrappedLines(ctx, text, maxWidth) {
+      const paragraphs = text.split(/\r?\n/);
+      const lines = [];
+      paragraphs.forEach(p => {
+        if (!p) { lines.push(''); return; }
+        const words = p.split(' ');
+        let current = words[0];
+        for (let i = 1; i < words.length; i++) {
+          const test = current + ' ' + words[i];
+          if (ctx.measureText(test).width <= maxWidth) {
+            current = test;
+          } else {
+            lines.push(current);
+            current = words[i];
+          }
+        }
+        lines.push(current);
+      });
+      return lines;
+    }
+
+    function renderFullFormatToCanvas(data) {
+      const scale = Number(el('scaleSelect').value) || 2.5;
+      const quality = Number(el('qualitySelect').value) || 0.95;
+      const showGrid = el('showGrid').checked;
+      const canvas = el('canvas');
+      const ctx = canvas.getContext('2d');
+
+      const pad = 12;
+      const totalW = data.colWidths.reduce((a, b) => a + b, 0);
+      const totalH = data.rowHeights.reduce((a, b) => a + b, 0);
+
+      canvas.width = (totalW + pad * 2) * scale;
+      canvas.height = (totalH + pad * 2) * scale;
+
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      // Latar putih bersih
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, totalW + pad * 2, totalH + pad * 2);
+
+      const colX = [pad];
+      for (let c = 0; c < data.numCols; c++) colX.push(colX[c] + data.colWidths[c]);
+
+      const rowY = [pad];
+      for (let r = 0; r < data.numRows; r++) rowY.push(rowY[r] + data.rowHeights[r]);
+
+      const covered = {};
+      const mergeMap = {};
+      (data.merges || []).forEach(m => {
+        mergeMap[m.r + ',' + m.c] = m;
+        for (let rr = m.r; rr < m.r + m.rowSpan; rr++) {
+          for (let cc = m.c; cc < m.c + m.colSpan; cc++) {
+            if (rr !== m.r || cc !== m.c) covered[rr + ',' + cc] = true;
+          }
+        }
+      });
+
+      // PASS 1: Gambar background sel & border asli
+      for (let r = 0; r < data.numRows; r++) {
+        for (let c = 0; c < data.numCols; c++) {
+          const key = r + ',' + c;
+          if (covered[key]) continue;
+
+          const m = mergeMap[key];
+          const x = colX[c];
+          const y = rowY[r];
+          const w = m ? colX[c + m.colSpan] - x : data.colWidths[c];
+          const h = m ? rowY[r + m.rowSpan] - y : data.rowHeights[r];
+
+          ctx.fillStyle = data.backgrounds[r][c] || '#ffffff';
+          ctx.fillRect(x, y, w, h);
+
+          if (showGrid) {
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 0.6;
+            ctx.strokeRect(x, y, w, h);
+          }
+
+          const b = data.borders && data.borders[r] && data.borders[r][c];
+          if (b) {
+            const drawSide = (side, x1, y1, x2, y2) => {
+              if (!side) return;
+              ctx.beginPath();
+              ctx.strokeStyle = side.c || '#000000';
+              ctx.lineWidth = (side.s === 'SOLID_THICK' || side.s === 'SOLID_MEDIUM') ? 1.8 : 0.9;
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+            };
+            drawSide(b.t, x, y, x + w, y);
+            drawSide(b.b, x, y + h, x + w, y + h);
+            drawSide(b.l, x, y, x, y + h);
+            drawSide(b.r, x + w, y, x + w, y + h);
+          }
+        }
+      }
+
+      // PASS 2: Gambar teks (izinkan overflow ke sel kosong di sebelah kanan agar judul tidak terpotong)
+      for (let r = 0; r < data.numRows; r++) {
+        for (let c = 0; c < data.numCols; c++) {
+          const key = r + ',' + c;
+          if (covered[key]) continue;
+
+          const rawText = String(data.values[r][c] ?? '');
+          if (!rawText) continue;
+
+          const m = mergeMap[key];
+          const x = colX[c];
+          const y = rowY[r];
+          const w = m ? colX[c + m.colSpan] - x : data.colWidths[c];
+          const h = m ? rowY[r + m.rowSpan] - y : data.rowHeights[r];
+
+          const fSize = data.fontSizes[r][c] || 10;
+          const fWeight = data.fontWeights[r][c] === 'bold' ? 'bold' : 'normal';
+          const fStyle = data.fontStyles[r][c] === 'italic' ? 'italic' : 'normal';
+          const fFamily = data.fontFamilies[r][c] || 'Arial';
+          ctx.font = `${fStyle} ${fWeight} ${fSize}px "${fFamily}", Arial, sans-serif`;
+          ctx.fillStyle = data.fontColors[r][c] || '#000000';
+
+          const hAlign = data.hAligns[r][c] || 'general';
+          const vAlign = data.vAligns[r][c] || 'bottom';
+          const isWrap = data.wraps && data.wraps[r][c];
+          const isUnderline = data.fontLines && data.fontLines[r][c] === 'underline';
+
+          let clipW = w;
+          if (!isWrap && hAlign !== 'center' && hAlign !== 'right') {
+            let nextC = c + (m ? m.colSpan : 1);
+            while (nextC < data.numCols && !String(data.values[r][nextC] ?? '').trim()) {
+              clipW += data.colWidths[nextC];
+              nextC++;
+            }
+          }
+
+          const lines = isWrap ? getWrappedLines(ctx, rawText, Math.max(10, w - 10)) : rawText.split(/\r?\n/);
+          const lineHeight = fSize * 1.25;
+          const blockHeight = lines.length * lineHeight;
+
+          let tx = x + 5;
+          if (hAlign === 'center') {
+            ctx.textAlign = 'center';
+            tx = x + w / 2;
+          } else if (hAlign === 'right') {
+            ctx.textAlign = 'right';
+            tx = x + w - 5;
+          } else {
+            ctx.textAlign = 'left';
+          }
+
+          let startY;
+          if (vAlign === 'top') {
+            startY = y + 4 + fSize * 0.85;
+          } else if (vAlign === 'middle') {
+            startY = y + (h - blockHeight) / 2 + fSize * 0.85;
+          } else {
+            startY = y + h - blockHeight - 3 + fSize * 0.85;
+          }
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x + 1, y + 1, clipW - 2, h - 2);
+          ctx.clip();
+
+          lines.forEach((line, idx) => {
+            const ly = startY + idx * lineHeight;
+            ctx.fillText(line, tx, ly);
+
+            if (isUnderline && line) {
+              const tw = ctx.measureText(line).width;
+              let ux = tx;
+              if (hAlign === 'center') ux = tx - tw / 2;
+              else if (hAlign === 'right') ux = tx - tw;
+              ctx.beginPath();
+              ctx.strokeStyle = data.fontColors[r][c] || '#000000';
+              ctx.lineWidth = Math.max(0.8, fSize / 14);
+              ctx.moveTo(ux, ly + 2);
+              ctx.lineTo(ux + tw, ly + 2);
+              ctx.stroke();
+            }
+          });
+
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+      lastJpgDataUrl = canvas.toDataURL('image/jpeg', quality);
+      el('btnDownload').disabled = false;
+    }
+
+    ['scaleSelect', 'qualitySelect', 'showGrid'].forEach(id => {
+      el(id).addEventListener('change', () => {
+        if (lastGridData) renderFullFormatToCanvas(lastGridData);
+      });
+    });
+
+    el('btnDownload').addEventListener('click', () => {
+      if (!lastJpgDataUrl) return;
+      const a = document.createElement('a');
+      a.href = lastJpgDataUrl;
+      a.download = lastFileName;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setStatus('Gambar JPG berhasil diunduh: ' + lastFileName, 'ok');
+    });
+  </script>
+</body>
+</html>
