@@ -71,12 +71,27 @@
     .btn-success:hover:not(:disabled) { background: var(--success-hover); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .status {
-      margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 12.5px;
+      margin-top: 10px; padding: 10px 12px; border-radius: 8px; font-size: 12.5px;
       background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; display: none;
+      line-height: 1.5;
     }
     .status.show { display: block; }
     .status.err { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .status.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
     .status.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .empty-notif {
+      display: none;
+      margin-top: -6px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .empty-notif.show { display: block; }
     .preview-box {
       border: 1px solid var(--border); border-radius: 10px; background: #e2e8f0;
       padding: 10px; overflow: auto; max-height: 480px; text-align: center;
@@ -91,7 +106,7 @@
   <div class="container">
     <div class="header">
       <h1>Named Range to JPG (Full Format Asli)</h1>
-      <p>Tempel link Google Sheets &rarr; pilih <strong>Named Range</strong> dari dropdown &rarr; otomatis render ke JPG HD tanpa baris/kolom tersembunyi.</p>
+      <p>Tempel link Google Sheets &rarr; pilih <strong>range yang sudah di-rename (Named Range)</strong> &rarr; otomatis render ke JPG HD tanpa baris/kolom tersembunyi.</p>
     </div>
 
     <div class="card">
@@ -101,10 +116,15 @@
         <button type="button" class="btn-fetch" id="btnLoadRanges">Muat Named Ranges</button>
       </div>
 
-      <label for="namedRangeSelect">2. Pilih Range (Named Range)</label>
+      <label for="namedRangeSelect">2. Pilih Range (Hanya Range yang Sudah Di-rename)</label>
       <select id="namedRangeSelect" disabled>
         <option value="">-- Tempel link lalu klik Muat Named Ranges --</option>
       </select>
+
+      <div id="emptyRangeNotif" class="empty-notif">
+        <strong>Belum ada range yang di-rename!</strong><br />
+        Spreadsheet ini belum memiliki <em>Named Range</em>. Silakan blok tabel di Google Sheets, lalu klik menu <strong>Data &rarr; Rentang bernama (Named ranges)</strong> untuk memberi nama range tersebut, kemudian klik <strong>Muat Named Ranges</strong> lagi.
+      </div>
 
       <div class="grid-2">
         <div>
@@ -161,6 +181,10 @@
       box.className = 'status show' + (type ? ' ' + type : '');
     }
 
+    function showEmptyRangeNotif(show) {
+      el('emptyRangeNotif').className = show ? 'empty-notif show' : 'empty-notif';
+    }
+
     async function callGasApi(payload) {
       const resp = await fetch(GAS_WEB_APP_URL, {
         method: 'POST',
@@ -183,7 +207,9 @@
       el('btnLoadRanges').disabled = true;
       el('namedRangeSelect').disabled = true;
       el('btnGenerate').disabled = true;
-      setStatus('Membaca daftar Named Ranges dari Google Sheets...');
+      el('btnDownload').disabled = true;
+      showEmptyRangeNotif(false);
+      setStatus('Membaca daftar range yang sudah di-rename dari Google Sheets...');
 
       try {
         const res = await callGasApi({ action: 'getNamedRangesMeta', sheetUrl: url });
@@ -195,19 +221,22 @@
         const sel = el('namedRangeSelect');
         sel.innerHTML = '';
 
+        // Jika belum ada range yang di-rename, tampilkan notif peringatan khusus
         if (!res.namedRanges || res.namedRanges.length === 0) {
           const opt = document.createElement('option');
           opt.value = '';
-          opt.textContent = '-- Tidak ada Named Range di file ini --';
+          opt.textContent = '-- Belum ada range yang di-rename --';
           sel.appendChild(opt);
-          setStatus(`Terhubung ke "${res.title}", namun belum ada Range yang di-rename (Data > Named ranges).`, 'err');
+          showEmptyRangeNotif(true);
+          setStatus(`Terhubung ke "${res.title}", namun belum ada range yang di-rename (Named Range).`, 'warn');
           return;
         }
 
         res.namedRanges.forEach(item => {
           const opt = document.createElement('option');
           opt.value = item.name;
-          opt.textContent = `${item.name}  (${item.sheetName} • ${item.rangeA1})`;
+          // Hanya menampilkan nama range yang sudah di-rename (tanpa nama sheet)
+          opt.textContent = item.name;
           sel.appendChild(opt);
         });
 
@@ -250,7 +279,7 @@
         renderFullFormatToCanvas(res);
         const safeName = res.namedRangeName.replace(/[^a-zA-Z0-9_-]/g, '_');
         lastFileName = `${safeName}.jpg`;
-        setStatus(`Selesai! (${res.namedRangeName} • ${res.sheetName} • ${res.rangeA1})`, 'ok');
+        setStatus(`Selesai! Range "${res.namedRangeName}" siap diunduh sebagai JPG.`, 'ok');
       } catch (err) {
         setStatus('Error: ' + err.message, 'err');
       } finally {
