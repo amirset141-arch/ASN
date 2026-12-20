@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notulen & Pending Matter Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-10">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div>
+        <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Notulen & Pending Matter</h1>
+        <p class="text-[11px] text-slate-500">Pengingat action item meeting</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="statusBadge" onclick="loadData()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200 transition">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="statusText">Menghubungkan...</span>
+        </button>
+        <a href="https://docs.google.com/spreadsheets/d/1KF1y34WJLf2zIlM72hYGNXEaxVDKf9UsUNYYjFnS5o8/edit" target="_blank" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+          Sheet ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- 3 Tab Sticky -->
+    <nav class="max-w-6xl mx-auto px-4 grid grid-cols-3 border-t border-slate-100 text-xs font-semibold">
+      <button onclick="switchTab('resume')" id="tab-resume" class="py-2.5 border-b-2 border-slate-900 text-slate-900 transition">Resume</button>
+      <button onclick="switchTab('input')" id="tab-input" class="py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">Input</button>
+      <button onclick="switchTab('monitoring')" id="tab-monitoring" class="py-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1.5">
+        Monitoring
+        <span id="activeBadge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-100 text-rose-700 hidden">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-5">
+
+    <!-- TAB 1: RESUME -->
+    <section id="view-resume" class="space-y-5">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-slate-500">Total Item</p>
+          <p id="resTotal" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border-l-4 border-l-rose-500 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-rose-600">Pending</p>
+          <p id="resPending" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border-l-4 border-l-amber-500 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-amber-600">In Progress</p>
+          <p id="resProgress" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white p-4 rounded-xl border-l-4 border-l-emerald-500 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-medium text-emerald-600">Selesai</p>
+          <p id="resDone" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Bagikan Ringkasan ke WhatsApp</h2>
+          <p class="text-xs text-slate-500">Salin daftar pending matter yang belum selesai dalam format rapi.</p>
+        </div>
+        <button onclick="copyToWA()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+          Salin ke WA
+        </button>
+      </div>
+
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Rekap per PIC (Belum Selesai)</h2>
+        <div id="picResumeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <p class="text-xs text-slate-400">Belum ada data.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INPUT -->
+    <section id="view-input" class="hidden max-w-2xl mx-auto">
+      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-4">Tambah Notulen / Pending Matter</h2>
+        <form id="notulenForm" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Meeting</label>
+              <input type="text" id="judulMeeting" required placeholder="Contoh: Weekly Ops" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Meeting</label>
+              <input type="date" id="tanggalMeeting" required class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">PIC</label>
+              <input type="text" id="pic" required placeholder="Nama penanggung jawab" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Jatuh Tempo</label>
+              <input type="date" id="jatuhTempo" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Pending Matter / Action Item</label>
+            <input type="text" id="item" required placeholder="Apa yang harus ditindaklanjuti?" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan / Detail</label>
+            <textarea id="catatan" rows="2" placeholder="Detail tambahan (opsional)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-slate-900 focus:outline-none"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Prioritas</label>
+              <select id="prioritas" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="Tinggi">Tinggi</option>
+                <option value="Sedang" selected>Sedang</option>
+                <option value="Rendah">Rendah</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+              <select id="status" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="Pending" selected>Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Selesai">Selesai</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition shadow-sm">
+            Simpan Notulen
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: MONITORING -->
+    <section id="view-monitoring" class="hidden space-y-4">
+      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <input type="text" id="searchQuery" oninput="renderMonitoring()" placeholder="Cari item, meeting, atau PIC..." class="px-3 py-2 border border-slate-300 rounded-lg text-xs">
+          <select id="filterStatus" onchange="renderMonitoring()" class="px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white">
+            <option value="ALL">Semua Status</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Selesai">Selesai</option>
+          </select>
+          <select id="filterPrioritas" onchange="renderMonitoring()" class="px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white">
+            <option value="ALL">Semua Prioritas</option>
+            <option value="Tinggi">Tinggi</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Rendah">Rendah</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <select id="sortBy" onchange="renderMonitoring()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs bg-white">
+              <option value="dueAsc">Jatuh Tempo (Terdekat)</option>
+              <option value="dueDesc">Jatuh Tempo (Terlama)</option>
+              <option value="priority">Prioritas (Tinggi dulu)</option>
+              <option value="pic">PIC (A-Z)</option>
+            </select>
+            <button onclick="resetFilters()" class="text-xs font-medium text-slate-500 hover:text-slate-800 underline">Reset</button>
+          </div>
+          <span id="filteredCount" class="text-[11px] text-slate-500">0 item</span>
+        </div>
+      </div>
+
+      <div id="monitoringList" class="space-y-2.5">
+        <p class="text-center text-xs text-slate-400 py-8">Belum ada data.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg z-50"></div>
+
+  <script>
+    const DEFAULT_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyN2Xmw2Em9UDyNLlL_IQ5HrOOAFHl8mLcJhhNFZKhV62tzhEBZrNrNkEonDwC-k056qQ/exec";
+    const STORAGE_KEY = "notulen_pending_matter_v1";
+
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+
+    const showToast = (msg) => {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2800);
+    };
+
+    const setStatus = (mode, text) => {
+      const dot = document.getElementById("statusDot");
+      const label = document.getElementById("statusText");
+      dot.className = "w-2 h-2 rounded-full " + (mode === "online" ? "bg-emerald-500" : mode === "loading" ? "bg-amber-400 animate-pulse" : "bg-slate-400");
+      label.textContent = text;
+    };
+
+    function switchTab(tab) {
+      ["resume", "input", "monitoring"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.toggle("border-slate-900", t === tab);
+        btn.classList.toggle("text-slate-900", t === tab);
+        btn.classList.toggle("border-transparent", t !== tab);
+        btn.classList.toggle("text-slate-500", t !== tab);
+      });
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    async function loadData() {
+      setStatus("loading", "Menyinkronkan...");
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3500);
+      try {
+        const res = await fetch(DEFAULT_SCRIPT_URL, { method: "GET", redirect: "follow", signal: controller.signal });
+        const json = await res.json();
+        if (json.status === "success" && Array.isArray(json.data)) {
+          items = json.data;
+          saveLocal();
+          setStatus("online", "Online • Sheets");
+          renderAll();
+          return;
+        }
+        throw new Error("Invalid response");
+      } catch (e) {
+        setStatus("local", "Mode Lokal");
+        renderAll();
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    async function postToSheet(payload) {
+      try {
+        await fetch(DEFAULT_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        // fallback tetap tersimpan di localStorage
+      }
+    }
+
+    function renderAll() {
+      const pending = items.filter(x => x.status === "Pending").length;
+      const progress = items.filter(x => x.status === "In Progress").length;
+      const done = items.filter(x => x.status === "Selesai").length;
+      const active = pending + progress;
+
+      document.getElementById("resTotal").textContent = items.length;
+      document.getElementById("resPending").textContent = pending;
+      document.getElementById("resProgress").textContent = progress;
+      document.getElementById("resDone").textContent = done;
+
+      const badge = document.getElementById("activeBadge");
+      badge.textContent = active;
+      badge.classList.toggle("hidden", active === 0);
+
+      // Rekap per PIC
+      const picMap = {};
+      items.filter(x => x.status !== "Selesai").forEach(x => {
+        const k = (x.pic || "Tanpa PIC").trim();
+        picMap[k] = (picMap[k] || 0) + 1;
+      });
+      const picGrid = document.getElementById("picResumeGrid");
+      const pics = Object.keys(picMap).sort();
+      picGrid.innerHTML = pics.length ? pics.map(p => `
+        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-800">${p}</span>
+          <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-100 text-rose-700">${picMap[p]} aktif</span>
+        </div>
+      `).join("") : `<p class="text-xs text-slate-400">Semua item sudah selesai atau belum ada data.</p>`;
+
+      renderMonitoring();
+    }
+
+    function renderMonitoring() {
+      const q = document.getElementById("searchQuery").value.toLowerCase().trim();
+      const fStatus = document.getElementById("filterStatus").value;
+      const fPrio = document.getElementById("filterPrioritas").value;
+      const sortBy = document.getElementById("sortBy").value;
+
+      let filtered = items.filter(x => {
+        const hay = `${x.judulMeeting} ${x.item} ${x.pic} ${x.catatan}`.toLowerCase();
+        return (!q || hay.includes(q)) &&
+               (fStatus === "ALL" || x.status === fStatus) &&
+               (fPrio === "ALL" || x.prioritas === fPrio);
+      });
+
+      const prioRank = { Tinggi: 1, Sedang: 2, Rendah: 3 };
+      filtered.sort((a, b) => {
+        if (sortBy === "dueAsc") return (a.jatuhTempo || "9999-99-99").localeCompare(b.jatuhTempo || "9999-99-99");
+        if (sortBy === "dueDesc") return (b.jatuhTempo || "").localeCompare(a.jatuhTempo || "");
+        if (sortBy === "priority") return (prioRank[a.prioritas] || 9) - (prioRank[b.prioritas] || 9);
+        return (a.pic || "").localeCompare(b.pic || "");
+      });
+
+      document.getElementById("filteredCount").textContent = `${filtered.length} item`;
+      const container = document.getElementById("monitoringList");
+      if (!filtered.length) {
+        container.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Tidak ada item yang sesuai filter.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(x => {
+        const pColor = x.prioritas === "Tinggi" ? "bg-rose-50 text-rose-700 border-rose-200" : x.prioritas === "Sedang" ? "bg-amber-50 text-amber-700 border-amber-200" : "bg-slate-100 text-slate-600 border-slate-200";
+        return `
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p class="text-[11px] font-semibold text-indigo-600">${x.judulMeeting || "Meeting"} • ${x.tanggalMeeting || "-"}</p>
+                <h3 class="text-sm font-bold text-slate-900 mt-0.5">${x.item}</h3>
+                ${x.catatan ? `<p class="text-xs text-slate-500 mt-0.5">${x.catatan}</p>` : ""}
+              </div>
+              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full border ${pColor}">${x.prioritas}</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+              <div class="text-slate-600">
+                <span class="font-semibold">${x.pic || "-"}</span> • Tempo: <span class="font-medium">${x.jatuhTempo || "-"}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <select onchange="updateStatus('${x.id}', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                  <option value="Pending" ${x.status === "Pending" ? "selected" : ""}>Pending</option>
+                  <option value="In Progress" ${x.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                  <option value="Selesai" ${x.status === "Selesai" ? "selected" : ""}>Selesai</option>
+                </select>
+                <button onclick="deleteItem('${x.id}')" class="px-2 py-1 text-xs text-rose-600 hover:bg-rose-50 rounded-lg transition">Hapus</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function resetFilters() {
+      document.getElementById("searchQuery").value = "";
+      document.getElementById("filterStatus").value = "ALL";
+      document.getElementById("filterPrioritas").value = "ALL";
+      document.getElementById("sortBy").value = "dueAsc";
+      renderMonitoring();
+    }
+
+    document.getElementById("notulenForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const newItem = {
+        id: "NTL-" + Date.now().toString().slice(-6),
+        judulMeeting: document.getElementById("judulMeeting").value.trim(),
+        tanggalMeeting: document.getElementById("tanggalMeeting").value,
+        pic: document.getElementById("pic").value.trim(),
+        jatuhTempo: document.getElementById("jatuhTempo").value,
+        item: document.getElementById("item").value.trim(),
+        catatan: document.getElementById("catatan").value.trim(),
+        prioritas: document.getElementById("prioritas").value,
+        status: document.getElementById("status").value
+      };
+      items.unshift(newItem);
+      saveLocal();
+      renderAll();
+      e.target.reset();
+      showToast("Notulen disimpan!");
+      postToSheet({ action: "add", ...newItem });
+    });
+
+    function updateStatus(id, status) {
+      const target = items.find(x => x.id === id);
+      if (target) target.status = status;
+      saveLocal();
+      renderAll();
+      showToast(`Status diubah ke ${status}`);
+      postToSheet({ action: "updateStatus", id, status });
+    }
+
+    function deleteItem(id) {
+      if (!confirm("Hapus item notulen ini?")) return;
+      items = items.filter(x => x.id !== id);
+      saveLocal();
+      renderAll();
+      showToast("Item dihapus");
+      postToSheet({ action: "delete", id });
+    }
+
+    function copyToWA() {
+      const active = items.filter(x => x.status !== "Selesai");
+      if (!active.length) return showToast("Tidak ada pending matter aktif.");
+      const text = "*REKAP PENDING MATTER*\n\n" + active.map((x, i) =>
+        `${i + 1}. *${x.item}* (${x.prioritas})\n   Meeting: ${x.judulMeeting || "-"}\n   PIC: ${x.pic || "-"} | Tempo: ${x.jatuhTempo || "-"}\n   Status: ${x.status}`
+      ).join("\n\n");
+      navigator.clipboard.writeText(text).then(() => showToast("Ringkasan disalin untuk WhatsApp!"));
+    }
+
+    document.getElementById("tanggalMeeting").value = new Date().toISOString().split("T")[0];
+    renderAll();
+    loadData();
+  </script>
+</body>
+</html>
