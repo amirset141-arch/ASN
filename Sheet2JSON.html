@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Konverter JSON per Proyek</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 820px;
+      margin: 20px auto;
+      padding: 0 14px 32px;
+      color: #0f172a;
+      background: #f8fafc;
+      line-height: 1.45;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.35rem; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    input, select, button {
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.92rem;
+    }
+    input, select { flex: 1 1 180px; background: #fff; }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+    }
+    button:hover { background: #1d4ed8; }
+    button.sec { background: #e2e8f0; color: #0f172a; }
+    button.sec:hover { background: #cbd5e1; }
+    button.del { background: #fee2e2; color: #991b1b; }
+    button.del:hover { background: #fecaca; }
+    .sheets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .sheets label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.86rem;
+      background: #f1f5f9;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      overflow: auto;
+      font-size: 0.84rem;
+      margin: 10px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <h2>Konverter JSON per Proyek</h2>
+
+  <div class="card">
+    <input type="hidden" id="apiUrl" />
+    <div class="row">
+      <input id="projectName" placeholder="Nama proyek (misal: provity_gresik)" />
+      <input id="folderId" placeholder="Folder ID Drive (opsional)" />
+      <select id="saveMode" aria-label="Mode penyimpanan JSON">
+        <option value="replace" selected>Replace JSON lama (link tetap sama)</option>
+        <option value="new">Buat file JSON baru (arsip/versi)</option>
+      </select>
+    </div>
+    <div class="row">
+      <select id="savedProjects" onchange="pilihProyekTersimpan()">
+        <option value="">-- Proyek tersimpan --</option>
+      </select>
+      <button type="button" class="sec" onclick="muatDaftarProyek()">Refresh Proyek</button>
+      <button type="button" class="sec" onclick="tambahSumber()">+ Tambah Spreadsheet</button>
+    </div>
+  </div>
+
+  <div id="sourcesContainer"></div>
+
+  <div class="card">
+    <div class="row">
+      <button type="button" onclick="exportProyek(false)">Export JSON Proyek</button>
+      <button type="button" class="sec" onclick="exportProyek(true)">Simpan Config &amp; Export</button>
+    </div>
+    <pre id="output">Siap.</pre>
+  </div>
+
+  <script>
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxXOhhQcN8x4fH39pYsu2buJ5NiIhL9LxECq85Ljk7LJUw3Su81EOTrCieZCx-Fr6Um/exec';
+    const apiInput = document.getElementById('apiUrl');
+    apiInput.value = localStorage.getItem('CONV_API_URL') || DEFAULT_API_URL;
+    apiInput.addEventListener('change', () => {
+      localStorage.setItem('CONV_API_URL', apiInput.value.trim());
+    });
+
+    let projectMap = {};
+
+    function tambahSumber(data = {}) {
+      const wrap = document.createElement('div');
+      wrap.className = 'card source-item';
+      wrap.innerHTML = `
+        <div class="row">
+          <input class="alias" placeholder="Alias (misal: sales_harian)" value="${data.alias || ''}" />
+          <input class="ssId" placeholder="Spreadsheet ID atau URL" value="${data.spreadsheetId || ''}" />
+          <button type="button" class="sec" onclick="muatSheet(this)">Muat Sheet</button>
+          <button type="button" class="del" onclick="this.closest('.source-item').remove()">Hapus</button>
+        </div>
+        <div class="sheets"></div>
+      `;
+      document.getElementById('sourcesContainer').appendChild(wrap);
+
+      if (Array.isArray(data.sheets) && data.sheets.length) {
+        renderCheckboxes(wrap.querySelector('.sheets'), data.sheets, data.sheets);
+      }
+    }
+
+    function renderCheckboxes(box, allSheets, selectedSheets) {
+      const selSet = new Set(selectedSheets || []);
+      box.innerHTML = allSheets.map(name => `
+        <label><input type="checkbox" value="${name}" ${selSet.has(name) ? 'checked' : ''} /> ${name}</label>
+      `).join('');
+    }
+
+    async function muatSheet(btn) {
+      const api = apiInput.value.trim();
+      const card = btn.closest('.source-item');
+      const ssId = encodeURIComponent(card.querySelector('.ssId').value.trim());
+      if (!api || !ssId) return alert('Isi URL Web App (/exec) dan Spreadsheet ID/URL dulu.');
+
+      btn.textContent = 'Memuat...';
+      btn.disabled = true;
+      try {
+        const res = await fetch(`${api}?action=sheets&id=${ssId}`);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Gagal memuat daftar sheet.');
+        renderCheckboxes(card.querySelector('.sheets'), json.sheets, json.sheets);
+      } catch (err) {
+        alert('Gagal memuat sheet: ' + err.message);
+      } finally {
+        btn.textContent = 'Muat Sheet';
+        btn.disabled = false;
+      }
+    }
+
+    async function muatDaftarProyek() {
+      const api = apiInput.value.trim();
+      if (!api) return alert('Isi URL Web App (/exec) terlebih dahulu.');
+      const res = await fetch(`${api}?action=projects`);
+      const json = await res.json();
+      if (!json.ok) return alert('Gagal memuat proyek: ' + (json.error || ''));
+      projectMap = json.projects || {};
+      const sel = document.getElementById('savedProjects');
+      sel.innerHTML = '<option value="">-- Proyek tersimpan --</option>' +
+        Object.keys(projectMap).map(k => `<option value="${k}">${k}</option>`).join('');
+    }
+
+    function pilihProyekTersimpan() {
+      const key = document.getElementById('savedProjects').value;
+      if (!key || !projectMap[key]) return;
+      document.getElementById('projectName').value = key;
+      document.getElementById('folderId').value = projectMap[key].folderId || '';
+      document.getElementById('saveMode').value = projectMap[key].saveMode || 'replace';
+      const container = document.getElementById('sourcesContainer');
+      container.innerHTML = '';
+      (projectMap[key].sources || []).forEach(s => tambahSumber(s));
+    }
+
+    function ambilPayloadSources() {
+      return Array.from(document.querySelectorAll('.source-item')).map((card, i) => {
+        const sheets = Array.from(card.querySelectorAll('.sheets input[type="checkbox"]:checked')).map(cb => cb.value);
+        return {
+          alias: card.querySelector('.alias').value.trim() || `source_${i + 1}`,
+          spreadsheetId: card.querySelector('.ssId').value.trim(),
+          sheets
+        };
+      }).filter(s => s.spreadsheetId);
+    }
+
+    async function exportProyek(saveConfig) {
+      const api = apiInput.value.trim();
+      const project = document.getElementById('projectName').value.trim();
+      const folderId = document.getElementById('folderId').value.trim();
+      const saveMode = document.getElementById('saveMode').value;
+      const sources = ambilPayloadSources();
+      const out = document.getElementById('output');
+
+      if (!api || !project || !sources.length) {
+        out.textContent = 'Lengkapi URL Web App, nama proyek, dan minimal 1 Spreadsheet.';
+        return;
+      }
+
+      out.textContent = saveMode === 'new'
+        ? 'Membuat file JSON baru di Drive...'
+        : 'Mengonversi & menimpa JSON di Drive...';
+
+      try {
+        const res = await fetch(api, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'export', project, folderId, saveMode, sources, saveConfig })
+        });
+        const json = await res.json();
+        out.textContent = JSON.stringify(json, null, 2);
+        if (json.ok && saveConfig) muatDaftarProyek();
+      } catch (err) {
+        out.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    tambahSumber();
+  </script>
+</body>
+</html>
