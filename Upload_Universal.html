@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Sheet Replacer — Multi-File</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .drop-active { border-color: #2563eb !important; background-color: #eff6ff !important; }
+    .scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="sheet" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">Universal Sheet Replacer</h1>
+          <p class="text-xs text-slate-500 truncate">Target: <span id="headerTargetTitle" class="font-medium text-slate-700">Belum ada spreadsheet dimuat</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <a id="btnOpenMaster" href="https://docs.google.com/spreadsheets/d/1PF0oxJLkHHhVJ-r6kZzv9TPkRSH9VEDRMx7tYx1ovG4/edit" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
+          <i data-lucide="table" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Buka Master List</span>
+        </a>
+        <a id="btnOpenSpreadsheet" href="#" target="_blank" rel="noopener noreferrer"
+           class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Buka Google Sheet</span>
+        </a>
+        <button id="btnRefreshRegistry" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition shadow-sm">
+          <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Refresh List</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5 flex-1">
+
+    <!-- Step 1: Koneksi Universal & Load Spreadsheet -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">1</span>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Koneksi Apps Script &amp; Spreadsheet Target</h2>
+        </div>
+        <span id="connStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>Belum dimuat</span>
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+        <div class="lg:col-span-9">
+          <label for="spreadsheetSelect" class="block text-xs font-medium text-slate-600 mb-1">Pilih Spreadsheet dari Daftar Master</label>
+          <select id="spreadsheetSelect"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-medium text-slate-800">
+            <option value="">-- Muat daftar dari Master Web App --</option>
+          </select>
+        </div>
+        <div class="lg:col-span-3">
+          <button id="btnLoadSpreadsheet" type="button"
+                  class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition shadow-sm">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Load Sheet</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loaded Sheets Summary -->
+      <div id="loadedSheetsBox" class="hidden bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-700" id="loadedSheetsTitle">Daftar Sheet Terdeteksi</span>
+          <span class="text-xs text-slate-500" id="loadedSheetsMeta"></span>
+        </div>
+        <div id="loadedSheetsChips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Step 2: Upload 1 atau Banyak File CSV / Excel -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">2</span>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Upload File (Bisa Lebih dari 1 File)</h2>
+        </div>
+        <button id="btnClearAllFiles" type="button" class="hidden text-xs font-medium text-rose-600 hover:text-rose-700 inline-flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Hapus Semua File</span>
+        </button>
+      </div>
+
+      <!-- Drop Zone -->
+      <div id="dropZone"
+           class="border-2 border-dashed border-slate-300 rounded-2xl p-6 sm:p-7 text-center cursor-pointer hover:border-emerald-500 hover:bg-emerald-50/40 transition">
+        <input id="fileInput" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls" class="hidden" />
+        <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-2.5">
+          <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+        </div>
+        <p class="text-sm font-semibold text-slate-800">Klik untuk pilih 1 atau beberapa file, atau seret &amp; lepas ke sini</p>
+        <p class="text-xs text-slate-500 mt-1">Mendukung <span class="font-medium">.CSV, .TSV, .TXT, .XLSX, .XLS</span> • Setiap file bisa diarahkan ke sheet target yang berbeda</p>
+      </div>
+
+      <!-- Queue List -->
+      <div id="fileQueueContainer" class="hidden space-y-3">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="queueSummaryText" class="font-medium text-slate-700">0 file dalam antrean</span>
+          <span>Klik tombol <strong>Preview</strong> pada file untuk melihat isi &amp; validasi header</span>
+        </div>
+        <div id="fileQueueList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- Step 3: Preview Data & Eksekusi Replace -->
+    <section id="previewSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center shrink-0">3</span>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-semibold text-slate-900 truncate">Preview Data &amp; Eksekusi Replace</h2>
+            <p id="previewTargetInfo" class="text-xs text-slate-500 truncate">-</p>
+          </div>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="previewSearchInput" type="text" placeholder="Cari di preview..."
+                 class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <!-- Validation Box for Active Preview Item -->
+      <div id="validationBox" class="hidden rounded-xl p-3.5 border text-xs space-y-1"></div>
+
+      <!-- Preview Table -->
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto max-h-80 scrollbar-thin">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="previewThead" class="bg-slate-100 text-slate-700 sticky top-0 z-10"></thead>
+            <tbody id="previewTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+        <div class="bg-slate-50 px-3 py-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="previewCaption">Menampilkan maksimal 50 baris pertama</span>
+          <span>Batch upload: 2.000 baris / permintaan</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div id="progressWrap" class="hidden space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+          <span id="progressLabel">Mempersiapkan upload...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="progressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <p class="text-xs text-slate-500">
+          Pastikan setiap file sudah mengarah ke nama sheet target yang tepat sebelum memulai replace.
+        </p>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button id="btnCancelUpload" type="button" class="hidden px-4 py-2.5 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-medium transition">
+            Batalkan
+          </button>
+          <button id="btnReplaceAll" type="button"
+                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="replace" class="w-4 h-4"></i>
+            <span id="btnReplaceAllLabel">Replace Semua File Sekarang</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="text-base font-bold text-slate-900">Konfirmasi Replace Sheet</h3>
+          <div id="confirmMessage" class="text-xs sm:text-sm text-slate-600 mt-1 space-y-2 max-h-60 overflow-y-auto scrollbar-thin"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">
+          Batal
+        </button>
+        <button id="btnConfirmProceed" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+          Ya, Replace Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Setup Apps Script Modal -->
+  <div id="setupModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Setup Backend Apps Script (Universal)</h3>
+          <p class="text-xs text-slate-500">Satu Web App bisa dipakai untuk mengganti spreadsheet mana pun yang Anda miliki akses Edit</p>
+        </div>
+        <button id="btnCloseSetup" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 scrollbar-thin">
+        <ol class="list-decimal list-inside space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <li>Buka <a href="https://script.google.com" target="_blank" rel="noopener" class="text-emerald-700 underline font-medium">script.google.com</a> dan buat proyek baru (standalone).</li>
+          <li>Hapus kode bawaan di <code>Code.gs</code>, lalu salin dan tempel kode universal di bawah ini.</li>
+          <li>Klik <strong>Terapkan (Deploy) &rarr; Deployment baru</strong>, pilih jenis <strong>Aplikasi web (Web app)</strong>.</li>
+          <li>Setel <em>Jalankan sebagai</em>: <strong>Saya (Me)</strong> dan <em>Yang memiliki akses</em>: <strong>Siapa saja (Anyone)</strong>, lalu klik Terapkan &amp; izinkan akses.</li>
+          <li>Salin <strong>URL Aplikasi web</strong> ke kolom URL Web App di halaman ini, lalu masukkan URL/ID Spreadsheet apa pun dan klik <strong>Load Sheet</strong>.</li>
+        </ol>
+
+        <div class="relative">
+          <div class="flex items-center justify-between bg-slate-800 text-slate-200 px-3.5 py-2 rounded-t-xl text-xs font-mono">
+            <span>Code.gs (Universal Standalone)</span>
+            <button id="btnCopyGasCode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-white transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Salin Kode</span>
+            </button>
+          </div>
+          <pre id="gasCodeBlock" class="bg-slate-900 text-emerald-300 p-4 rounded-b-xl overflow-x-auto text-xs font-mono leading-relaxed max-h-72 scrollbar-thin"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    const MASTER_SPREADSHEET_ID = "1PF0oxJLkHHhVJ-r6kZzv9TPkRSH9VEDRMx7tYx1ovG4";
+    const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbykOn2WV9DVGnQbczzYe5_BVmNyNaV44xOLHcc3TQqBcgwYt-xeMpfeu6xGAJGuaeXe/exec";
+    const STORAGE_KEY_URL = "usr_universal_webapp_url_v2";
+    const STORAGE_KEY_SS = "usr_universal_ss_id_v2";
+    const CHUNK_SIZE = 2000;
+
+    // Inisialisasi State
+    const state = {
+      webAppUrl: DEFAULT_WEBAPP_URL,
+      registry: [],
+      spreadsheetId: "",
+      spreadsheetTitle: "",
+      sheets: [],
+      queue: [],
+      activePreviewId: null,
+      isUploading: false,
+      cancelRequested: false
+    };
+
+    // Referensi Elemen DOM (dengan pengecekan aman agar tidak error null)
+    const el = {
+      headerTargetTitle: document.getElementById("headerTargetTitle"),
+      btnOpenSpreadsheet: document.getElementById("btnOpenSpreadsheet"),
+      btnRefreshRegistry: document.getElementById("btnRefreshRegistry"),
+      connStatusBadge: document.getElementById("connStatusBadge"),
+      spreadsheetSelect: document.getElementById("spreadsheetSelect"),
+      btnLoadSpreadsheet: document.getElementById("btnLoadSpreadsheet"),
+      loadedSheetsBox: document.getElementById("loadedSheetsBox"),
+      loadedSheetsTitle: document.getElementById("loadedSheetsTitle"),
+      loadedSheetsMeta: document.getElementById("loadedSheetsMeta"),
+      loadedSheetsChips: document.getElementById("loadedSheetsChips"),
+      dropZone: document.getElementById("dropZone"),
+      fileInput: document.getElementById("fileInput"),
+      btnClearAllFiles: document.getElementById("btnClearAllFiles"),
+      fileQueueContainer: document.getElementById("fileQueueContainer"),
+      queueSummaryText: document.getElementById("queueSummaryText"),
+      fileQueueList: document.getElementById("fileQueueList"),
+      previewSection: document.getElementById("previewSection"),
+      previewTargetInfo: document.getElementById("previewTargetInfo"),
+      previewSearchInput: document.getElementById("previewSearchInput"),
+      validationBox: document.getElementById("validationBox"),
+      previewThead: document.getElementById("previewThead"),
+      previewTbody: document.getElementById("previewTbody"),
+      previewCaption: document.getElementById("previewCaption"),
+      progressWrap: document.getElementById("progressWrap"),
+      progressLabel: document.getElementById("progressLabel"),
+      progressPercent: document.getElementById("progressPercent"),
+      progressBar: document.getElementById("progressBar"),
+      btnReplaceAll: document.getElementById("btnReplaceAll"),
+      btnReplaceAllLabel: document.getElementById("btnReplaceAllLabel"),
+      btnCancelUpload: document.getElementById("btnCancelUpload"),
+      confirmModal: document.getElementById("confirmModal"),
+      confirmMessage: document.getElementById("confirmMessage"),
+      btnConfirmCancel: document.getElementById("btnConfirmCancel"),
+      btnConfirmProceed: document.getElementById("btnConfirmProceed"),
+      toastContainer: document.getElementById("toastContainer")
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(message, type = "info") {
+      if (!el.toastContainer) return;
+      const colors = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-rose-600 text-white",
+        warning: "bg-amber-500 text-white",
+        info: "bg-slate-800 text-white"
+      };
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-opacity duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      el.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function updateConnectionBadge(connected, label) {
+      if (!el.connStatusBadge) return;
+      if (connected) {
+        el.connStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+        el.connStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${escapeHtml(label)}</span>`;
+      } else {
+        el.connStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200";
+        el.connStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>${escapeHtml(label)}</span>`;
+      }
+    }
+
+    /**
+     * Memuat daftar link spreadsheet dari Master Spreadsheet (DAFTAR_SPREADSHEET)
+     */
+    async function loadRegistryList(showNotification = false) {
+      updateConnectionBadge(false, "Memuat daftar...");
+      if (el.spreadsheetSelect) {
+        el.spreadsheetSelect.innerHTML = `<option value="">-- Sedang memuat daftar dari Master... --</option>`;
+      }
+      try {
+        const res = await fetch(`${DEFAULT_WEBAPP_URL}?action=list`);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || "Respons dari Master Web App tidak valid.");
+        }
+
+        state.registry = Array.isArray(data.items) ? data.items : [];
+        if (el.spreadsheetSelect) {
+          if (state.registry.length === 0) {
+            el.spreadsheetSelect.innerHTML = `<option value="">-- Belum ada data di sheet DAFTAR_SPREADSHEET --</option>`;
+            updateConnectionBadge(true, "Master kosong (0 link)");
+          } else {
+            el.spreadsheetSelect.innerHTML = state.registry.map(item =>
+              `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}${item.note ? " — " + escapeHtml(item.note) : ""}</option>`
+            ).join("");
+            updateConnectionBadge(true, `Master terhubung (${state.registry.length} list)`);
+          }
+        }
+        if (showNotification) {
+          showToast(`Berhasil memuat ${state.registry.length} daftar spreadsheet.`, "success");
+        }
+      } catch (err) {
+        console.error(err);
+        updateConnectionBadge(false, "Gagal memuat Master");
+        if (el.spreadsheetSelect) {
+          el.spreadsheetSelect.innerHTML = `<option value="">-- Gagal memuat (cek deploy Apps Script) --</option>`;
+        }
+        showToast("Gagal memuat daftar Master: " + err.message, "error");
+      }
+    }
+
+    /**
+     * Memuat daftar tab sheet & header baris 1 dari spreadsheet yang dipilih di dropdown
+     */
+    async function loadSpreadsheet() {
+      const ssId = el.spreadsheetSelect ? el.spreadsheetSelect.value : "";
+      if (!ssId) {
+        showToast("Pilih spreadsheet dari dropdown terlebih dahulu.", "warning");
+        return;
+      }
+
+      state.spreadsheetId = ssId;
+      updateConnectionBadge(false, "Memuat sheet...");
+      if (el.btnLoadSpreadsheet) el.btnLoadSpreadsheet.disabled = true;
+
+      try {
+        const res = await fetch(`${DEFAULT_WEBAPP_URL}?action=sheets&spreadsheetId=${encodeURIComponent(ssId)}`);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || "Gagal membaca daftar sheet.");
+        }
+
+        state.spreadsheetTitle = data.title || ssId;
+        state.sheets = Array.isArray(data.sheets) ? data.sheets : [];
+
+        if (el.headerTargetTitle) el.headerTargetTitle.textContent = state.spreadsheetTitle;
+        if (el.btnOpenSpreadsheet) {
+          el.btnOpenSpreadsheet.href = `https://docs.google.com/spreadsheets/d/${ssId}/edit`;
+          el.btnOpenSpreadsheet.classList.remove("hidden");
+        }
+
+        updateConnectionBadge(true, `Terhubung (${state.sheets.length} sheet)`);
+        if (el.loadedSheetsBox) el.loadedSheetsBox.classList.remove("hidden");
+        if (el.loadedSheetsTitle) el.loadedSheetsTitle.textContent = `Spreadsheet: ${state.spreadsheetTitle}`;
+        if (el.loadedSheetsMeta) el.loadedSheetsMeta.textContent = `${state.sheets.length} sheet terdeteksi`;
+        if (el.loadedSheetsChips) {
+          el.loadedSheetsChips.innerHTML = state.sheets.map(s =>
+            `<span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-xs text-slate-700">
+              <strong class="font-medium">${escapeHtml(s.name)}</strong>
+              <span class="text-slate-400">(${s.cols || (s.headers ? s.headers.length : 0)} kol • ${(s.rows || 0).toLocaleString("id-ID")} brs)</span>
+            </span>`
+          ).join("");
+        }
+        showToast(`Berhasil memuat "${state.spreadsheetTitle}" (${state.sheets.length} sheet).`, "success");
+      } catch (err) {
+        updateConnectionBadge(false, "Gagal memuat sheet");
+        showToast("Gagal memuat sheet: " + err.message, "error");
+      } finally {
+        if (el.btnLoadSpreadsheet) el.btnLoadSpreadsheet.disabled = false;
+      }
+    }
+
+    // Event Listeners
+    if (el.btnRefreshRegistry) {
+      el.btnRefreshRegistry.addEventListener("click", () => loadRegistryList(true));
+    }
+    if (el.btnLoadSpreadsheet) {
+      el.btnLoadSpreadsheet.addEventListener("click", loadSpreadsheet);
+    }
+
+    // Otomatis muat daftar dari Master Spreadsheet saat halaman dibuka
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof lucide !== "undefined") lucide.createIcons();
+      loadRegistryList(false);
+    });
+  </script>
+</body>
+</html>
