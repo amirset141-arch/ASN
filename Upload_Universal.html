@@ -70,7 +70,7 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
-        <div class="lg:col-span-9">
+        <div class="lg:col-span-7">
           <label for="spreadsheetSelect" class="block text-xs font-medium text-slate-600 mb-1">Pilih Spreadsheet dari Daftar Master</label>
           <select id="spreadsheetSelect"
                   class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-medium text-slate-800">
@@ -82,6 +82,13 @@
                   class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition shadow-sm">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
             <span>Load Sheet</span>
+          </button>
+        </div>
+        <div class="lg:col-span-2">
+          <button id="btnOpenAddMaster" type="button"
+                  class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-sm font-medium transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah</span>
           </button>
         </div>
       </div>
@@ -218,39 +225,52 @@
     </div>
   </div>
 
-  <!-- Setup Apps Script Modal -->
-  <div id="setupModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Setup Backend Apps Script (Universal)</h3>
-          <p class="text-xs text-slate-500">Satu Web App bisa dipakai untuk mengganti spreadsheet mana pun yang Anda miliki akses Edit</p>
+  <!-- Add Master Spreadsheet Modal (Wajib Kode) -->
+  <div id="addMasterModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Tambah Spreadsheet Master</h3>
         </div>
-        <button id="btnCloseSetup" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button id="btnCloseAddMaster" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 scrollbar-thin">
-        <ol class="list-decimal list-inside space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-          <li>Buka <a href="https://script.google.com" target="_blank" rel="noopener" class="text-emerald-700 underline font-medium">script.google.com</a> dan buat proyek baru (standalone).</li>
-          <li>Hapus kode bawaan di <code>Code.gs</code>, lalu salin dan tempel kode universal di bawah ini.</li>
-          <li>Klik <strong>Terapkan (Deploy) &rarr; Deployment baru</strong>, pilih jenis <strong>Aplikasi web (Web app)</strong>.</li>
-          <li>Setel <em>Jalankan sebagai</em>: <strong>Saya (Me)</strong> dan <em>Yang memiliki akses</em>: <strong>Siapa saja (Anyone)</strong>, lalu klik Terapkan &amp; izinkan akses.</li>
-          <li>Salin <strong>URL Aplikasi web</strong> ke kolom URL Web App di halaman ini, lalu masukkan URL/ID Spreadsheet apa pun dan klik <strong>Load Sheet</strong>.</li>
-        </ol>
-
-        <div class="relative">
-          <div class="flex items-center justify-between bg-slate-800 text-slate-200 px-3.5 py-2 rounded-t-xl text-xs font-mono">
-            <span>Code.gs (Universal Standalone)</span>
-            <button id="btnCopyGasCode" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-white transition">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-              <span>Salin Kode</span>
-            </button>
-          </div>
-          <pre id="gasCodeBlock" class="bg-slate-900 text-emerald-300 p-4 rounded-b-xl overflow-x-auto text-xs font-mono leading-relaxed max-h-72 scrollbar-thin"></pre>
+      <form id="addMasterForm" class="space-y-3">
+        <div>
+          <label for="newMasterName" class="block text-xs font-medium text-slate-700 mb-1">Nama Spreadsheet <span class="text-rose-500">*</span></label>
+          <input id="newMasterName" type="text" required placeholder="Contoh: SALES HARIAN CABANG"
+                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
         </div>
-      </div>
+        <div>
+          <label for="newMasterUrl" class="block text-xs font-medium text-slate-700 mb-1">Link / ID Google Spreadsheet <span class="text-rose-500">*</span></label>
+          <input id="newMasterUrl" type="text" required placeholder="https://docs.google.com/spreadsheets/d/..."
+                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="newMasterNote" class="block text-xs font-medium text-slate-700 mb-1">Keterangan (Opsional)</label>
+          <input id="newMasterNote" type="text" placeholder="Contoh: Laporan Bulanan"
+                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="newMasterCode" class="block text-xs font-medium text-slate-700 mb-1">Kode Akses (Wajib) <span class="text-rose-500">*</span></label>
+          <input id="newMasterCode" type="password" required placeholder="Masukkan kode rahasia"
+                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btnCancelAddMaster" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">
+            Batal
+          </button>
+          <button id="btnSubmitAddMaster" type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold transition">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan ke Master</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -313,6 +333,16 @@
       confirmMessage: document.getElementById("confirmMessage"),
       btnConfirmCancel: document.getElementById("btnConfirmCancel"),
       btnConfirmProceed: document.getElementById("btnConfirmProceed"),
+      btnOpenAddMaster: document.getElementById("btnOpenAddMaster"),
+      addMasterModal: document.getElementById("addMasterModal"),
+      btnCloseAddMaster: document.getElementById("btnCloseAddMaster"),
+      btnCancelAddMaster: document.getElementById("btnCancelAddMaster"),
+      addMasterForm: document.getElementById("addMasterForm"),
+      newMasterName: document.getElementById("newMasterName"),
+      newMasterUrl: document.getElementById("newMasterUrl"),
+      newMasterNote: document.getElementById("newMasterNote"),
+      newMasterCode: document.getElementById("newMasterCode"),
+      btnSubmitAddMaster: document.getElementById("btnSubmitAddMaster"),
       toastContainer: document.getElementById("toastContainer")
     };
 
@@ -1023,6 +1053,67 @@
     if (el.btnConfirmCancel) el.btnConfirmCancel.addEventListener("click", () => { if (el.confirmModal) el.confirmModal.classList.add("hidden"); });
     if (el.btnConfirmProceed) el.btnConfirmProceed.addEventListener("click", executeReplaceAll);
     if (el.btnCancelUpload) el.btnCancelUpload.addEventListener("click", () => { state.cancelRequested = true; });
+
+    // Modal Tambah Spreadsheet ke Master
+    function closeAddMasterModal() {
+      if (el.addMasterModal) el.addMasterModal.classList.add("hidden");
+      if (el.addMasterForm) el.addMasterForm.reset();
+    }
+
+    if (el.btnOpenAddMaster) {
+      el.btnOpenAddMaster.addEventListener("click", () => {
+        if (el.addMasterModal) el.addMasterModal.classList.remove("hidden");
+        if (el.newMasterName) el.newMasterName.focus();
+      });
+    }
+    if (el.btnCloseAddMaster) el.btnCloseAddMaster.addEventListener("click", closeAddMasterModal);
+    if (el.btnCancelAddMaster) el.btnCancelAddMaster.addEventListener("click", closeAddMasterModal);
+
+    if (el.addMasterForm) {
+      el.addMasterForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = el.newMasterName.value.trim();
+        const url = el.newMasterUrl.value.trim();
+        const note = el.newMasterNote.value.trim();
+        const code = el.newMasterCode.value.trim();
+
+        if (!code) {
+          showToast("Kode akses wajib diisi!", "warning");
+          el.newMasterCode.focus();
+          return;
+        }
+
+        if (el.btnSubmitAddMaster) el.btnSubmitAddMaster.disabled = true;
+        try {
+          const res = await fetch(DEFAULT_WEBAPP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "add_spreadsheet",
+              name: name,
+              url: url,
+              note: note,
+              code: code
+            })
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || "Gagal menambahkan spreadsheet.");
+          }
+
+          showToast(`"${name}" berhasil ditambahkan ke Master!`, "success");
+          closeAddMasterModal();
+          await loadRegistryList(false);
+          if (data.item && data.item.id && el.spreadsheetSelect) {
+            el.spreadsheetSelect.value = data.item.id;
+          }
+        } catch (err) {
+          showToast(err.message, "error");
+        } finally {
+          if (el.btnSubmitAddMaster) el.btnSubmitAddMaster.disabled = false;
+        }
+      });
+    }
 
     // Otomatis muat daftar dari Master Spreadsheet saat halaman dibuka
     window.addEventListener("DOMContentLoaded", () => {
