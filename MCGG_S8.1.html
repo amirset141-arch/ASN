@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="id" class="dark scroll-smooth">
+<head>
+  <!-- Pengaturan dasar dokumen dan responsivitas mobile -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magic Chess S8.1 — Rekomendasi Kombinasi Commander</title>
+
+  <!-- Font Google: Inter untuk keterbacaan optimal di desktop & mobile -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Memuat Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Konfigurasi tema Tailwind: mode gelap berbasis class dan font Inter -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            glow: '0 0 24px -6px rgba(245, 158, 11, 0.35)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Sedikit styling tambahan khusus scrollbar horizontal chip di mobile -->
+  <style>
+    .no-scrollbar::-webkit-scrollbar {
+      height: 6px;
+    }
+    .no-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased overflow-x-hidden transition-colors duration-200">
+  <!-- Elemen dekoratif latar belakang halus -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute -top-40 left-1/2 -translate-x-1/2 h-[28rem] w-[60rem] rounded-full bg-amber-500/10 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-32 h-96 w-96 rounded-full bg-violet-500/10 blur-3xl"></div>
+    <div class="absolute bottom-0 -left-32 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl"></div>
+  </div>
+
+  <!-- Bilah Navigasi Atas (Sticky Header) -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Identitas / Logo -->
+      <a href="#top" class="flex items-center gap-3 min-w-0 group">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md group-hover:scale-105 transition-transform">
+          <!-- Ikon SVG Mahkota Catur -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 19h14" />
+            <path d="M6 16l-1.5-8 5 3.5L12 5l2.5 6.5L19.5 8 18 16H6z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-sm sm:text-base truncate">MCGG S8.1 Guide</span>
+            <span class="hidden sm:inline-flex items-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold">
+              Patch 8.1
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Kombinasi Terbaik • Maks. 1 Hero 5G</p>
+        </div>
+      </a>
+
+      <!-- Aksi Header: Acak Rekomendasi & Toggle Tema -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="randomBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-white px-3 py-2 text-xs sm:text-sm font-semibold shadow-sm transition-all"
+          title="Pilih rekomendasi acak sesuai filter aktif"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 3h5v5" />
+            <path d="M4 20L21 3" />
+            <path d="M21 16v5h-5" />
+            <path d="M15 15l6 6" />
+            <path d="M4 4l5 5" />
+          </svg>
+          <span class="hidden sm:inline">Acak Build</span>
+        </button>
+
+        <button
+          id="themeToggle"
+          type="button"
+          aria-label="Ganti tema gelap atau terang"
+          class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors"
+        >
+          <!-- Ikon Matahari (tampil di dark mode) -->
+          <svg id="sunIcon" class="w-5 h-5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <!-- Ikon Bulan (tampil di light mode) -->
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main id="top" class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Hero Ringkasan Meta & Statistik Dinamis -->
+    <section class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/75 p-5 sm:p-8 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="max-w-3xl space-y-3">
+          <div class="inline-flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-3 py-1 text-xs font-semibold">
+              <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Grand Magic Clash • Des 2026
+            </span>
+            <span class="inline-flex items-center rounded-full bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/30 px-3 py-1 text-xs font-semibold">
+              + Suyou (Rilis 25 Des 2026)
+            </span>
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight">
+            Rekomendasi Kombinasi <span class="bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">Magic Chess S8.1</span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            Panduan lengkap <strong>39 commander terkonfirmasi</strong> (dari total 43 commander per 25 Desember 2026), masing-masing dilengkapi <strong>3 kombinasi terbaik</strong> dengan aturan ketat <strong>tanpa hero 5-Gold (0× 5G)</strong> atau <strong>maksimal satu hero 5-Gold (1× 5G)</strong>.
+          </p>
+        </div>
+
+        <!-- Kartu Statistik KPI -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-3 shrink-0 lg:w-80">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3.5 text-center">
+            <p id="statCommanders" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400">39</p>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Commander</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3.5 text-center">
+            <p id="statCombos" class="text-2xl font-extrabold text-violet-600 dark:text-violet-400">117</p>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Kombinasi</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3.5 text-center">
+            <p id="statZeroFive" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">0</p>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Build Tanpa 5G</p>
+          </div>
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 p-3.5 text-center">
+            <p id="statOneFive" class="text-2xl font-extrabold text-orange-600 dark:text-orange-400">0</p>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Build 1× 5G</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel Catatan Meta Patch 8.1 (Bisa Buka/Tutup) -->
+      <div class="mt-6 rounded-2xl border border-amber-500/25 bg-amber-500/5 dark:bg-amber-500/10 overflow-hidden">
+        <button
+          id="metaNotesToggle"
+          type="button"
+          class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-amber-500/10 transition-colors"
+          aria-expanded="true"
+        >
+          <span class="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 9v4M12 17h.01" />
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+            </svg>
+            Catatan Meta Patch 8.1 (Desember 2026)
+          </span>
+          <svg id="metaChevron" class="w-4 h-4 text-amber-700 dark:text-amber-300 transition-transform duration-200 rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </button>
+
+        <div id="metaNotesBody" class="px-4 pb-4 pt-1 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-700 dark:text-slate-200">
+          <div class="rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-500/20 p-3">
+            <p class="font-semibold text-pink-600 dark:text-pink-400">Kolaborasi FAIRY TAIL</p>
+            <p class="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              Event berakhir <strong>30 Desember 2026</strong>—manfaatkan sinerginya sebelum ditarik.
+            </p>
+          </div>
+          <div class="rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-500/20 p-3">
+            <p class="font-semibold text-rose-600 dark:text-rose-400">Sinergi Dihapus di S8</p>
+            <p class="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              Dragon Altar, Astro Power, Kishin, serta role Marksman dihapus (digantikan <strong>Deadeye</strong>).
+            </p>
+          </div>
+          <div class="rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-500/20 p-3">
+            <p class="font-semibold text-sky-600 dark:text-sky-400">Penyesuaian Patch 16 Des 2026</p>
+            <p class="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              Irithel 3★ kena nerf enhanced basic attack (490% → 430%); penyesuaian Karina 2/3★, Terizla 3★, 4/6-Titan, dan Pharsa.
+            </p>
+          </div>
+          <div class="rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-500/20 p-3">
+            <p class="font-semibold text-purple-600 dark:text-purple-400">Peringatan Sinergi SPECTRE</p>
+            <p class="mt-0.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+              Jika <strong>6 SPECTRE</strong> aktif dengan bintang 2 pertama adalah <strong>Valentina (5G)</strong>, unit <strong>Alpha (7G)</strong> akan terbuka. Tahan di 4 SPECTRE bila tak ingin memakai unit di atas 5G.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel Kontrol Pencarian & Filter -->
+    <section class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white/90 dark:bg-slate-900/75 p-4 sm:p-5 shadow-sm space-y-4">
+      <!-- Baris 1: Pencarian, Dropdown Commander, Filter 5G, Filter Slot -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+        <!-- Input Cari -->
+        <div class="relative sm:col-span-2 lg:col-span-4">
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Cari commander, sinergi, hero, atau carry..."
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-10 pr-4 py-2.5 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+          />
+        </div>
+
+        <!-- Dropdown Pilih Commander -->
+        <div class="lg:col-span-3">
+          <select
+            id="commanderFilter"
+            aria-label="Filter berdasarkan commander"
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+          >
+            <option value="">Semua Commander (39)</option>
+          </select>
+        </div>
+
+        <!-- Dropdown Batas Hero 5G -->
+        <div class="lg:col-span-3">
+          <select
+            id="fiveGoldFilter"
+            aria-label="Filter jumlah hero 5G"
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+          >
+            <option value="all">Semua Build (0× &amp; 1× 5G)</option>
+            <option value="0">Tanpa Hero 5G (0× 5G)</option>
+            <option value="1">Dengan 1 Hero 5G (1× 5G)</option>
+          </select>
+        </div>
+
+        <!-- Dropdown Jumlah Slot -->
+        <div class="lg:col-span-2">
+          <select
+            id="slotFilter"
+            aria-label="Filter jumlah slot"
+            class="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500 transition"
+          >
+            <option value="all">Semua Slot</option>
+            <option value="7">7 Slot</option>
+            <option value="8">8 Slot</option>
+            <option value="9">9 Slot</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Baris 2: Filter Tier & Toggle Favorit -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" id="tierPills" role="tablist" aria-label="Filter Tier Commander"></div>
+
+        <button
+          id="favOnlyBtn"
+          type="button"
+          aria-pressed="false"
+          class="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 px-3.5 py-2 text-xs font-semibold transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <span>Favorit</span>
+          <span id="favCountBadge" class="inline-flex items-center justify-center rounded-full bg-slate-200 dark:bg-slate-800 px-1.5 py-0.5 text-[11px] font-bold leading-none">0</span>
+        </button>
+      </div>
+
+      <!-- Baris 3: Filter Cepat Commander -->
+      <div class="space-y-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/70">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Filter Cepat Commander <span id="commanderChipsCount" class="text-slate-400 dark:text-slate-500">(39)</span>
+          </span>
+          <div class="flex items-center gap-3">
+            <button
+              id="clearCommanderBtn"
+              type="button"
+              class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline"
+            >
+              Hapus Pilihan
+            </button>
+            <button
+              id="toggleCommanderChipsBtn"
+              type="button"
+              class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+            >
+              Lihat Semua (39)
+            </button>
+          </div>
+        </div>
+        <div id="commanderChips" class="no-scrollbar flex flex-nowrap overflow-x-auto gap-1.5 pb-1.5"></div>
+      </div>
+
+      <!-- Baris 4: Filter Cepat Sinergi Populer -->
+      <div class="space-y-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/70">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Filter Cepat Sinergi</span>
+          <button
+            id="resetFiltersBtn"
+            type="button"
+            class="hidden text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline"
+          >
+            Reset Semua Filter
+          </button>
+        </div>
+        <div id="synergyChips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Ringkasan Hasil Pencarian -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p id="resultsSummary">Menampilkan 39 commander • 117 kombinasi</p>
+        <p class="hidden sm:block">Tip: Klik nama hero bertanda <span class="text-amber-600 dark:text-amber-400 font-semibold">5G</span> atau tombol <strong>Salin</strong> untuk menyalin susunan ke clipboard.</p>
+      </div>
+    </section>
+
+    <!-- Wadah Grid Kartu Commander -->
+    <section id="commandersContainer" class="space-y-8" aria-live="polite"></section>
+
+    <!-- Keadaan Kosong (Jika tidak ada hasil filter) -->
+    <section id="emptyState" class="hidden rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/40 p-10 text-center space-y-3">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="M21 21l-4.35-4.35" />
+          <path d="M8 11h6" />
+        </svg>
+      </div>
+      <h2 class="text-base sm:text-lg font-bold">Tidak ada kombinasi yang cocok</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+        Coba ubah kata kunci pencarian, pilih commander atau tier lain, atau reset filter untuk melihat seluruh 39 commander.
+      </p>
+      <button
+        id="emptyResetBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white px-4 py-2 text-sm font-semibold transition-colors"
+      >
+        Reset Filter
+      </button>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-12 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-950/60">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 text-center sm:text-left">
+      <p>
+        Mengacu pada roster resmi <strong>Magic Chess: Go Go (MCGG) Season 8.1</strong> • 39 dari 43 commander terkonfirmasi per 25 Desember 2026.
+      </p>
+      <p>
+        4 commander lainnya belum tercantum dalam sumber saat ini — siap ditambahkan kapan saja.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Tombol Kembali ke Atas -->
+  <button
+    id="backToTopBtn"
+    type="button"
+    aria-label="Kembali ke atas"
+    class="fixed bottom-5 right-5 z-30 hidden h-11 w-11 items-center justify-center rounded-full bg-slate-900/90 dark:bg-amber-500 text-white shadow-lg hover:scale-105 active:scale-95 transition-all"
+  >
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M18 15l-6-6-6 6" />
+    </svg>
+  </button>
+
+  <!-- Modal Detail Commander / Hasil Acak Rekomendasi -->
+  <div
+    id="detailModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl">
+      <div class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur px-5 py-4">
+        <div id="modalHeaderContent" class="min-w-0"></div>
+        <button
+          id="closeModalBtn"
+          type="button"
+          aria-label="Tutup modal"
+          class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modalBodyContent" class="p-5 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Notifikasi Toast (pengganti alert) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-50 opacity-0 translate-y-3 transition-all duration-200"
+  >
+    <div class="inline-flex items-center gap-2 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-4 py-2.5 text-xs sm:text-sm font-semibold shadow-xl">
+      <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+      <span id="toastMessage">Berhasil disalin!</span>
+    </div>
+  </div>
+
+  <!-- Logika Aplikasi & Dataset Lengkap 39 Commander -->
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI TIER & WARNA (Seluruhnya menggunakan kelas Tailwind statis)
+    // =========================================================================
+    const TIER_META = {
+      S: {
+        id: 'S',
+        label: 'Tier S & META Utama',
+        shortLabel: 'Tier S',
+        description: 'Commander prioritas utama dengan konsistensi late-game dan fleksibilitas tertinggi di Patch 8.1.',
+        badgeClass: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm',
+        avatarClass: 'bg-gradient-to-br from-amber-500 to-orange-600 text-white',
+        borderAccent: 'border-amber-500/30',
+        dotClass: 'bg-amber-500',
+      },
+      A: {
+        id: 'A',
+        label: 'Tier A',
+        shortLabel: 'Tier A',
+        description: 'Pilihan sangat kuat dengan sinergi spesifik dan potensi juara tinggi.',
+        badgeClass: 'bg-gradient-to-r from-violet-500 to-fuchsia-500 text-white shadow-sm',
+        avatarClass: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white',
+        borderAccent: 'border-violet-500/30',
+        dotClass: 'bg-violet-500',
+      },
+      NEW: {
+        id: 'NEW',
+        label: 'Commander Baru & Revamp',
+        shortLabel: 'Baru & Revamp',
+        description: 'Commander debut, revamp Season 8, serta Suyou yang rilis 25 Desember 2026.',
+        badgeClass: 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-sm',
+        avatarClass: 'bg-gradient-to-br from-emerald-500 to-teal-600 text-white',
+        borderAccent: 'border-emerald-500/30',
+        dotClass: 'bg-emerald-500',
+      },
+      OTHER: {
+        id: 'OTHER',
+        label: 'Commander Lainnya (Tier B, C & Terkonfirmasi)',
+        shortLabel: 'Lainnya (B/C)',
+        description: 'Daftar lengkap commander lainnya yang tetap solid dengan susunan maksimal 1 hero 5G.',
+        badgeClass: 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-sm',
+        avatarClass: 'bg-gradient-to-br from-sky-500 to-indigo-600 text-white',
+        borderAccent: 'border-sky-500/30',
+        dotClass: 'bg-sky-500',
+      },
+    };
+
+    // Urutan tampil bagian tier
+    const TIER_ORDER = ['S', 'A', 'NEW', 'OTHER'];
+
+    // Daftar sinergi populer untuk tombol filter cepat
+    const QUICK_SYNERGIES = [
+      'Frostrider',
+      'Dawnbringer',
+      'Titan',
+      'FAIRY TAIL',
+      'Deadeye',
+      'Mage',
+      'Stargazer',
+      'Dauntless',
+      'Dragonslayer',
+      'Bruiser',
+      'Swiftblade',
+      'Weapons Master',
+      'Defender',
+      'SPECTRE',
+      'Starbelle',
+      'Echomancer',
+    ];
+
+    // =========================================================================
+    // 2. DATASET LENGKAP: 39 Commander × 3 Kombinasi (117 Build)
+    // =========================================================================
+    const COMMANDERS = [
+      // -------------------- TIER S & META UTAMA --------------------
+      {
+        name: 'Lukas',
+        tier: 'S',
+        desc: 'Sacred Beast + Gold dari mengorbankan hero; sangat fleksibel untuk tempo cepat ke Lv.8–9.',
+        combos: [
+          { title: '6 Titan + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: 'carry: Pharsa/Balmond' },
+          { title: '6 Dawnbringer + 4 Stargazer', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Juvia', 'Selena', 'Valir'], note: 'carry: Karina/Terizla' },
+          { title: '6 Dragonslayer + 4 Deadeye', slots: 9, fiveG: 1, fiveGLabel: '1× 5G acak', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', '+ 1G Dragonslayer acak', '+ 5G Dragonslayer acak (5G)', 'Wendy', 'Irithel', 'Bruno'], note: 'carry: Kimmy/Ling' },
+        ],
+      },
+      {
+        name: 'Fanny',
+        tier: 'S',
+        desc: 'Hero Launcher menggandakan Bayangan hero carry (+20% Hybrid ATK & HP di ★★).',
+        combos: [
+          { title: '6 Frostrider + 3 Phasewarper', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Leomord', 'Popol (5G)', 'Harley', 'Kadita'], note: 'carry: Popol/Leomord' },
+          { title: '6 FAIRY TAIL + 4 Weapons Master', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Cici', 'Lapu-Lapu', 'Argus'], note: 'carry: Erza 3★/Natsu' },
+          { title: '4 Dragonslayer + 4 Swiftblade', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', 'Leo', 'Yi Sun-shin', 'Karina', 'Jawhead'], note: 'carry: Ling/Karina' },
+        ],
+      },
+      {
+        name: 'Harley',
+        tier: 'S',
+        desc: 'Memunculkan 3 hero 5-Gold mulai Round II-2; gunakan 1 yang paling cocok lalu jual sisanya untuk Gold.',
+        combos: [
+          { title: '6 Frostrider + 3 Phasewarper', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Leomord', 'Popol (5G)', 'Harley', 'Kadita'], note: 'carry: Popol' },
+          { title: '6 Dawnbringer + 4 Defender', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Grock', 'Hylos', 'Atlas'], note: 'carry: Terizla/Karina' },
+          { title: '6 Titan + 4 Dauntless', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Lapu-Lapu', 'Hilda', 'Johnson'], note: 'carry: Balmond' },
+        ],
+      },
+      {
+        name: 'Alice',
+        tier: 'S',
+        desc: 'Abyssal Gaze membesarkan atribut 1 hero carry tanpa harus bintang 3 konvensional.',
+        combos: [
+          { title: '6 SPECTRE + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Jawhead', 'Yi Sun-shin', 'Hilda', 'Mathilda', 'Atlas', 'Valentina (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: 'carry: Valentina' },
+          { title: '6 Mage + 2 Shadeweaver + 2 Echomancer', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Vale', 'Zhuxin', 'Kadita', 'Lucy', 'Pharsa', 'Valentina (5G)', 'Hylos', 'Selena'], note: 'carry: Valentina/Pharsa' },
+          { title: '4 Titan + 4 Mage + 2 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Grock', 'Bruno', 'Argus', 'Pharsa', 'Vale', 'Zhuxin', 'Kadita', 'Wendy'], note: 'carry: Pharsa' },
+        ],
+      },
+
+      // -------------------- TIER A --------------------
+      {
+        name: 'Zilong',
+        tier: 'A',
+        desc: 'Memperkuat satu Hyper Carry utama; cocok untuk build low-roll maupun 4G/5G carry.',
+        combos: [
+          { title: '4 Frostrider + 4 Bruiser + 2 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Jawhead', 'Masha', 'Aldous', 'Kimmy'], note: 'carry: Irithel 3★ naik Kupa' },
+          { title: '6 Titan + 4 Dauntless', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Lapu-Lapu', 'Hilda', 'Johnson'], note: 'carry: Balmond' },
+          { title: '6 Bruiser + 2 Frostrider + 2 Deadeye', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Jawhead', 'Masha', 'Aldous', 'Kupa', 'Yu Zhong', 'Natsu (5G)', 'Irithel', 'Wendy'], note: 'carry: Natsu/Yu Zhong' },
+        ],
+      },
+      {
+        name: 'Vexana',
+        tier: 'A',
+        desc: 'Kuat untuk mengejar sinergi besar/ultra dengan fondasi 1 hero 5G inti.',
+        combos: [
+          { title: '6 Frostrider + 3 Phasewarper', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Leomord', 'Popol (5G)', 'Harley', 'Kadita'], note: 'carry: Popol' },
+          { title: '6 Dawnbringer + 4 Stargazer', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Juvia', 'Selena', 'Valir'], note: 'carry: Terizla/Eudora' },
+          { title: '6 Titan + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: 'carry: Pharsa/Balmond' },
+        ],
+      },
+      {
+        name: 'Karina',
+        tier: 'A',
+        desc: 'Kompatibel dengan lineup melee/burst seperti FAIRY TAIL Weapons Master.',
+        combos: [
+          { title: '6 FAIRY TAIL + 4 Weapons Master', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Cici', 'Lapu-Lapu', 'Argus'], note: 'carry: Erza 3★' },
+          { title: '6 Swiftblade + 2 Dragonslayer + 2 SPECTRE', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Yi Sun-shin', 'Karina', 'Gray', 'Ling', 'Fanny (5G)', 'Masha', 'Jawhead'], note: 'carry: Ling/Karina' },
+          { title: '4 Frostrider + 4 Weapons Master + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Irithel', 'Barbiel', 'Kupa', 'Leomord', 'Cici', 'Lapu-Lapu', 'Erza', 'Hylos'], note: 'carry: Leomord/Erza' },
+        ],
+      },
+      {
+        name: 'Nana',
+        tier: 'A',
+        desc: 'Bertahan hidup dari lethal hit di 1 HP + bonus Equipment Chest & 5 Gold awal.',
+        combos: [
+          { title: '4 Dauntless + 4 Stargazer + 2 Echomancer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Uranus', 'Lapu-Lapu', 'Hilda', 'Johnson', 'Juvia', 'Selena', 'Valir', 'Eudora'], note: 'opsi aman mid-game' },
+          { title: '3 Mistbender + 4 Dauntless + 2 Echomancer', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Uranus', 'Aldous', 'Nana (5G)', 'Lapu-Lapu', 'Hilda', 'Johnson', 'Selena', 'Eudora'], note: 'carry: Nana/Eudora' },
+          { title: '4 SPECTRE + 4 Dauntless + 2 Stargazer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Jawhead', 'Yi Sun-shin', 'Hilda', 'Mathilda', 'Uranus', 'Lapu-Lapu', 'Johnson', 'Selena'], note: 'transisi cepat tanpa 5G' },
+        ],
+      },
+      {
+        name: 'Vale',
+        tier: 'A',
+        desc: 'Free hero & Updraft mempermudah 3-star unit 2G–4G secara konsisten.',
+        combos: [
+          { title: '4 FAIRY TAIL + 4 Stargazer + 2 Mage', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Lucy', 'Selena', 'Valir', 'Eudora', 'Vale'], note: 'carry: Erza/Lucy' },
+          { title: '4 Frostrider + 4 Deadeye + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Wendy', 'Miya', 'Bruno', 'Grock'], note: 'carry: Irithel/Bruno' },
+          { title: '4 Echomancer + 4 Dauntless + 2 Mage', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Vale', 'Harley', 'Selena', 'Johnson', 'Uranus', 'Lapu-Lapu', 'Hilda', 'Kadita'], note: 'carry: Kadita/Johnson' },
+        ],
+      },
+      {
+        name: 'Valir',
+        tier: 'A',
+        desc: 'Tier A kategori Strategy di database MCGG Season 8.',
+        combos: [
+          { title: '4 Dragonslayer + 4 Stargazer + 2 Bruiser', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', 'Juvia', 'Selena', 'Eudora', 'Aldous'], note: 'carry: Valir/Eudora' },
+          { title: '6 Stargazer + 2 Dawnbringer + 2 Dauntless', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Juvia', 'Selena', 'Mathilda', 'Valir', 'Eudora', 'Nana (5G)', 'Lapu-Lapu', 'Johnson'], note: 'carry: Nana/Valir' },
+          { title: '4 Weapons Master + 4 Stargazer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Cici', 'Lapu-Lapu', 'Erza', 'Argus', 'Juvia', 'Selena', 'Valir', 'Eudora'], note: 'carry: Erza/Valir' },
+        ],
+      },
+      {
+        name: 'Aamon',
+        tier: 'A',
+        desc: 'Mirror Device dari Shard + 12 Gold ekstra (★★); ideal untuk 3-star satu carry kunci.',
+        combos: [
+          { title: '6 Titan + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: 'target Mirror: Pharsa/Balmond' },
+          { title: '6 FAIRY TAIL + 4 Swiftblade', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Leo', 'Yi Sun-shin', 'Karina'], note: 'target Mirror: Gray/Natsu' },
+          { title: '6 Starbelle + 4 Deadeye', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Cici', 'Miya', 'Zhuxin', 'Edith', 'Lolita', 'Fanny (5G)', 'Wendy', 'Irithel', 'Bruno'], note: 'target Mirror: Fanny/Bruno' },
+        ],
+      },
+
+      // -------------------- COMMANDER BARU & REVAMP --------------------
+      {
+        name: 'Suyou',
+        tier: 'NEW',
+        badgeText: 'Baru 25 Des',
+        desc: 'Rilis 25 Des 2026; Divine Nuo Mask memberi stack sinergi Role di Altar (2/4/6) tanpa memakan slot papan.',
+        combos: [
+          { title: '6 Bruiser (papan) + 6 Weapons Master (Altar)', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Jawhead', 'Masha', 'Aldous', 'Kupa', 'Yu Zhong', 'Natsu (5G)', 'Irithel', 'Wendy'], note: 'pakaikan Mask ke Natsu/Yu Zhong' },
+          { title: '6 Mage (papan) + 6 Stargazer (Altar)', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Vale', 'Zhuxin', 'Kadita', 'Lucy', 'Pharsa', 'Valentina (5G)', 'Hylos', 'Selena'], note: 'pakaikan Mask ke Valentina/Pharsa' },
+          { title: '4 Frostrider + 4 Deadeye (papan) + 6 Weapons Master (Altar)', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Wendy', 'Miya', 'Bruno', 'Grock'], note: 'Mask ke Irithel/Bruno untuk sustain & damage tinggi' },
+        ],
+      },
+      {
+        name: 'Odette',
+        tier: 'NEW',
+        badgeText: 'Debut S8',
+        desc: 'Commander debut Season 8 (detail skill spesifik belum tercantum di sumber saat ini, cocok dengan lineup stabil).',
+        combos: [
+          { title: '4 Starbelle + 4 Mage + 2 Titan', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Cici', 'Zhuxin', 'Edith', 'Lolita', 'Vale', 'Kadita', 'Pharsa', 'Grock'], note: 'carry: Pharsa/Zhuxin' },
+          { title: '6 Dawnbringer + 4 Defender', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Grock', 'Hylos', 'Atlas'], note: 'carry: Terizla/Eudora' },
+          { title: '6 SPECTRE + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Jawhead', 'Yi Sun-shin', 'Hilda', 'Mathilda', 'Atlas', 'Valentina (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: 'carry: Valentina' },
+        ],
+      },
+      {
+        name: 'Eva',
+        tier: 'NEW',
+        badgeText: 'Revamp S8',
+        desc: 'Commander hasil revamp Season 8 (detail skill baru belum tercantum di sumber saat ini; fokus sinergi beruntun).',
+        combos: [
+          { title: '4 Dauntless + 4 Stargazer + 2 Echomancer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Uranus', 'Lapu-Lapu', 'Hilda', 'Johnson', 'Juvia', 'Selena', 'Valir', 'Eudora'], note: 'sinergi berlapis mudah aktif' },
+          { title: '4 Frostrider + 4 Deadeye + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Wendy', 'Miya', 'Bruno', 'Grock'], note: 'carry: Irithel/Bruno' },
+          { title: '6 FAIRY TAIL + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: 'carry: Lucy/Natsu' },
+        ],
+      },
+      {
+        name: 'Lylia',
+        tier: 'NEW',
+        badgeText: 'Revamp',
+        desc: "Little Witch's Shop di Lv.8 hanya menjual hero yang sudah di papan; surga 3-star unit 3G–4G!",
+        combos: [
+          { title: '4 Titan + 4 Mage + 2 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Grock', 'Bruno', 'Argus', 'Pharsa', 'Vale', 'Zhuxin', 'Kadita', 'Wendy'], note: 'target 3★ di Lv.8: Pharsa/Bruno/Argus' },
+          { title: '4 Dragonslayer + 4 Swiftblade', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', 'Leo', 'Yi Sun-shin', 'Karina', 'Jawhead'], note: 'target 3★ di Lv.8: Ling/Kimmy/Karina' },
+          { title: '4 Frostrider + 4 Weapons Master', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Irithel', 'Barbiel', 'Kupa', 'Leomord', 'Cici', 'Lapu-Lapu', 'Erza', 'Hylos'], note: 'target 3★ di Lv.8: Leomord/Erza' },
+        ],
+      },
+      {
+        name: 'Franco',
+        tier: 'NEW',
+        badgeText: 'Revamp',
+        desc: 'Revamp sejak Season 7; cocok dengan lineup tahan lama & pengunci frontline.',
+        combos: [
+          { title: '6 Defender + 2 Dawnbringer + 2 Shadeweaver', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Hylos', 'Barbiel', 'Edith', 'Atlas', 'Terizla (5G)', 'Lapu-Lapu', 'Kadita'], note: 'tank tebal, tahan lama' },
+          { title: '6 Dauntless + 2 Stargazer + 2 Echomancer', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Uranus', 'Lapu-Lapu', 'Hilda', 'Johnson', 'Lolita', 'Balmond (5G)', 'Juvia', 'Selena', 'Eudora'], note: 'tambah Valir di Lv.10 untuk 4 Stargazer' },
+          { title: '4 Defender + 4 Stargazer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Grock', 'Hylos', 'Barbiel', 'Edith', 'Juvia', 'Selena', 'Valir', 'Eudora'], note: 'carry belakang: Eudora/Valir' },
+        ],
+      },
+
+      // -------------------- COMMANDER LAINNYA (TIER B, C & TERKONFIRMASI) --------------------
+      {
+        name: 'Alucard',
+        tier: 'OTHER',
+        desc: 'Demonic Altar memberi resource acak di I-3, II-3 (dan III-3 di ★★).',
+        combos: [
+          { title: '6 Weapons Master + 2 Frostrider + 2 Dawnbringer', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Cici', 'Lapu-Lapu', 'Erza', 'Argus', 'Leomord', 'Thamuz (5G)', 'Kupa', 'Angela'], note: '' },
+          { title: '4 Dragonslayer + 4 Swiftblade', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', 'Leo', 'Yi Sun-shin', 'Karina', 'Jawhead'], note: '' },
+          { title: '6 Starbelle + 4 Deadeye', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Cici', 'Miya', 'Zhuxin', 'Edith', 'Lolita', 'Fanny (5G)', 'Wendy', 'Irithel', 'Bruno'], note: '' },
+        ],
+      },
+      {
+        name: 'Angela',
+        tier: 'OTHER',
+        desc: 'Shield 25% Max HP + 180% Mana Regen (melindungi 2 hero di ★★).',
+        combos: [
+          { title: '6 Dawnbringer + 4 Stargazer', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Juvia', 'Selena', 'Valir'], note: 'shield ke Terizla & Eudora' },
+          { title: '4 Mage + 4 Stargazer + 2 Echomancer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Vale', 'Zhuxin', 'Kadita', 'Lucy', 'Juvia', 'Selena', 'Valir', 'Eudora'], note: 'spam skill tanpa henti' },
+          { title: '6 FAIRY TAIL + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: 'buff mana ke Lucy & Natsu' },
+        ],
+      },
+      {
+        name: 'Aurora',
+        tier: 'OTHER',
+        desc: 'Bekukan toko untuk hadiah ≥8 Gold tiap 6/3 energi; cocok untuk tempo sabar & reroll.',
+        combos: [
+          { title: '4 Frostrider + 4 Deadeye + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Wendy', 'Miya', 'Bruno', 'Grock'], note: '' },
+          { title: '4 Starbelle + 4 Dauntless + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Cici', 'Miya', 'Edith', 'Lolita', 'Uranus', 'Lapu-Lapu', 'Johnson', 'Grock'], note: '' },
+          { title: '4 SPECTRE + 4 Defender + 2 Swiftblade', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Jawhead', 'Yi Sun-shin', 'Hilda', 'Atlas', 'Grock', 'Hylos', 'Edith', 'Leo'], note: '' },
+        ],
+      },
+      {
+        name: 'Brody',
+        tier: 'OTHER',
+        desc: 'Abyss Domain menilai hero berdasarkan biaya & sinergi.',
+        combos: [
+          { title: '6 Titan + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: '' },
+          { title: '6 Echomancer + 2 Dauntless', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Vale', 'Harley', 'Selena', 'Johnson', 'Sora', 'Thamuz (5G)', 'Uranus', 'Lapu-Lapu'], note: '' },
+          { title: '4 Frostrider + 3 Shadeweaver + 2 Deadeye', slots: 7, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Hylos', 'Kadita', 'Melissa (5G)'], note: '' },
+        ],
+      },
+      {
+        name: 'Chou',
+        tier: 'OTHER',
+        desc: '+2 Gold per menang (dan +2 Gold saat kalah di ★★); ekonomi konsisten untuk segala lineup.',
+        combos: [
+          { title: '6 Deadeye + 2 Titan + 2 Frostrider', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Irithel', 'Miya', 'Bruno', 'Kimmy', 'Melissa (5G)', 'Grock', 'Barbiel'], note: '' },
+          { title: '4 Swiftblade + 4 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Yi Sun-shin', 'Karina', 'Gray', 'Wendy', 'Irithel', 'Miya', 'Bruno'], note: '' },
+          { title: '6 FAIRY TAIL + 4 Weapons Master', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Cici', 'Lapu-Lapu', 'Argus'], note: '' },
+        ],
+      },
+      {
+        name: 'Cyclops',
+        tier: 'OTHER',
+        desc: 'Star-Core Jar saat lawan tereliminasi + 3 hero gratis ketika HP ≤80 (★★).',
+        combos: [
+          { title: '6 Dawnbringer + 4 Defender', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Grock', 'Hylos', 'Atlas'], note: '' },
+          { title: '4 Defender + 4 Stargazer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Grock', 'Hylos', 'Barbiel', 'Edith', 'Juvia', 'Selena', 'Valir', 'Eudora'], note: '' },
+          { title: '4 Titan + 4 Mage + 2 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Grock', 'Bruno', 'Argus', 'Pharsa', 'Vale', 'Zhuxin', 'Kadita', 'Wendy'], note: '' },
+        ],
+      },
+      {
+        name: 'Diggie',
+        tier: 'OTHER',
+        desc: 'Peti Alarm memberi Magic Crystal/equipment saat poin 100; cocok mengejar 6 sinergi tanpa 5G!',
+        combos: [
+          { title: '4 Frostrider + 4 Weapons Master + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Irithel', 'Barbiel', 'Kupa', 'Leomord', 'Cici', 'Lapu-Lapu', 'Erza', 'Hylos'], note: 'Magic Crystal ke Frostrider/WM = 6 sinergi!' },
+          { title: '4 Dauntless + 4 Stargazer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Uranus', 'Lapu-Lapu', 'Hilda', 'Johnson', 'Juvia', 'Selena', 'Valir', 'Eudora'], note: 'opsi Crystal Dauntless/SG' },
+          { title: '4 Dragonslayer + 4 Stargazer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', 'Juvia', 'Selena', 'Eudora', 'Aldous'], note: 'opsi Crystal DS' },
+        ],
+      },
+      {
+        name: 'Dyrroth',
+        tier: 'OTHER',
+        desc: 'Abyssal Devourer menukar hero 1★ menjadi hero biaya +1 (maks 5G).',
+        combos: [
+          { title: '6 Titan + 4 Dauntless', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Lapu-Lapu', 'Hilda', 'Johnson'], note: 'tumbalkan 4G untuk mencari Balmond' },
+          { title: '6 Weapons Master + 2 Frostrider + 2 Dawnbringer', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Cici', 'Lapu-Lapu', 'Erza', 'Argus', 'Leomord', 'Thamuz (5G)', 'Kupa', 'Angela'], note: '' },
+          { title: '6 Frostrider + 3 Phasewarper', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Leomord', 'Popol (5G)', 'Harley', 'Kadita'], note: '' },
+        ],
+      },
+      {
+        name: 'Freya',
+        tier: 'OTHER',
+        desc: 'Populer dengan kombo Bruiser dan serangan jarak dekat di Season 8.',
+        combos: [
+          { title: '6 Bruiser + 1 Chrono Wanderer + 2 Frostrider', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Jawhead', 'Masha', 'Aldous', 'Kupa', 'Yu Zhong', 'Gatotkaca (5G)', 'Irithel', 'Kimmy'], note: '' },
+          { title: '4 Bruiser + 4 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Jawhead', 'Masha', 'Aldous', 'Kupa', 'Wendy', 'Irithel', 'Miya', 'Kimmy'], note: '' },
+          { title: '6 Bruiser + 2 Frostrider + 2 Deadeye', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Jawhead', 'Masha', 'Aldous', 'Kupa', 'Yu Zhong', 'Natsu (5G)', 'Irithel', 'Wendy'], note: '' },
+        ],
+      },
+      {
+        name: 'Guinevere',
+        tier: 'OTHER',
+        desc: 'Peluang hero gratis di toko (14% / 24%) + 1 Equipment di awal.',
+        combos: [
+          { title: '6 FAIRY TAIL + 4 Swiftblade', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Leo', 'Yi Sun-shin', 'Karina'], note: '' },
+          { title: '4 Deadeye + 2 Shadeweaver + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Wendy', 'Irithel', 'Miya', 'Bruno', 'Hylos', 'Kadita', 'Grock', 'Barbiel'], note: '' },
+          { title: '6 Dragonslayer + 4 Deadeye', slots: 9, fiveG: 1, fiveGLabel: '1× 5G acak', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', '+ 1G Dragonslayer acak', '+ 5G Dragonslayer acak (5G)', 'Wendy', 'Irithel', 'Bruno'], note: '' },
+        ],
+      },
+      {
+        name: 'Gusion',
+        tier: 'OTHER',
+        desc: 'Light Sigil memberi sinergi Role acak + 7 Gold ekstra.',
+        combos: [
+          { title: '4 Frostrider + 4 Bruiser + 2 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Jawhead', 'Masha', 'Aldous', 'Kimmy'], note: 'Sigil Role menggenapkan 6 Bruiser/4 Deadeye!' },
+          { title: '4 Starbelle + 4 Mage', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Cici', 'Zhuxin', 'Edith', 'Lolita', 'Vale', 'Kadita', 'Pharsa', 'Grock'], note: 'Sigil ke Mage/Dauntless' },
+          { title: '4 SPECTRE + 4 Dauntless', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Jawhead', 'Yi Sun-shin', 'Hilda', 'Mathilda', 'Uranus', 'Lapu-Lapu', 'Johnson', 'Selena'], note: 'Sigil ke Stargazer/Dauntless' },
+        ],
+      },
+      {
+        name: 'Kagura',
+        tier: 'OTHER',
+        desc: 'Shield berbasis HP untuk garis depan.',
+        combos: [
+          { title: '6 Bruiser + 2 Frostrider + 2 Deadeye', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Jawhead', 'Masha', 'Aldous', 'Kupa', 'Yu Zhong', 'Natsu (5G)', 'Irithel', 'Wendy'], note: '' },
+          { title: '6 Defender + 1 Chrono Wanderer + 2 Shadeweaver', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Hylos', 'Barbiel', 'Edith', 'Atlas', 'Bane (5G)', 'Kadita', 'Bruno'], note: '' },
+          { title: '4 Dawnbringer + 4 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Yu Zhong', 'Grock', 'Hylos', 'Barbiel', 'Atlas'], note: '' },
+        ],
+      },
+      {
+        name: 'Kalea',
+        tier: 'OTHER',
+        desc: 'Commander ekonomi & vault untuk rush cepat ke Lv.8–9.',
+        combos: [
+          { title: '6 Deadeye + 1 Chrono Wanderer + 2 Titan', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Irithel', 'Miya', 'Bruno', 'Kimmy', 'Moskov (5G)', 'Grock', 'Barbiel'], note: '' },
+          { title: '6 Titan + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: '' },
+          { title: '6 Dragonslayer + 4 Deadeye', slots: 9, fiveG: 1, fiveGLabel: '1× 5G acak', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', '+ 1G Dragonslayer acak', '+ 5G Dragonslayer acak (5G)', 'Wendy', 'Irithel', 'Bruno'], note: '' },
+        ],
+      },
+      {
+        name: 'Lancelot',
+        tier: 'OTHER',
+        desc: 'Penghasil Gold stabil tiap ronde di early game untuk cepat naik level.',
+        combos: [
+          { title: '6 Dawnbringer + 4 Stargazer', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Juvia', 'Selena', 'Valir'], note: '' },
+          { title: '4 Titan + 4 Mage + 2 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Grock', 'Bruno', 'Argus', 'Pharsa', 'Vale', 'Zhuxin', 'Kadita', 'Wendy'], note: '' },
+          { title: '6 FAIRY TAIL + 4 Weapons Master', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Cici', 'Lapu-Lapu', 'Argus'], note: '' },
+        ],
+      },
+      {
+        name: 'Layla',
+        tier: 'OTHER',
+        desc: 'Hologram laser + hero gratis dari sinergi terbanyak setiap 6.500 DMG (★★).',
+        combos: [
+          { title: '4 Frostrider + 4 Deadeye + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Wendy', 'Miya', 'Bruno', 'Grock'], note: '' },
+          { title: '4 Starbelle + 4 Dauntless', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Cici', 'Miya', 'Edith', 'Lolita', 'Uranus', 'Lapu-Lapu', 'Johnson', 'Grock'], note: '' },
+          { title: '6 Mage + 2 Shadeweaver + 2 Echomancer', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Vale', 'Zhuxin', 'Kadita', 'Lucy', 'Pharsa', 'Valentina (5G)', 'Hylos', 'Selena'], note: '' },
+        ],
+      },
+      {
+        name: 'Ling',
+        tier: 'OTHER',
+        desc: 'Dueling Ring memberi hingga +60% Physical Attack permanen untuk 1 hero.',
+        combos: [
+          { title: '4 Dragonslayer + 4 Swiftblade', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', 'Leo', 'Yi Sun-shin', 'Karina', 'Jawhead'], note: 'carry duel: Ling' },
+          { title: '6 Swiftblade + 2 Dragonslayer + 2 SPECTRE', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Yi Sun-shin', 'Karina', 'Gray', 'Ling', 'Fanny (5G)', 'Masha', 'Jawhead'], note: 'carry duel: Fanny/Ling' },
+          { title: '3 Shadeweaver + 4 Deadeye', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Hylos', 'Kadita', 'Melissa (5G)', 'Wendy', 'Irithel', 'Bruno', 'Grock', 'Barbiel'], note: 'carry duel: Melissa/Bruno' },
+        ],
+      },
+      {
+        name: 'Lunox',
+        tier: 'OTHER',
+        desc: 'Blessing sinergi + 3 hero gratis dari sinergi tersebut.',
+        combos: [
+          { title: '6 FAIRY TAIL + 4 Mage', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Juvia', 'Erza', 'Gray', 'Lucy', 'Natsu (5G)', 'Vale', 'Zhuxin', 'Kadita'], note: 'bisa nge-push ke 10 FT bila hoki Crystal/Blessing!' },
+          { title: '6 Dawnbringer + 4 Defender', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Grock', 'Hylos', 'Atlas'], note: '' },
+          { title: '6 Titan + 4 Dauntless', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Lapu-Lapu', 'Hilda', 'Johnson'], note: '' },
+        ],
+      },
+      {
+        name: 'Minotaur',
+        tier: 'OTHER',
+        desc: 'Meta kuat untuk lineup Dawnbringer maupun sustain/tank di Season 8.',
+        combos: [
+          { title: '6 Dawnbringer + 4 Defender', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Grock', 'Hylos', 'Atlas'], note: '' },
+          { title: '6 Dawnbringer + 4 Stargazer', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Juvia', 'Selena', 'Valir'], note: '' },
+          { title: '6 Defender + 2 Dawnbringer + 2 Shadeweaver', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Hylos', 'Barbiel', 'Edith', 'Atlas', 'Terizla (5G)', 'Lapu-Lapu', 'Kadita'], note: '' },
+        ],
+      },
+      {
+        name: 'Moskov',
+        tier: 'OTHER',
+        desc: 'Pengorbanan Gold → +4% Hybrid ATK & HP + menduplikasi 2 hero.',
+        combos: [
+          { title: '6 Deadeye + 1 Chrono Wanderer + 2 Titan', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Wendy', 'Irithel', 'Miya', 'Bruno', 'Kimmy', 'Moskov (5G)', 'Grock', 'Barbiel'], note: 'salin Moskov/Kimmy' },
+          { title: '4 Frostrider + 4 Bruiser + 2 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Jawhead', 'Masha', 'Aldous', 'Kimmy'], note: 'salin Kupa/Irithel' },
+          { title: '6 Echomancer + 2 Dauntless', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Vale', 'Harley', 'Selena', 'Johnson', 'Sora', 'Thamuz (5G)', 'Uranus', 'Lapu-Lapu'], note: 'salin Thamuz/Sora' },
+        ],
+      },
+      {
+        name: 'Ruby',
+        tier: 'OTHER',
+        desc: 'Item physical damage; cocok untuk kombo Swiftblade/physical DPS.',
+        combos: [
+          { title: '4 Dragonslayer + 4 Swiftblade', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', 'Leo', 'Yi Sun-shin', 'Karina', 'Jawhead'], note: 'holder: Ling/Karina' },
+          { title: '6 Swiftblade + 2 Dragonslayer + 2 SPECTRE', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Yi Sun-shin', 'Karina', 'Gray', 'Ling', 'Fanny (5G)', 'Masha', 'Jawhead'], note: '' },
+          { title: '4 Swiftblade + 4 Deadeye', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Yi Sun-shin', 'Karina', 'Gray', 'Wendy', 'Irithel', 'Miya', 'Bruno'], note: '' },
+        ],
+      },
+      {
+        name: 'Tharz',
+        tier: 'OTHER',
+        desc: 'Hero Generator untuk mengejar bintang 3 satu carry mahal (jaga ekonomi ke late game).',
+        combos: [
+          { title: '6 Frostrider + 3 Phasewarper', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Leomord', 'Popol (5G)', 'Harley', 'Kadita'], note: 'cetak Popol bintang 3!' },
+          { title: '6 Titan + 4 Dauntless', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Grock', 'Helcurt', 'Bruno', 'Argus', 'Pharsa', 'Balmond (5G)', 'Lapu-Lapu', 'Hilda', 'Johnson'], note: 'cetak Balmond bintang 3!' },
+          { title: '6 Weapons Master + 2 Frostrider + 2 Dawnbringer', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Cici', 'Lapu-Lapu', 'Erza', 'Argus', 'Leomord', 'Thamuz (5G)', 'Kupa', 'Angela'], note: 'cetak Thamuz bintang 3!' },
+        ],
+      },
+      {
+        name: 'Wanwan',
+        tier: 'OTHER',
+        desc: 'Tipe Combat/Tempo untuk menekan HP lawan sejak early game.',
+        combos: [
+          { title: '4 Frostrider + 4 Deadeye + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Leo', 'Irithel', 'Barbiel', 'Kupa', 'Wendy', 'Miya', 'Bruno', 'Grock'], note: '' },
+          { title: '3 Shadeweaver + 4 Deadeye', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Hylos', 'Kadita', 'Melissa (5G)', 'Wendy', 'Irithel', 'Bruno', 'Grock', 'Barbiel'], note: '' },
+          { title: '4 Deadeye + 2 Shadeweaver + 2 Defender', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Wendy', 'Irithel', 'Miya', 'Bruno', 'Hylos', 'Kadita', 'Grock', 'Barbiel'], note: '' },
+        ],
+      },
+      {
+        name: 'Yu Zhong',
+        tier: 'OTHER',
+        desc: 'Menaikkan tier Go Go Card (Biru → Ungu → Emas) untuk scaling sinergi.',
+        combos: [
+          { title: '6 Dawnbringer + 4 Stargazer', slots: 9, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Angela', 'Lapu-Lapu', 'Karina', 'Eudora', 'Yu Zhong', 'Terizla (5G)', 'Juvia', 'Selena', 'Valir'], note: '' },
+          { title: '6 Bruiser + 1 Chrono Wanderer + 2 Frostrider', slots: 8, fiveG: 1, fiveGLabel: '1× 5G', heroes: ['Jawhead', 'Masha', 'Aldous', 'Kupa', 'Yu Zhong', 'Gatotkaca (5G)', 'Irithel', 'Kimmy'], note: '' },
+          { title: '4 Dragonslayer + 4 Stargazer', slots: 8, fiveG: 0, fiveGLabel: '0× 5G', heroes: ['Masha', 'Valir', 'Kimmy', 'Ling', 'Juvia', 'Selena', 'Eudora', 'Aldous'], note: '' },
+        ],
+      },
+    ];
+
+    // =========================================================================
+    // 3. STATE APLIKASI & PENYIMPANAN LOKAL (Aman dengan try/catch)
+    // =========================================================================
+    const STORAGE_FAV_KEY = 'mcgg_s8_favorites_v1';
+    const STORAGE_THEME_KEY = 'mcgg_s8_theme_v1';
+
+    let toastTimer = null;
+
+    function loadFavorites() {
+      try {
+        const raw = localStorage.getItem(STORAGE_FAV_KEY);
+        if (!raw) return new Set();
+        const parsed = JSON.parse(raw);
+        return new Set(Array.isArray(parsed) ? parsed : []);
+      } catch (err) {
+        return new Set();
+      }
+    }
+
+    function saveFavorites(favSet) {
+      try {
+        localStorage.setItem(STORAGE_FAV_KEY, JSON.stringify(Array.from(favSet)));
+      } catch (err) {
+        // Abaikan bila localStorage dibatasi di lingkungan sandbox/iFrame
+      }
+    }
+
+    const state = {
+      search: '',
+      tier: 'all',
+      commander: '',
+      commanderChipsExpanded: false,
+      fiveG: 'all',
+      slots: 'all',
+      synergy: '',
+      favOnly: false,
+      favorites: loadFavorites(),
+      lastFiltered: [],
+    };
+
+    // =========================================================================
+    // 4. UTILITAS (Escaping HTML, Toast, Clipboard kompatibel iFrame, Tema)
+    // =========================================================================
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMessage');
+      if (!toast || !msgEl) return;
+
+      msgEl.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2200);
+    }
+
+    // Menggunakan document.execCommand('copy') agar andal di dalam iFrame
+    function copyToClipboard(text, successMessage = 'Berhasil disalin ke clipboard!') {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+
+        if (ok) {
+          showToast(successMessage);
+        } else {
+          showToast('Gagal menyalin otomatis. Coba blok teks manual.');
+        }
+      } catch (err) {
+        showToast('Clipboard diblokir oleh browser.');
+      }
+    }
+
+    function initTheme() {
+      try {
+        const saved = localStorage.getItem(STORAGE_THEME_KEY);
+        const root = document.documentElement;
+        if (saved === 'light') {
+          root.classList.remove('dark');
+        } else if (saved === 'dark') {
+          root.classList.add('dark');
+        } else {
+          // Default gelap agar nuansa game catur terasa premium
+          root.classList.add('dark');
+        }
+      } catch (err) {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isDark = root.classList.toggle('dark');
+      try {
+        localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light');
+      } catch (err) {
+        // Abaikan jika penyimpanan dibatasi
+      }
+    }
+
+    function formatComboCopyText(cmd, combo, idx) {
+      const noteText = combo.note ? ` (${combo.note})` : '';
+      return `[MCGG S8.1] ${cmd.name} — Build #${idx + 1}: ${combo.title} (${combo.slots} slot | ${combo.fiveGLabel})\nHero: ${combo.heroes.join(', ')}${noteText}`;
+    }
+
+    function formatAllCombosCopyText(cmd) {
+      const header = `[MCGG S8.1] ${cmd.name} (${TIER_META[cmd.tier].shortLabel})\n${cmd.desc}`;
+      const lines = cmd.combos.map((combo, idx) => {
+        const noteText = combo.note ? ` (${combo.note})` : '';
+        return `${idx + 1}. ${combo.title} (${combo.slots} slot | ${combo.fiveGLabel}): ${combo.heroes.join(', ')}${noteText}`;
+      });
+      return `${header}\n\n${lines.join('\n')}`;
+    }
+
+    // =========================================================================
+    // 5. LOGIKA FILTER & STATISTIK
+    // =========================================================================
+    function getFilteredCommanders() {
+      const q = state.search.trim().toLowerCase();
+      const syn = state.synergy.trim().toLowerCase();
+      const results = [];
+
+      COMMANDERS.forEach((cmd) => {
+        if (state.tier !== 'all' && cmd.tier !== state.tier) return;
+        if (state.commander && cmd.name !== state.commander) return;
+        if (state.favOnly && !state.favorites.has(cmd.name)) return;
+
+        const cmdTextMatch =
+          !q ||
+          cmd.name.toLowerCase().includes(q) ||
+          cmd.desc.toLowerCase().includes(q) ||
+          (cmd.badgeText && cmd.badgeText.toLowerCase().includes(q));
+
+        const matchingCombos = cmd.combos
+          .map((combo, originalIndex) => ({ combo, originalIndex }))
+          .filter(({ combo }) => {
+            if (state.fiveG !== 'all' && String(combo.fiveG) !== state.fiveG) return false;
+            if (state.slots !== 'all' && String(combo.slots) !== state.slots) return false;
+
+            if (syn) {
+              const titleHasSyn = combo.title.toLowerCase().includes(syn);
+              const noteHasSyn = combo.note.toLowerCase().includes(syn);
+              if (!titleHasSyn && !noteHasSyn) return false;
+            }
+
+            if (q && !cmdTextMatch) {
+              const haystack = `${combo.title} ${combo.note} ${combo.heroes.join(' ')} ${combo.fiveGLabel}`.toLowerCase();
+              if (!haystack.includes(q)) return false;
+            }
+
+            return true;
+          });
+
+        if (matchingCombos.length > 0) {
+          results.push({ cmd, matchingCombos });
+        }
+      });
+
+      return results;
+    }
+
+    function updateHeroStats() {
+      const totalCmds = COMMANDERS.length;
+      let totalCombos = 0;
+      let zeroFive = 0;
+      let oneFive = 0;
+
+      COMMANDERS.forEach((cmd) => {
+        cmd.combos.forEach((combo) => {
+          totalCombos += 1;
+          if (combo.fiveG === 0) zeroFive += 1;
+          else oneFive += 1;
+        });
+      });
+
+      const elCmd = document.getElementById('statCommanders');
+      const elCombos = document.getElementById('statCombos');
+      const elZero = document.getElementById('statZeroFive');
+      const elOne = document.getElementById('statOneFive');
+
+      if (elCmd) elCmd.textContent = String(totalCmds);
+      if (elCombos) elCombos.textContent = String(totalCombos);
+      if (elZero) elZero.textContent = String(zeroFive);
+      if (elOne) elOne.textContent = String(oneFive);
+    }
+
+    // =========================================================================
+    // 6. FUNGSI RENDER UI (Tier Pills, Commander Filter, Sinergi, Kartu, Modal)
+    // =========================================================================
+    function renderTierPills() {
+      const container = document.getElementById('tierPills');
+      if (!container) return;
+
+      const pills = [
+        { id: 'all', label: 'Semua Tier', count: COMMANDERS.length, dot: '' },
+        ...TIER_ORDER.map((id) => ({
+          id,
+          label: TIER_META[id].shortLabel,
+          count: COMMANDERS.filter((c) => c.tier === id).length,
+          dot: TIER_META[id].dotClass,
+        })),
+      ];
+
+      container.innerHTML = pills
+        .map((pill) => {
+          const active = state.tier === pill.id;
+          const activeClasses = active
+            ? 'bg-slate-900 text-white dark:bg-amber-500 dark:text-slate-950 border-slate-900 dark:border-amber-500 shadow-sm'
+            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700 border-transparent';
+          const countClasses = active
+            ? 'bg-white/20 text-white dark:bg-slate-950/15 dark:text-slate-950'
+            : 'bg-slate-200/80 text-slate-600 dark:bg-slate-700 dark:text-slate-300';
+          const dotHtml = pill.dot
+            ? `<span class="h-2 w-2 rounded-full ${active ? 'bg-white dark:bg-slate-950' : pill.dot}"></span>`
+            : '';
+
+          return `<button data-tier="${pill.id}" type="button" role="tab" aria-selected="${active}" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all ${activeClasses}">${dotHtml}<span>${escapeHtml(pill.label)}</span><span class="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${countClasses}">${pill.count}</span></button>`;
+        })
+        .join('');
+    }
+
+    // Mengisi dropdown filter Commander yang dikelompokkan berdasarkan Tier
+    function populateCommanderDropdown() {
+      const select = document.getElementById('commanderFilter');
+      if (!select) return;
+
+      const optionsHtml = [`<option value="">Semua Commander (${COMMANDERS.length})</option>`];
+      TIER_ORDER.forEach((tierId) => {
+        const list = COMMANDERS.filter((c) => c.tier === tierId).sort((a, b) =>
+          a.name.localeCompare(b.name)
+        );
+        if (list.length === 0) return;
+
+        optionsHtml.push(`<optgroup label="${escapeHtml(TIER_META[tierId].label)}">`);
+        list.forEach((cmd) => {
+          optionsHtml.push(`<option value="${escapeHtml(cmd.name)}">${escapeHtml(cmd.name)}</option>`);
+        });
+        optionsHtml.push('</optgroup>');
+      });
+
+      select.innerHTML = optionsHtml.join('');
+      select.value = state.commander;
+    }
+
+    // Merender daftar chip filter cepat Commander sesuai Tier aktif
+    function renderCommanderChips() {
+      const container = document.getElementById('commanderChips');
+      const countEl = document.getElementById('commanderChipsCount');
+      const toggleBtn = document.getElementById('toggleCommanderChipsBtn');
+      const clearBtn = document.getElementById('clearCommanderBtn');
+      if (!container) return;
+
+      const list = (state.tier === 'all'
+        ? [...COMMANDERS]
+        : COMMANDERS.filter((c) => c.tier === state.tier)
+      ).sort((a, b) => a.name.localeCompare(b.name));
+
+      if (countEl) countEl.textContent = `(${list.length})`;
+      if (clearBtn) clearBtn.classList.toggle('hidden', state.commander === '');
+
+      const shouldAllowToggle = list.length > 12;
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('hidden', !shouldAllowToggle);
+        toggleBtn.textContent = state.commanderChipsExpanded
+          ? 'Lipat Daftar'
+          : `Lihat Semua (${list.length})`;
+      }
+
+      if (shouldAllowToggle && !state.commanderChipsExpanded) {
+        container.className = 'no-scrollbar flex flex-nowrap overflow-x-auto gap-1.5 pb-1.5';
+      } else {
+        container.className = 'flex flex-wrap gap-1.5';
+      }
+
+      container.innerHTML = list
+        .map((cmd) => {
+          const active = state.commander === cmd.name;
+          const dotCls = TIER_META[cmd.tier].dotClass;
+          const cls = active
+            ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700 border-transparent';
+          const activeDotCls = active ? 'bg-white' : dotCls;
+
+          return `<button type="button" data-commander="${escapeHtml(cmd.name)}" aria-pressed="${active}" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-all ${cls}"><span class="h-1.5 w-1.5 rounded-full ${activeDotCls}"></span>${escapeHtml(cmd.name)}</button>`;
+        })
+        .join('');
+
+      // Gulir otomatis ke chip aktif bila sedang dalam mode baris horizontal
+      if (state.commander && shouldAllowToggle && !state.commanderChipsExpanded) {
+        const activeBtn = Array.from(container.querySelectorAll('button[data-commander]')).find(
+          (btn) => btn.getAttribute('data-commander') === state.commander
+        );
+        if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+          activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+    }
+
+    // Memilih atau membatalkan filter Commander dengan sinkronisasi tier & favorit
+    function selectCommander(cmdName) {
+      state.commander = cmdName || '';
+
+      if (state.commander) {
+        const found = COMMANDERS.find((c) => c.name === state.commander);
+        if (found) {
+          if (state.tier !== 'all' && found.tier !== state.tier) {
+            state.tier = 'all';
+            renderTierPills();
+          }
+          if (state.favOnly && !state.favorites.has(found.name)) {
+            state.favOnly = false;
+          }
+        }
+      }
+
+      const select = document.getElementById('commanderFilter');
+      if (select) select.value = state.commander;
+
+      renderCommanderChips();
+      renderCommanders();
+    }
+
+    function renderSynergyChips() {
+      const container = document.getElementById('synergyChips');
+      if (!container) return;
+
+      container.innerHTML = QUICK_SYNERGIES.map((syn) => {
+        const active = state.synergy === syn;
+        const cls = active
+          ? 'bg-violet-600 text-white border-violet-600 shadow-sm'
+          : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-700 border-transparent';
+
+        return `<button type="button" data-synergy="${escapeHtml(syn)}" aria-pressed="${active}" class="rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all ${cls}">${escapeHtml(syn)}</button>`;
+      }).join('');
+    }
+
+    function renderComboBlockHtml(cmd, combo, originalIndex, highlight = false) {
+      const isZeroFive = combo.fiveG === 0;
+      const fiveGBadgeCls = isZeroFive
+        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35';
+
+      const wrapperCls = highlight
+        ? 'border-amber-500/70 bg-amber-500/10 dark:bg-amber-500/10 ring-2 ring-amber-500/40'
+        : 'border-slate-200/80 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/60 hover:border-slate-300 dark:hover:border-slate-700';
+
+      const heroesHtml = combo.heroes
+        .map((hero) => {
+          const isFiveG = hero.includes('(5G)');
+          const cleanName = hero.replace(' (5G)', '').replace(/^\+\s*/, '');
+          if (isFiveG) {
+            return `<button type="button" data-hero-copy="${escapeHtml(cleanName)}" title="Klik untuk salin nama hero" class="inline-flex items-center gap-1 rounded-lg border border-amber-500/50 bg-amber-500/15 dark:bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-500/25 transition-colors"><span>${escapeHtml(cleanName)}</span><span class="rounded bg-amber-500 text-white px-1 py-px text-[9px] font-extrabold leading-none">5G</span></button>`;
+          }
+          return `<span class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-200">${escapeHtml(hero)}</span>`;
+        })
+        .join('');
+
+      const noteHtml = combo.note
+        ? `<p class="mt-2 text-[11px] text-slate-600 dark:text-slate-400 flex items-start gap-1.5"><span class="text-amber-500 font-bold shrink-0">•</span><span><em>${escapeHtml(combo.note)}</em></span></p>`
+        : '';
+
+      return `
+        <div class="rounded-2xl border p-3.5 transition-colors ${wrapperCls}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-slate-200 dark:bg-slate-800 text-[11px] font-extrabold text-slate-700 dark:text-slate-200">${originalIndex + 1}</span>
+                <h4 class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-snug">${escapeHtml(combo.title)}</h4>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+                  ${combo.slots} slot
+                </span>
+                <span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${fiveGBadgeCls}">
+                  ${escapeHtml(combo.fiveGLabel)}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-action="copy-combo"
+              data-cmd="${escapeHtml(cmd.name)}"
+              data-combo-index="${originalIndex}"
+              title="Salin kombinasi ini"
+              class="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 transition-colors"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+              </svg>
+              <span>Salin</span>
+            </button>
+          </div>
+
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            ${heroesHtml}
+          </div>
+          ${noteHtml}
+        </div>
+      `;
+    }
+
+    function renderCommanders() {
+      const container = document.getElementById('commandersContainer');
+      const emptyState = document.getElementById('emptyState');
+      const summaryEl = document.getElementById('resultsSummary');
+      const resetBtn = document.getElementById('resetFiltersBtn');
+      const favCountBadge = document.getElementById('favCountBadge');
+      const favOnlyBtn = document.getElementById('favOnlyBtn');
+
+      if (!container || !emptyState || !summaryEl || !resetBtn || !favCountBadge || !favOnlyBtn) return;
+
+      const filtered = getFilteredCommanders();
+      state.lastFiltered = filtered;
+
+      const totalMatchingCombos = filtered.reduce((sum, item) => sum + item.matchingCombos.length, 0);
+
+      const hasActiveFilter =
+        state.search !== '' ||
+        state.tier !== 'all' ||
+        state.commander !== '' ||
+        state.fiveG !== 'all' ||
+        state.slots !== 'all' ||
+        state.synergy !== '' ||
+        state.favOnly;
+
+      resetBtn.classList.toggle('hidden', !hasActiveFilter);
+      favCountBadge.textContent = String(state.favorites.size);
+
+      favOnlyBtn.setAttribute('aria-pressed', String(state.favOnly));
+      if (state.favOnly) {
+        favOnlyBtn.className = 'w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border border-amber-500 bg-amber-500 text-white px-3.5 py-2 text-xs font-semibold transition-colors shadow-sm';
+      } else {
+        favOnlyBtn.className = 'w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 px-3.5 py-2 text-xs font-semibold transition-colors';
+      }
+
+      if (filtered.length === 0) {
+        summaryEl.textContent = 'Menampilkan 0 commander • 0 kombinasi';
+        container.innerHTML = '';
+        container.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      summaryEl.textContent = `Menampilkan ${filtered.length} commander • ${totalMatchingCombos} kombinasi`;
+      container.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+
+      const sectionsHtml = [];
+
+      TIER_ORDER.forEach((tierId) => {
+        const items = filtered.filter((entry) => entry.cmd.tier === tierId);
+        if (items.length === 0) return;
+
+        const meta = TIER_META[tierId];
+        const gridColsCls = items.length === 1 ? 'grid-cols-1 max-w-3xl' : 'grid-cols-1 xl:grid-cols-2';
+
+        const cardsHtml = items
+          .map(({ cmd, matchingCombos }) => {
+            const isFav = state.favorites.has(cmd.name);
+            const initial = cmd.name.slice(0, 2).toUpperCase();
+            const customBadge = cmd.badgeText
+              ? `<span class="inline-flex items-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold">${escapeHtml(cmd.badgeText)}</span>`
+              : '';
+
+            const starCls = isFav
+              ? 'border-amber-500 bg-amber-500/15 text-amber-500'
+              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-400 hover:text-amber-500 hover:border-amber-500/50';
+
+            const starFill = isFav ? 'currentColor' : 'none';
+
+            return `
+              <article class="rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-slate-900/80 p-4 sm:p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-4">
+                <!-- Header Kartu Commander -->
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-start gap-3 min-w-0">
+                    <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-extrabold shadow-sm ${meta.avatarClass}">
+                      ${escapeHtml(initial)}
+                    </div>
+                    <div class="min-w-0 space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+                          ${escapeHtml(cmd.name)}
+                        </h3>
+                        <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${meta.badgeClass}">
+                          ${escapeHtml(meta.shortLabel)}
+                        </span>
+                        ${customBadge}
+                      </div>
+                      <p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                        ${escapeHtml(cmd.desc)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <!-- Tombol Aksi Commander -->
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      data-action="toggle-fav"
+                      data-cmd="${escapeHtml(cmd.name)}"
+                      aria-label="${isFav ? 'Hapus dari favorit' : 'Simpan ke favorit'}"
+                      aria-pressed="${isFav}"
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${starCls}"
+                    >
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${starFill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      data-action="open-detail"
+                      data-cmd="${escapeHtml(cmd.name)}"
+                      title="Lihat mode fokus"
+                      aria-label="Buka detail ${escapeHtml(cmd.name)}"
+                      class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
+                    >
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 3 21 3 21 9" />
+                        <polyline points="9 21 3 21 3 15" />
+                        <line x1="21" y1="3" x2="14" y2="10" />
+                        <line x1="3" y1="21" x2="10" y2="14" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Daftar Kombinasi -->
+                <div class="space-y-2.5 flex-1">
+                  ${matchingCombos.map(({ combo, originalIndex }) => renderComboBlockHtml(cmd, combo, originalIndex)).join('')}
+                </div>
+
+                <!-- Footer Kartu: Salin Semua Build Commander -->
+                <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    ${matchingCombos.length} dari ${cmd.combos.length} kombinasi tampil
+                  </span>
+                  <button
+                    type="button"
+                    data-action="copy-all"
+                    data-cmd="${escapeHtml(cmd.name)}"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-amber-500 hover:text-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                  >
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                      <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+                    </svg>
+                    Salin Semua (3)
+                  </button>
+                </div>
+              </article>
+            `;
+          })
+          .join('');
+
+        sectionsHtml.push(`
+          <div class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2.5">
+              <div class="flex items-center gap-2.5">
+                <span class="h-3 w-3 rounded-full ${meta.dotClass}"></span>
+                <h2 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                  ${escapeHtml(meta.label)}
+                </h2>
+                <span class="rounded-full bg-slate-200/80 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:text-slate-300">
+                  ${items.length}
+                </span>
+              </div>
+              <p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(meta.description)}</p>
+            </div>
+            <div class="grid ${gridColsCls} gap-4 sm:gap-5">
+              ${cardsHtml}
+            </div>
+          </div>
+        `);
+      });
+
+      container.innerHTML = sectionsHtml.join('');
+    }
+
+    // =========================================================================
+    // 7. MODAL DETAIL & ACAK REKOMENDASI
+    // =========================================================================
+    function openDetailModal(cmd, highlightComboIndex = -1, headingLabel = '') {
+      const modal = document.getElementById('detailModal');
+      const header = document.getElementById('modalHeaderContent');
+      const body = document.getElementById('modalBodyContent');
+      if (!modal || !header || !body) return;
+
+      const meta = TIER_META[cmd.tier];
+      const topLabel = headingLabel
+        ? `<p class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">${escapeHtml(headingLabel)}</p>`
+        : '';
+
+      header.innerHTML = `
+        ${topLabel}
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="modalTitle" class="text-xl font-extrabold text-slate-900 dark:text-white">${escapeHtml(cmd.name)}</h2>
+          <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}">${escapeHtml(meta.shortLabel)}</span>
+          ${cmd.badgeText ? `<span class="inline-flex items-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold">${escapeHtml(cmd.badgeText)}</span>` : ''}
+        </div>
+        <p class="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(cmd.desc)}</p>
+      `;
+
+      body.innerHTML = `
+        <div class="space-y-3">
+          ${cmd.combos.map((combo, idx) => renderComboBlockHtml(cmd, combo, idx, idx === highlightComboIndex)).join('')}
+        </div>
+        <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            data-action="filter-this-cmd"
+            data-cmd="${escapeHtml(cmd.name)}"
+            class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+          >
+            Fokus di Halaman Utama
+          </button>
+          <button
+            type="button"
+            data-action="copy-all"
+            data-cmd="${escapeHtml(cmd.name)}"
+            class="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all"
+          >
+            Salin Semua 3 Build
+          </button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detailModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.classList.remove('overflow-hidden');
+    }
+
+    function pickRandomBuild() {
+      const pool = [];
+      const source = state.lastFiltered.length > 0
+        ? state.lastFiltered
+        : COMMANDERS.map((cmd) => ({
+            cmd,
+            matchingCombos: cmd.combos.map((combo, originalIndex) => ({ combo, originalIndex })),
+          }));
+
+      source.forEach(({ cmd, matchingCombos }) => {
+        matchingCombos.forEach(({ originalIndex }) => {
+          pool.push({ cmd, originalIndex });
+        });
+      });
+
+      if (pool.length === 0) return;
+
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      openDetailModal(pick.cmd, pick.originalIndex, 'Rekomendasi Acak Untukmu');
+    }
+
+    function toggleFavorite(cmdName) {
+      if (state.favorites.has(cmdName)) {
+        state.favorites.delete(cmdName);
+        showToast(`${cmdName} dihapus dari favorit.`);
+      } else {
+        state.favorites.add(cmdName);
+        showToast(`${cmdName} ditambahkan ke favorit!`);
+      }
+      saveFavorites(state.favorites);
+      renderCommanders();
+    }
+
+    // Reset semua filter kembali ke default
+    function resetAllFilters() {
+      state.search = '';
+      state.tier = 'all';
+      state.commander = '';
+      state.fiveG = 'all';
+      state.slots = 'all';
+      state.synergy = '';
+      state.favOnly = false;
+
+      document.getElementById('searchInput').value = '';
+      document.getElementById('commanderFilter').value = '';
+      document.getElementById('fiveGoldFilter').value = 'all';
+      document.getElementById('slotFilter').value = 'all';
+
+      renderTierPills();
+      renderCommanderChips();
+      renderSynergyChips();
+      renderCommanders();
+    }
+
+    // =========================================================================
+    // 8. PENANGANAN AKSI DELEGASI & EVENT LISTENERS
+    // =========================================================================
+    function handleDelegatedCardAction(e) {
+      const heroCopyBtn = e.target.closest('button[data-hero-copy]');
+      if (heroCopyBtn) {
+        const heroName = heroCopyBtn.getAttribute('data-hero-copy');
+        copyToClipboard(heroName, `Nama hero "${heroName}" disalin!`);
+        return;
+      }
+
+      const actionBtn = e.target.closest('button[data-action]');
+      if (!actionBtn) return;
+
+      const action = actionBtn.getAttribute('data-action');
+      const cmdName = actionBtn.getAttribute('data-cmd');
+      const cmd = COMMANDERS.find((c) => c.name === cmdName);
+      if (!cmd) return;
+
+      if (action === 'toggle-fav') {
+        toggleFavorite(cmd.name);
+      } else if (action === 'copy-all') {
+        copyToClipboard(formatAllCombosCopyText(cmd), `3 kombinasi ${cmd.name} disalin!`);
+      } else if (action === 'copy-combo') {
+        const idx = Number(actionBtn.getAttribute('data-combo-index'));
+        const combo = cmd.combos[idx];
+        if (combo) {
+          copyToClipboard(
+            formatComboCopyText(cmd, combo, idx),
+            `Build #${idx + 1} ${cmd.name} disalin!`
+          );
+        }
+      } else if (action === 'open-detail') {
+        openDetailModal(cmd);
+      } else if (action === 'filter-this-cmd') {
+        closeDetailModal();
+        selectCommander(cmd.name);
+        document.getElementById('commanderFilter').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function bindEvents() {
+      // Tombol Tema & Acak
+      document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+      document.getElementById('randomBtn').addEventListener('click', pickRandomBuild);
+
+      // Buka/Tutup Catatan Meta
+      const metaToggle = document.getElementById('metaNotesToggle');
+      const metaBody = document.getElementById('metaNotesBody');
+      const metaChevron = document.getElementById('metaChevron');
+      metaToggle.addEventListener('click', () => {
+        const expanded = metaToggle.getAttribute('aria-expanded') === 'true';
+        metaToggle.setAttribute('aria-expanded', String(!expanded));
+        metaBody.classList.toggle('hidden', expanded);
+        metaChevron.classList.toggle('rotate-180', !expanded);
+      });
+
+      // Input pencarian
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        renderCommanders();
+      });
+
+      // Dropdown batas hero 5G
+      document.getElementById('fiveGoldFilter').addEventListener('change', (e) => {
+        state.fiveG = e.target.value;
+        renderCommanders();
+      });
+
+      // Dropdown jumlah slot
+      document.getElementById('slotFilter').addEventListener('change', (e) => {
+        state.slots = e.target.value;
+        renderCommanders();
+      });
+
+      // Dropdown pilih Commander
+      document.getElementById('commanderFilter').addEventListener('change', (e) => {
+        selectCommander(e.target.value);
+      });
+
+      // Toggle daftar chip Commander (baris geser vs tampil semua)
+      document.getElementById('toggleCommanderChipsBtn').addEventListener('click', () => {
+        state.commanderChipsExpanded = !state.commanderChipsExpanded;
+        renderCommanderChips();
+      });
+
+      // Tombol hapus pilihan Commander cepat
+      document.getElementById('clearCommanderBtn').addEventListener('click', () => {
+        selectCommander('');
+      });
+
+      // Delegasi klik chip filter cepat Commander
+      document.getElementById('commanderChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-commander]');
+        if (!btn) return;
+        const chosen = btn.getAttribute('data-commander');
+        selectCommander(state.commander === chosen ? '' : chosen);
+      });
+
+      // Toggle filter favorit
+      document.getElementById('favOnlyBtn').addEventListener('click', () => {
+        state.favOnly = !state.favOnly;
+        if (state.favOnly && state.commander && !state.favorites.has(state.commander)) {
+          state.commander = '';
+          document.getElementById('commanderFilter').value = '';
+          renderCommanderChips();
+        }
+        renderCommanders();
+      });
+
+      // Delegasi klik Tier Pills
+      document.getElementById('tierPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-tier]');
+        if (!btn) return;
+        const nextTier = btn.getAttribute('data-tier');
+        state.tier = nextTier;
+
+        // Bila commander yang sedang dipilih tidak berada di tier baru, bersihkan agar hasil tidak kosong
+        if (state.commander && nextTier !== 'all') {
+          const found = COMMANDERS.find((c) => c.name === state.commander);
+          if (found && found.tier !== nextTier) {
+            state.commander = '';
+            document.getElementById('commanderFilter').value = '';
+          }
+        }
+
+        renderTierPills();
+        renderCommanderChips();
+        renderCommanders();
+      });
+
+      // Delegasi klik Filter Cepat Sinergi
+      document.getElementById('synergyChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-synergy]');
+        if (!btn) return;
+        const chosen = btn.getAttribute('data-synergy');
+        state.synergy = state.synergy === chosen ? '' : chosen;
+        renderSynergyChips();
+        renderCommanders();
+      });
+
+      // Tombol reset filter
+      document.getElementById('resetFiltersBtn').addEventListener('click', resetAllFilters);
+      document.getElementById('emptyResetBtn').addEventListener('click', resetAllFilters);
+
+      // Delegasi aksi tombol di dalam kartu & modal
+      document.getElementById('commandersContainer').addEventListener('click', handleDelegatedCardAction);
+      document.getElementById('detailModal').addEventListener('click', (e) => {
+        if (e.target.id === 'detailModal') {
+          closeDetailModal();
+          return;
+        }
+        handleDelegatedCardAction(e);
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', closeDetailModal);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDetailModal();
+      });
+
+      // Tombol kembali ke atas
+      const backBtn = document.getElementById('backToTopBtn');
+      window.addEventListener('scroll', () => {
+        const show = window.scrollY > 420;
+        backBtn.classList.toggle('hidden', !show);
+        backBtn.classList.toggle('inline-flex', show);
+      });
+      backBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    // =========================================================================
+    // 9. INISIALISASI APLIKASI
+    // =========================================================================
+    function initApp() {
+      try {
+        initTheme();
+        updateHeroStats();
+        renderTierPills();
+        populateCommanderDropdown();
+        renderCommanderChips();
+        renderSynergyChips();
+        renderCommanders();
+        bindEvents();
+      } catch (err) {
+        const container = document.getElementById('commandersContainer');
+        if (container) {
+          container.innerHTML = `
+            <div class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-center text-sm text-rose-700 dark:text-rose-300">
+              Terjadi kendala saat memuat data: ${escapeHtml(err && err.message ? err.message : err)}
+            </div>
+          `;
+        }
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
