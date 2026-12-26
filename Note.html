@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dropdown Note Laporan</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 20px;
+      max-width: 720px;
+      margin: auto;
+      color: #222;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 8px 0 10px;
+      flex-wrap: wrap;
+    }
+    select, button {
+      padding: 8px 12px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    select {
+      min-width: 240px;
+    }
+    button {
+      cursor: pointer;
+      background: #f3f4f6;
+    }
+    button:hover:not(:disabled) {
+      background: #e5e7eb;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    #btnCopy {
+      background: #1a73e8;
+      color: #fff;
+      border-color: #1a73e8;
+    }
+    #btnCopy:hover:not(:disabled) {
+      background: #1557b0;
+    }
+    #status {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 8px;
+      min-height: 16px;
+    }
+    #hasil {
+      padding: 16px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #fafafa;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      min-height: 80px;
+      font-size: 14px;
+    }
+    .loading {
+      color: #777;
+      font-style: italic;
+    }
+    .error {
+      color: #b91c1c;
+    }
+  </style>
+</head>
+<body>
+  <label for="kolomSelect"><strong>Pilih Template Note (Baris 1):</strong></label>
+  <div class="controls">
+    <select id="kolomSelect" onchange="muatCatatan(false)">
+      <option value="">-- Memuat daftar... --</option>
+    </select>
+    <button type="button" onclick="muatCatatan(true)" id="btnRefresh" disabled>
+      Muat Ulang
+    </button>
+    <button type="button" onclick="salinTeks()" id="btnCopy" disabled>
+      Salin Teks
+    </button>
+  </div>
+
+  <div id="status"></div>
+  <div id="hasil">Pilih salah satu opsi di atas untuk menampilkan isi note.</div>
+
+  <script>
+    // GANTI dengan URL Web App Apps Script kamu (yang berakhiran /exec)
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzZ3oXzE35P3G4IzAlpJwYoi97dH1m4ViFNCaBWVd9WhDW-IyhhA1VQSibriPq89fihuQ/exec';
+
+    let currentText = '';
+
+    // 1. Muat daftar dropdown saat halaman dibuka
+    async function muatHeaders() {
+      const select = document.getElementById('kolomSelect');
+      try {
+        const response = await fetch(`${API_URL}?action=headers`);
+        const data = await response.json();
+
+        if (data.status !== 'ok') {
+          throw new Error(data.message || 'Gagal memuat daftar');
+        }
+
+        select.innerHTML = '<option value="">-- Pilih kolom --</option>';
+        data.headers.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.colIndex;
+          opt.textContent = item.title;
+          select.appendChild(opt);
+        });
+      } catch (err) {
+        select.innerHTML = '<option value="">-- Gagal memuat --</option>';
+        document.getElementById('status').className = 'error';
+        document.getElementById('status').textContent = 'Error: ' + err.message;
+      }
+    }
+
+    // 2. Muat isi note saat dropdown dipilih
+    async function muatCatatan(forceRefresh) {
+      const colIndex = document.getElementById('kolomSelect').value;
+      const box = document.getElementById('hasil');
+      const status = document.getElementById('status');
+      const btnRefresh = document.getElementById('btnRefresh');
+      const btnCopy = document.getElementById('btnCopy');
+
+      status.className = '';
+
+      if (!colIndex) {
+        btnRefresh.disabled = true;
+        btnCopy.disabled = true;
+        currentText = '';
+        status.textContent = '';
+        box.className = '';
+        box.textContent = 'Pilih salah satu opsi di atas untuk menampilkan isi note.';
+        return;
+      }
+
+      btnRefresh.disabled = false;
+      btnCopy.disabled = true;
+      box.className = 'loading';
+      box.textContent = forceRefresh ? 'Memuat ulang data terbaru...' : 'Memuat data...';
+      status.textContent = '';
+
+      try {
+        const url = `${API_URL}?action=note&col=${encodeURIComponent(colIndex)}&refresh=${forceRefresh}`;
+        const response = await fetch(url);
+        const res = await response.json();
+
+        if (res.status !== 'ok') {
+          throw new Error(res.message || 'Gagal mengambil data');
+        }
+
+        box.className = '';
+        currentText = res.text || '';
+        status.textContent = res.fromCache
+          ? 'Dimuat dari cache (klik "Muat Ulang" untuk data terbaru).'
+          : 'Data terbaru berhasil dimuat.';
+
+        if (!currentText.trim()) {
+          box.textContent = 'Kolom ini kosong.';
+          btnCopy.disabled = true;
+        } else {
+          box.textContent = currentText;
+          btnCopy.disabled = false;
+        }
+      } catch (err) {
+        box.className = 'error';
+        box.textContent = 'Gagal memuat data: ' + err.message;
+      }
+    }
+
+    function salinTeks() {
+      if (!currentText) return;
+      navigator.clipboard.writeText(currentText).then(() => {
+        const status = document.getElementById('status');
+        status.className = '';
+        status.textContent = 'Teks berhasil disalin ke clipboard!';
+      });
+    }
+
+    muatHeaders();
+  </script>
+</body>
+</html>
