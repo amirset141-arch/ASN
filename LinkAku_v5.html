@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal LINK &amp; (Live Google Sheets)</title>
+  <!-- SheetJS untuk parsing CSV yang aman terhadap koma di dalam tanda kutip -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #005eb8;
+      --primary-hover: #00468b;
+      --accent: #e11d48;
+      --success: #16a34a;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    /* HEADER CARD */
+    .header {
+      background: var(--card);
+      padding: 20px 24px;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      margin-bottom: 20px;
+      border-left: 5px solid var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+      color: var(--primary);
+    }
+
+    .header p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .header code {
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      color: #0f172a;
+    }
+
+    .status-bar {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* BADGES */
+    .badge {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-warn { background: #fef3c7; color: #92400e; }
+    .badge-err { background: #fee2e2; color: #991b1b; }
+
+    .badge-type-gas {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .badge-type-gh {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+
+    .badge-type-web {
+      background: #f0fdf4;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+
+    /* BUTTONS */
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-outline {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      font-size: 12.5px;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .btn-outline.copied {
+      border-color: var(--success);
+      color: var(--success);
+      background: #f0fdf4;
+    }
+
+    .btn-upload {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      transition: 0.15s;
+    }
+
+    .btn-upload:hover:not(:disabled) {
+      background: var(--primary);
+      border-color: #fff;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* ALERTS */
+    .alert-err {
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: #991b1b;
+      background: #fef2f2;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #fecaca;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .alert-ok {
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: #166534;
+      background: #f0fdf4;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid #bbf7d0;
+      display: none;
+      line-height: 1.5;
+    }
+
+    /* STATS 4 COLUMNS */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .stat-box .label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .stat-box .val {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .stat-box .val.small {
+      font-size: 13px;
+      margin-top: 8px;
+      line-height: 1.3;
+    }
+
+    /* FILTER & SEARCH CARD */
+    .card {
+      background: var(--card);
+      padding: 18px 20px;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      margin-bottom: 20px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 280px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px 10px 38px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      background: #fff;
+      color: var(--text);
+      transition: 0.15s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(0, 94, 184, 0.12);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .filter-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .result-meta {
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* APPS GRID */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+
+    .app-card {
+      background: var(--card);
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .app-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
+      border-color: #93c5fd;
+    }
+
+    .thumb-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #e2e8f0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-placeholder {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #005eb8 0%, #003f7d 100%);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      user-select: none;
+    }
+
+    .thumb-placeholder .initials {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      line-height: 1;
+    }
+
+    .thumb-placeholder .sub {
+      font-size: 10.5px;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+
+    .upload-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      color: #fff;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 2;
+    }
+
+    .upload-overlay.show {
+      display: flex;
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 10px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .row-tag {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-link-preview {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-actions {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .card-actions .btn-primary {
+      flex: 1;
+      padding: 8px 12px;
+      font-size: 12.5px;
+    }
+
+    .card-actions .btn-outline {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    /* EMPTY STATE */
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--card);
+      border: 1.5px dashed var(--border);
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state strong {
+      display: block;
+      font-size: 15px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    @media (max-width: 520px) {
+      body { padding: 12px; }
+      .header { padding: 16px; }
+      .card { padding: 14px; }
+      .header h1 { font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER -->
+    <header class="header">
+      <div>
+        <h1>Portal LINK (Live Google Sheets)</h1>
+        <p>
+          Daftar aplikasi &amp; tautan kerja terhubung otomatis ke sheet <code>Appscript</code>. Klik <strong>Upload / Ganti Gambar</strong> di tiap kartu untuk menyimpan ke Google Drive &amp; update <strong>Kolom C</strong>.
+        </p>
+      </div>
+      <div class="status-bar">
+        <span id="statusBadge" class="badge badge-warn">Memuat...</span>
+        <button type="button" class="btn btn-outline" id="btnRefresh">Refresh Data</button>
+      </div>
+    </header>
+
+    <!-- ALERTS -->
+    <div id="errorBox" class="alert-err"></div>
+    <div id="okBox" class="alert-ok"></div>
+
+    <!-- STATISTIK RINGKAS (4 KOLOM) -->
+    <section class="stats" aria-label="Statistik Aplikasi">
+      <div class="stat-box">
+        <div class="label">Total Aplikasi</div>
+        <div class="val" id="statTotal">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">Google Apps Script</div>
+        <div class="val" style="color: var(--primary);" id="statGas">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">Web / GitHub Pages</div>
+        <div class="val" style="color: var(--success);" id="statWeb">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">Status Sumber Data</div>
+        <div class="val small" id="statSource">Memuat...</div>
+      </div>
+    </section>
+
+    <!-- PENCARIAN & FILTER -->
+    <section class="card">
+      <div class="controls-row">
+        <div class="search-wrap">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="Cari nama aplikasi atau link..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="filter-group" role="group" aria-label="Filter tipe aplikasi">
+          <button type="button" class="filter-btn active" data-filter="all">Semua</button>
+          <button type="button" class="filter-btn" data-filter="gas">Apps Script</button>
+          <button type="button" class="filter-btn" data-filter="web">GitHub / Web</button>
+          <button type="button" class="filter-btn" data-filter="image">Dengan Gambar</button>
+        </div>
+      </div>
+
+      <div class="result-meta">
+        <span id="resultCount">Menampilkan 0 aplikasi</span>
+        <span id="lastUpdated">Terakhir diperbarui: -</span>
+      </div>
+    </section>
+
+    <!-- GRID KARTU APLIKASI -->
+    <main id="appsGrid" class="apps-grid">
+      <div class="empty-state">
+        <strong>Sedang memuat data dari Google Sheets...</strong>
+        <span>Mohon tunggu sebentar.</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Input file tersembunyi untuk upload gambar per kartu -->
+  <input type="file" id="globalFileInput" class="hidden-input" accept="image/*" />
+
+  <!-- TOAST -->
+  <div id="toast" class="toast">Link berhasil disalin!</div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI SUMBER DATA & BACKEND APPS SCRIPT
+    // =========================================================================
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyH0r2iRZoQUZ4-9E4uqwO5lv-tByM0RFRcBNxTJ5gFXFOfdZB4issFLNFrXUaeJgxC/exec';
+    const SHEET_ID = '1Cu6uh0Nr2LG3u7G_vZpbMNUaLvWboa_YuMb1-w3hTjo';
+    const SHEET_NAME = 'Appscript';
+    const CACHE_KEY = 'appscript_portal_cache_v2';
+
+    let allApps = [];
+    let currentFilter = 'all';
+    let toastTimer = null;
+    let targetUploadRow = null;
+
+    const el = (id) => document.getElementById(id);
+
+    // =========================================================================
+    // HELPER: BADGE, TOAST, & FORMAT
+    // =========================================================================
+    function showToast(msg) {
+      const t = el('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function setStatus(badgeText, badgeClass, sourceText) {
+      const badge = el('statusBadge');
+      badge.textContent = badgeText;
+      badge.className = `badge ${badgeClass}`;
+      el('statSource').textContent = sourceText;
+    }
+
+    function showError(htmlMsg) {
+      const box = el('errorBox');
+      box.innerHTML = htmlMsg;
+      box.style.display = 'block';
+      el('okBox').style.display = 'none';
+    }
+
+    function showOk(htmlMsg) {
+      const box = el('okBox');
+      box.innerHTML = htmlMsg;
+      box.style.display = 'block';
+      el('errorBox').style.display = 'none';
+    }
+
+    function hideAlerts() {
+      el('errorBox').style.display = 'none';
+      el('okBox').style.display = 'none';
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getInitials(name) {
+      const cleaned = String(name || '').trim();
+      if (!cleaned) return 'AP';
+      const words = cleaned.split(/\s+/).filter(Boolean);
+      if (words.length >= 2) {
+        return (words[0][0] + words[1][0]).toUpperCase();
+      }
+      return cleaned.slice(0, 2).toUpperCase();
+    }
+
+    function getLinkType(url) {
+      const u = String(url || '').toLowerCase();
+      if (u.includes('script.google.com')) {
+        return { key: 'gas', label: 'Apps Script', cls: 'badge-type-gas' };
+      }
+      if (u.includes('github.io') || u.includes('github.com')) {
+        return { key: 'web', label: 'GitHub', cls: 'badge-type-gh' };
+      }
+      return { key: 'web', label: 'Web Link', cls: 'badge-type-web' };
+    }
+
+    function extractDriveFileId(url) {
+      const s = String(url || '').trim();
+      if (!s) return '';
+      const patterns = [
+        /\/file\/d\/([a-zA-Z0-9_-]{10,})/,
+        /\/d\/([a-zA-Z0-9_-]{10,})/,
+        /[?&]id=([a-zA-Z0-9_-]{10,})/
+      ];
+      for (const p of patterns) {
+        const m = s.match(p);
+        if (m && m[1]) return m[1];
+      }
+      return '';
+    }
+
+    function buildImageUrls(gambarColC, gambar2ColD) {
+      const primary = String(gambar2ColD || '').trim();
+      const driveId = extractDriveFileId(gambarColC) || extractDriveFileId(primary);
+      const fallback = driveId
+        ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w600`
+        : '';
+
+      return {
+        primary: primary || fallback,
+        fallback: primary && fallback && primary !== fallback ? fallback : ''
+      };
+    }
+
+    function formatTimeNow() {
+      return new Date().toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    // =========================================================================
+    // PARSING CSV (SHEETJS + FALLBACK PARSER)
+    // =========================================================================
+    function parseCsvRows(csvText) {
+      if (typeof XLSX !== 'undefined' && XLSX.read) {
+        const wb = XLSX.read(csvText, { type: 'string' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        return XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+      }
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      for (let i = 0; i < csvText.length; i++) {
+        const ch = csvText[i];
+        const next = csvText[i + 1];
+        if (ch === '"') {
+          if (inQuotes && next === '"') {
+            cell += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cell);
+          cell = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell);
+          rows.push(row);
+          row = [];
+          cell = '';
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell.length > 0 || row.length > 0) {
+        row.push(cell);
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function transformRowsToApps(aoa) {
+      if (!Array.isArray(aoa) || aoa.length === 0) return [];
+
+      let startIdx = 0;
+      const hA = String(aoa[0][0] || '').trim().toLowerCase();
+      const hB = String(aoa[0][1] || '').trim().toLowerCase();
+      if (hA === 'nama' || hA === 'judul' || hA === 'aplikasi' || hB === 'link' || hB === 'url') {
+        startIdx = 1;
+      }
+
+      const items = [];
+      for (let r = startIdx; r < aoa.length; r++) {
+        const row = aoa[r] || [];
+        const nama = String(row[0] || '').trim();
+        const link = String(row[1] || '').trim();
+        const gambar = String(row[2] || '').trim();
+        const gambar2 = String(row[3] || '').trim();
+
+        if (!nama && !link) continue;
+
+        const imgInfo = buildImageUrls(gambar, gambar2);
+        const typeInfo = getLinkType(link);
+
+        items.push({
+          rowNumber: r + 1, // Nomor baris asli di Google Sheets (baris 2, 3, dst.)
+          nama: nama || 'Tanpa Nama',
+          link: link,
+          gambar: gambar,
+          gambar2: gambar2,
+          imgPrimary: imgInfo.primary,
+          imgFallback: imgInfo.fallback,
+          hasImage: Boolean(imgInfo.primary),
+          type: typeInfo.key,
+          typeLabel: typeInfo.label,
+          typeClass: typeInfo.cls
+        });
+      }
+      return items;
+    }
+
+    // =========================================================================
+    // LOAD DATA: APPS SCRIPT (PRIORITAS) -> GVIZ CSV -> CACHE OFFLINE
+    // =========================================================================
+    async function loadSheetData() {
+      const btnRefresh = el('btnRefresh');
+      btnRefresh.disabled = true;
+      btnRefresh.textContent = 'Memuat...';
+      hideAlerts();
+      setStatus('Memuat...', 'badge-warn', 'Menghubungkan ke Sheet...');
+
+      // 1. Coba lewat Apps Script backend (getAppscriptRows)
+      try {
+        const resp = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'getAppscriptRows' })
+        });
+        const json = await resp.json();
+        if (json && json.success && Array.isArray(json.rows)) {
+          allApps = transformRowsToApps(json.rows);
+          const timeStr = formatTimeNow();
+          try {
+            localStorage.setItem(CACHE_KEY, JSON.stringify({ apps: allApps, updatedAt: timeStr }));
+          } catch (e) {}
+          setStatus('Live Apps Script', 'badge-ok', `Apps Script • ${SHEET_NAME}`);
+          el('lastUpdated').textContent = `Terakhir diperbarui: ${timeStr}`;
+          updateStats();
+          renderCards();
+          btnRefresh.disabled = false;
+          btnRefresh.textContent = 'Refresh Data';
+          return;
+        }
+      } catch (e) {
+        console.warn('Apps Script load tidak tersedia, fallback ke GViz CSV:', e);
+      }
+
+      // 2. Fallback ke GViz CSV publik
+      const gvizUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(SHEET_NAME)}&t=${Date.now()}`;
+
+      try {
+        const resp = await fetch(gvizUrl, { cache: 'no-store' });
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status} saat mengakses Google Sheets.`);
+        }
+
+        const csvText = await resp.text();
+        if (!csvText || csvText.trim().startsWith('<!DOCTYPE html')) {
+          throw new Error(
+            'Akses ditolak! Pastikan Google Sheets sudah disetel ke "Anyone with the link → Viewer".'
+          );
+        }
+
+        const aoa = parseCsvRows(csvText);
+        allApps = transformRowsToApps(aoa);
+        const timeStr = formatTimeNow();
+
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ apps: allApps, updatedAt: timeStr }));
+        } catch (e) {}
+
+        setStatus('Live Sheet', 'badge-ok', `Live Sheet ${SHEET_NAME}`);
+        el('lastUpdated').textContent = `Terakhir diperbarui: ${timeStr}`;
+        updateStats();
+        renderCards();
+      } catch (err) {
+        console.warn('Gagal mengambil data live:', err);
+        const cachedRaw = localStorage.getItem(CACHE_KEY);
+
+        if (cachedRaw) {
+          try {
+            const cached = JSON.parse(cachedRaw);
+            allApps = Array.isArray(cached.apps) ? cached.apps : [];
+            setStatus('Cache Offline', 'badge-warn', 'Cache Offline');
+            el('lastUpdated').textContent = `Data cache: ${cached.updatedAt || '-'}`;
+            showError(
+              `<strong>Info:</strong> Gagal memuat pembaruan langsung dari Google Sheets (${escapeHtml(err.message)}). ` +
+              `Menampilkan data terakhir dari <em>Cache Offline</em>.`
+            );
+            updateStats();
+            renderCards();
+            return;
+          } catch (cacheErr) {}
+        }
+
+        allApps = [];
+        setStatus('Error', 'badge-err', 'Gagal Terhubung');
+        showError(
+          `<strong>Gagal memuat sheet <code>${escapeHtml(SHEET_NAME)}</code>:</strong> ${escapeHtml(err.message)}<br>` +
+          `Pastikan file Google Sheets sudah disetel ke <strong>"Anyone with the link &rarr; Viewer"</strong> ` +
+          `dan nama tab sheet benar-benar <strong>${escapeHtml(SHEET_NAME)}</strong>.`
+        );
+        updateStats();
+        renderCards();
+      } finally {
+        btnRefresh.disabled = false;
+        btnRefresh.textContent = 'Refresh Data';
+      }
+    }
+
+    // =========================================================================
+    // STATISTIK & RENDER KARTU
+    // =========================================================================
+    function updateStats() {
+      const total = allApps.length;
+      const gasCount = allApps.filter((a) => a.type === 'gas').length;
+      const webCount = total - gasCount;
+
+      el('statTotal').textContent = total;
+      el('statGas').textContent = gasCount;
+      el('statWeb').textContent = webCount;
+    }
+
+    function getFilteredApps() {
+      const q = el('searchInput').value.trim().toLowerCase();
+      return allApps.filter((item) => {
+        if (currentFilter === 'gas' && item.type !== 'gas') return false;
+        if (currentFilter === 'web' && item.type !== 'web') return false;
+        if (currentFilter === 'image' && !item.hasImage) return false;
+        if (q) {
+          const matchName = item.nama.toLowerCase().includes(q);
+          const matchLink = item.link.toLowerCase().includes(q);
+          if (!matchName && !matchLink) return false;
+        }
+        return true;
+      });
+    }
+
+    function createPlaceholderMarkup(name) {
+      return `
+        <div class="thumb-placeholder">
+          <div class="initials">${escapeHtml(getInitials(name))}</div>
+          <div class="sub">Tidak ada gambar</div>
+        </div>
+      `;
+    }
+
+    window.handleThumbError = function (imgEl, fallbackUrl, appName) {
+      if (fallbackUrl && imgEl.dataset.triedFallback !== '1') {
+        imgEl.dataset.triedFallback = '1';
+        imgEl.src = fallbackUrl;
+        return;
+      }
+      const wrap = imgEl.parentElement;
+      if (wrap) {
+        const overlay = wrap.querySelector('.upload-overlay');
+        const btn = wrap.querySelector('.btn-upload');
+        wrap.innerHTML = createPlaceholderMarkup(appName);
+        if (overlay) wrap.appendChild(overlay);
+        if (btn) wrap.appendChild(btn);
+      }
+    };
+
+    function renderCards() {
+      const grid = el('appsGrid');
+      const filtered = getFilteredApps();
+
+      el('resultCount').textContent = `Menampilkan ${filtered.length} dari ${allApps.length} aplikasi`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <strong>Tidak ada aplikasi yang cocok</strong>
+            <span>Coba ubah kata kunci pencarian, ganti filter, atau periksa isi sheet <code>${escapeHtml(SHEET_NAME)}</code>.</span>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => {
+        const safeName = escapeHtml(item.nama);
+        const safeLink = escapeHtml(item.link);
+        const safePrimary = escapeHtml(item.imgPrimary);
+        const jsName = item.nama.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const jsFallback = item.imgFallback.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+        const thumbHtml = item.imgPrimary
+          ? `<img src="${safePrimary}" alt="${safeName}" loading="lazy" referrerpolicy="no-referrer" onerror="handleThumbError(this, '${jsFallback}', '${jsName}')" />`
+          : createPlaceholderMarkup(item.nama);
+
+        const openBtnHtml = item.link
+          ? `<a class="btn btn-primary" href="${safeLink}" target="_blank" rel="noopener noreferrer">Buka Aplikasi</a>`
+          : `<button type="button" class="btn btn-primary" disabled>Link Kosong</button>`;
+
+        return `
+          <article class="app-card" id="card-row-${item.rowNumber}">
+            <div class="thumb-wrap">
+              ${thumbHtml}
+              <div class="upload-overlay" id="overlay-row-${item.rowNumber}">Mengupload ke Drive...</div>
+              <button
+                type="button"
+                class="btn-upload"
+                onclick="triggerUpload(${item.rowNumber})"
+                title="Upload gambar ke Google Drive & simpan link ke Kolom C baris #${item.rowNumber}"
+              >
+                ${item.hasImage ? 'Ganti Gambar' : 'Upload Gambar'}
+              </button>
+            </div>
+            <div class="card-body">
+              <div class="card-top">
+                <span class="badge ${item.typeClass}">${escapeHtml(item.typeLabel)}</span>
+                <span class="row-tag">Baris #${item.rowNumber}</span>
+              </div>
+              <h3 class="card-title" title="${safeName}">${safeName}</h3>
+              <div class="card-link-preview" title="${safeLink}">${safeLink || 'Belum ada URL'}</div>
+              <div class="card-actions">
+                ${openBtnHtml}
+                <button
+                  type="button"
+                  class="btn btn-outline"
+                  data-copy-link="${safeLink}"
+                  onclick="copyAppLink(this)"
+                  ${item.link ? '' : 'disabled'}
+                >
+                  Salin Link
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // UPLOAD GAMBAR -> GOOGLE DRIVE -> UPDATE KOLOM C DI SHEET APPSCRIPT
+    // =========================================================================
+    window.triggerUpload = function (rowNumber) {
+      targetUploadRow = rowNumber;
+      const inp = el('globalFileInput');
+      inp.value = '';
+      inp.click();
+    };
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    el('globalFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !targetUploadRow) return;
+
+      const rowNumber = targetUploadRow;
+      const overlay = el(`overlay-row-${rowNumber}`);
+      if (overlay) overlay.classList.add('show');
+      hideAlerts();
+
+      try {
+        const base64Data = await fileToBase64(file);
+        const resp = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'uploadImageToRow',
+            rowNumber: rowNumber,
+            fileName: file.name,
+            mimeType: file.type || 'image/jpeg',
+            base64Data: base64Data
+          })
+        });
+
+        const data = await resp.json();
+        if (!data.success) {
+          throw new Error(data.error || 'Gagal mengupload gambar.');
+        }
+
+        const target = allApps.find((item) => item.rowNumber === rowNumber);
+        if (target) {
+          target.gambar = data.imageUrl;
+          const imgInfo = buildImageUrls(data.imageUrl, target.gambar2);
+          target.imgPrimary = imgInfo.primary || data.thumbnailUrl;
+          target.imgFallback = data.thumbnailUrl || imgInfo.fallback;
+          target.hasImage = true;
+        }
+
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({
+            apps: allApps,
+            updatedAt: formatTimeNow()
+          }));
+        } catch (cacheErr) {}
+
+        renderCards();
+        showOk(`Berhasil! Gambar baris <strong>#${rowNumber}</strong> tersimpan di Google Drive &amp; <strong>Kolom C</strong> diperbarui.`);
+        showToast('Gambar berhasil diupload!');
+      } catch (err) {
+        if (overlay) overlay.classList.remove('show');
+        showError(`<strong>Gagal upload baris #${rowNumber}:</strong> ${escapeHtml(err.message)}`);
+      }
+    });
+
+    // =========================================================================
+    // SALIN LINK (AMAN UNTUK IFRAME GOOGLE SITES)
+    // =========================================================================
+    window.copyAppLink = function (btnEl) {
+      const link = btnEl.getAttribute('data-copy-link') || '';
+      if (!link) return;
+
+      const temp = document.createElement('textarea');
+      temp.value = link;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.focus();
+      temp.select();
+
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(temp);
+
+      if (ok) {
+        const origText = btnEl.textContent;
+        btnEl.textContent = 'Tersalin!';
+        btnEl.classList.add('copied');
+        showToast('Tersalin ke clipboard!');
+        setTimeout(() => {
+          btnEl.textContent = origText;
+          btnEl.classList.remove('copied');
+        }, 1600);
+      } else {
+        showToast('Gagal menyalin otomatis.');
+      }
+    };
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    el('btnRefresh').addEventListener('click', loadSheetData);
+    el('searchInput').addEventListener('input', renderCards);
+
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.getAttribute('data-filter') || 'all';
+        renderCards();
+      });
+    });
+
+    // Jalankan pemuatan pertama kali
+    loadSheetData();
+  </script>
+</body>
+</html>
