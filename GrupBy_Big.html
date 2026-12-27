@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Big CSV & ZIP Group By Tool</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- JSZip untuk ekstraksi file .zip -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- PapaParse untuk streaming CSV parser -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar untuk tabel & preview */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-700">
+
+    <!-- Navbar / Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">Big CSV & ZIP Group By Tool</h1>
+                    <p class="text-xs text-slate-500 font-medium">Multi-Column Group By • 100% Client-Side</p>
+                </div>
+            </div>
+            <div class="hidden sm:flex items-center space-x-2 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>Privasi Terjamin (Tanpa Upload Server)</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        <!-- Custom Message Box / Alert Banner (Pengganti alert()) -->
+        <div id="messageBox" class="hidden rounded-xl p-4 border flex items-start justify-between transition-all duration-300 shadow-sm">
+            <div class="flex items-start space-x-3">
+                <span id="messageIcon" class="mt-0.5 flex-shrink-0"></span>
+                <div>
+                    <h4 id="messageTitle" class="text-sm font-semibold"></h4>
+                    <p id="messageText" class="text-sm mt-0.5"></p>
+                </div>
+            </div>
+            <button id="closeMessageBtn" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg" aria-label="Tutup pesan">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Step 1: Upload / Drag & Drop Area -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">1</span>
+                    Pilih atau Tarik File (.CSV atau .ZIP)
+                </h2>
+                <button id="resetAllBtn" class="hidden text-xs font-medium text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-1.5 rounded-lg transition-colors">
+                    Ganti File
+                </button>
+            </div>
+
+            <div id="dropZone" class="border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50 hover:bg-indigo-50/40 rounded-xl p-8 sm:p-10 text-center cursor-pointer transition-all duration-200 group">
+                <input type="file" id="fileInput" accept=".csv,.zip,text/csv,application/zip" class="hidden">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-center text-indigo-600 group-hover:scale-105 transition-transform mb-4">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                    </svg>
+                </div>
+                <p class="text-base font-semibold text-slate-800">Klik untuk memilih file atau seret & lepas ke sini</p>
+                <p class="text-sm text-slate-500 mt-1">Mendukung file <span class="font-medium text-slate-700">.csv</span> (>100MB) atau arsip <span class="font-medium text-slate-700">.zip</span> (~50MB) berisi CSV</p>
+            </div>
+
+            <!-- Zip Extraction Loading Indicator -->
+            <div id="extractingIndicator" class="hidden mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center space-x-3">
+                <svg class="w-5 h-5 text-indigo-600 animate-spin flex-shrink-0" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                </svg>
+                <div class="flex-1">
+                    <p id="extractingText" class="text-sm font-medium text-indigo-900">Mengekstrak file CSV dari arsip ZIP...</p>
+                </div>
+            </div>
+
+            <!-- Info File & Header Preview -->
+            <div id="fileInfoCard" class="hidden mt-5 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                        <p class="text-xs font-medium text-slate-500">Nama File</p>
+                        <p id="fileNameDisplay" class="text-sm font-semibold text-slate-900 truncate mt-0.5">-</p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                        <p class="text-xs font-medium text-slate-500">Ukuran File CSV</p>
+                        <p id="fileSizeDisplay" class="text-sm font-semibold text-slate-900 mt-0.5">-</p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-2">
+                        <div class="w-full">
+                            <label for="delimiterSelect" class="block text-xs font-medium text-slate-500 mb-1">Pemisah / Delimiter</label>
+                            <select id="delimiterSelect" class="w-full text-sm font-medium bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Otomatis (Auto-detect)</option>
+                                <option value=",">Koma ( , )</option>
+                                <option value=";">Titik Koma ( ; )</option>
+                                <option value="\t">Tab ( \t )</option>
+                                <option value="|">Pipe ( | )</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 2: Pengaturan Multi-Column Group By -->
+        <section id="configSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">2</span>
+                    Pengaturan Multi-Column Group By & Agregasi
+                </h2>
+                <span id="columnCountBadge" class="self-start sm:self-auto text-xs font-medium bg-slate-100 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-full">0 Kolom Terdeteksi</span>
+            </div>
+
+            <!-- Multi-Column Group By Selector -->
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-800">Pilih Kolom Group By Key (bisa lebih dari 1)</label>
+                        <p class="text-xs text-slate-500 mt-0.5">Klik kolom untuk menambahkan/menghapus. Angka menunjukkan urutan pengelompokan.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="selectAllColsBtn" class="text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-1.5 rounded-lg transition-colors">
+                            Pilih Semua
+                        </button>
+                        <button type="button" id="clearAllColsBtn" class="text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors">
+                            Hapus Pilihan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grid Chip / Checkbox Interaktif -->
+                <div id="multiGroupChips" class="flex flex-wrap gap-2 p-4 bg-slate-50 border border-slate-200 rounded-xl max-h-56 overflow-y-auto">
+                    <!-- Chip kolom dirender di sini -->
+                </div>
+
+                <!-- Ringkasan urutan kolom terpilih -->
+                <div class="flex items-center gap-2 text-xs text-slate-600 bg-slate-50/60 px-3 py-2 rounded-lg border border-slate-100">
+                    <span class="font-semibold text-slate-700 flex-shrink-0">Kolom Terpilih (<span id="selectedCountText">0</span>):</span>
+                    <span id="selectedOrderSummary" class="truncate text-indigo-700 font-medium">Belum ada kolom yang dipilih</span>
+                </div>
+            </div>
+
+            <!-- Pengaturan Agregasi -->
+            <div class="pt-4 border-t border-slate-100 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-semibold text-slate-800">Operasi Agregasi</h3>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        COUNT (Jumlah Baris) Selalu Aktif
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Dropdown Agregasi Tambahan -->
+                    <div>
+                        <label for="aggOperationSelect" class="block text-sm font-medium text-slate-700 mb-1.5">Agregasi Tambahan (Opsional)</label>
+                        <select id="aggOperationSelect" class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                            <option value="none">Tidak Ada (Hanya COUNT)</option>
+                            <option value="sum">SUM (Penjumlahan)</option>
+                            <option value="avg">AVG (Rata-rata)</option>
+                            <option value="min">MIN (Nilai Terkecil)</option>
+                            <option value="max">MAX (Nilai Terbesar)</option>
+                        </select>
+                        <p class="text-xs text-slate-500 mt-1">Akan ditambahkan sebagai kolom baru di samping kolom COUNT.</p>
+                    </div>
+
+                    <!-- Dropdown Kolom Nilai / Target -->
+                    <div>
+                        <label for="targetColumnSelect" class="block text-sm font-medium text-slate-700 mb-1.5">Kolom Angka Target</label>
+                        <select id="targetColumnSelect" disabled class="w-full rounded-xl border border-slate-300 bg-slate-100 text-slate-400 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 disabled:cursor-not-allowed">
+                        </select>
+                        <p id="targetHint" class="text-xs text-slate-500 mt-1">Aktif jika memilih SUM, AVG, MIN, atau MAX.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-slate-100">
+                <button id="processBtn" class="inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm px-6 py-2.5 rounded-xl shadow-sm shadow-indigo-200 transition-all active:scale-[0.98]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Mulai Proses Group By
+                </button>
+                <button id="stopBtn" class="hidden inline-flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path>
+                    </svg>
+                    Batalkan Proses
+                </button>
+            </div>
+
+            <!-- Real-time Progress Bar -->
+            <div id="progressContainer" class="hidden mt-5 p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between text-sm">
+                    <span id="progressStatus" class="font-semibold text-indigo-700">Memproses data secara streaming...</span>
+                    <span id="progressPercent" class="font-bold text-slate-800">0%</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+                    <div id="progressBar" class="bg-indigo-600 h-3 rounded-full transition-all duration-150" style="width: 0%"></div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-600 pt-1">
+                    <div>Baris diproses: <span id="rowsProcessedDisplay" class="font-semibold text-slate-900">0</span></div>
+                    <div>Kecepatan: <span id="speedDisplay" class="font-semibold text-indigo-700">0 brs/dtk</span></div>
+                    <div>Grup unik: <span id="uniqueGroupsTempDisplay" class="font-semibold text-slate-900">0</span></div>
+                    <div class="sm:text-right">Durasi: <span id="elapsedTimeDisplay" class="font-semibold text-slate-900">0.0 dtk</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 3: Tabel Hasil Group By -->
+        <section id="resultSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+            <!-- Header & Summary Stats -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">3</span>
+                        Hasil Multi-Column Group By
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-1">Setiap kolom Group By ditampilkan terpisah beserta hasil agregasinya.</p>
+                </div>
+                <button id="downloadCsvBtn" class="inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm shadow-emerald-200 transition-all active:scale-[0.98]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Download Hasil ke CSV
+                </button>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <p class="text-xs font-medium text-slate-500">Total Baris Diproses</p>
+                    <p id="statTotalRows" class="text-lg font-bold text-slate-900 mt-0.5">0</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <p class="text-xs font-medium text-slate-500">Total Grup Unik</p>
+                    <p id="statTotalGroups" class="text-lg font-bold text-indigo-700 mt-0.5">0</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <p class="text-xs font-medium text-slate-500">Operasi Agregasi</p>
+                    <p id="statOperation" class="text-sm font-bold text-slate-900 mt-1 truncate">-</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                    <p class="text-xs font-medium text-slate-500">Waktu Proses</p>
+                    <p id="statDuration" class="text-lg font-bold text-emerald-700 mt-0.5">0 dtk</p>
+                </div>
+            </div>
+
+            <!-- Toolbar: Search & Sort info -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="relative w-full sm:max-w-sm">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="searchInput" placeholder="Cari di semua kolom hasil..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <p id="filteredInfo" class="text-xs text-slate-500">Menampilkan 0 hasil</p>
+            </div>
+
+            <!-- Responsive Data Table -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-slate-200 text-sm text-left">
+                        <thead id="resultTableHead" class="bg-slate-50">
+                            <!-- Header dinamis multi-kolom dirender di sini -->
+                        </thead>
+                        <tbody id="resultTableBody" class="divide-y divide-slate-200 bg-white">
+                            <!-- Rows rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pagination Controls -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                <p id="paginationInfo" class="text-xs text-slate-600">Halaman 1 dari 1 (50 baris/halaman)</p>
+                <div class="flex items-center space-x-2">
+                    <button id="prevPageBtn" class="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                        ← Sebelumnya
+                    </button>
+                    <button id="nextPageBtn" class="px-3.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                        Berikutnya →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Info / Peringatan Teknis Browser -->
+        <footer class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-5 text-xs text-amber-900 space-y-1.5">
+            <div class="flex items-center gap-2 font-semibold text-amber-950">
+                <svg class="w-4 h-4 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                Catatan Teknis untuk File Berukuran Sangat Besar
+            </div>
+            <p class="leading-relaxed text-amber-800/90">
+                • Aplikasi ini memproses data <strong>100% di browser</strong> menggunakan metode <em>streaming</em> (PapaParse) dan struktur data <code>Map</code> dengan <em>composite key</em> (separator <code>\x00</code>) sehingga hemat memori RAM.
+                <br>• Untuk file arsip <strong>.ZIP</strong>, browser perlu mengekstrak isi file ke memori RAM terlebih dahulu (menggunakan JSZip). Jika file CSV di dalamnya terlalu besar (ratusan juta baris), disarankan mengekstrak ZIP di komputer terlebih dahulu atau menggunakan tools seperti <strong>DuckDB</strong> / <strong>Python Polars</strong>.
+            </p>
+        </footer>
+    </main>
+
+    <script>
+        /**
+         * Konstanta Separator Aman untuk Composite Key
+         */
+        const KEY_SEPARATOR = '\x00';
+
+        /**
+         * State Aplikasi Utama
+         */
+        let currentCsvFile = null;      // Objek File / Blob CSV yang siap di-stream
+        let detectedHeaders = [];       // Array nama kolom hasil deteksi header
+        let selectedGroupCols = [];     // Array nama kolom yang dipilih untuk Group By (berurutan)
+        let activeParser = null;        // Referensi instance PapaParse yang sedang berjalan
+        let isProcessing = false;
+        let isCancelled = false;
+
+        // Data Hasil Group By
+        let activeGroupCols = [];       // Snapshot kolom saat proses dijalankan
+        let activeAggOp = 'none';       // 'none' | 'sum' | 'avg' | 'min' | 'max'
+        let activeTargetCol = '';       // Nama kolom angka target
+        let activeExtraColHeader = '';  // Header kolom agregasi tambahan di tabel/CSV
+        let allResults = [];            // Array objek [{ keys: [...], count: N, extra: M }]
+        let filteredResults = [];       // Array hasil pencarian
+        let currentPage = 1;
+        const rowsPerPage = 50;
+        let sortColType = 'count';      // 'key' | 'count' | 'extra'
+        let sortKeyIndex = 0;           // Indeks kolom group by jika sortColType === 'key'
+        let sortDirection = 'desc';     // 'asc' | 'desc'
+
+        // Timer
+        let startTime = 0;
+        let timerInterval = null;
+
+        // DOM Elements
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const resetAllBtn = document.getElementById('resetAllBtn');
+        const extractingIndicator = document.getElementById('extractingIndicator');
+        const extractingText = document.getElementById('extractingText');
+        const fileInfoCard = document.getElementById('fileInfoCard');
+        const fileNameDisplay = document.getElementById('fileNameDisplay');
+        const fileSizeDisplay = document.getElementById('fileSizeDisplay');
+        const delimiterSelect = document.getElementById('delimiterSelect');
+
+        const configSection = document.getElementById('configSection');
+        const columnCountBadge = document.getElementById('columnCountBadge');
+        const multiGroupChips = document.getElementById('multiGroupChips');
+        const selectAllColsBtn = document.getElementById('selectAllColsBtn');
+        const clearAllColsBtn = document.getElementById('clearAllColsBtn');
+        const selectedCountText = document.getElementById('selectedCountText');
+        const selectedOrderSummary = document.getElementById('selectedOrderSummary');
+
+        const aggOperationSelect = document.getElementById('aggOperationSelect');
+        const targetColumnSelect = document.getElementById('targetColumnSelect');
+        const targetHint = document.getElementById('targetHint');
+        const processBtn = document.getElementById('processBtn');
+        const stopBtn = document.getElementById('stopBtn');
+
+        const progressContainer = document.getElementById('progressContainer');
+        const progressStatus = document.getElementById('progressStatus');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressBar = document.getElementById('progressBar');
+        const rowsProcessedDisplay = document.getElementById('rowsProcessedDisplay');
+        const speedDisplay = document.getElementById('speedDisplay');
+        const uniqueGroupsTempDisplay = document.getElementById('uniqueGroupsTempDisplay');
+        const elapsedTimeDisplay = document.getElementById('elapsedTimeDisplay');
+
+        const resultSection = document.getElementById('resultSection');
+        const downloadCsvBtn = document.getElementById('downloadCsvBtn');
+        const statTotalRows = document.getElementById('statTotalRows');
+        const statTotalGroups = document.getElementById('statTotalGroups');
+        const statOperation = document.getElementById('statOperation');
+        const statDuration = document.getElementById('statDuration');
+        const searchInput = document.getElementById('searchInput');
+        const filteredInfo = document.getElementById('filteredInfo');
+        const resultTableHead = document.getElementById('resultTableHead');
+        const resultTableBody = document.getElementById('resultTableBody');
+        const paginationInfo = document.getElementById('paginationInfo');
+        const prevPageBtn = document.getElementById('prevPageBtn');
+        const nextPageBtn = document.getElementById('nextPageBtn');
+
+        const messageBox = document.getElementById('messageBox');
+        const messageIcon = document.getElementById('messageIcon');
+        const messageTitle = document.getElementById('messageTitle');
+        const messageText = document.getElementById('messageText');
+        const closeMessageBtn = document.getElementById('closeMessageBtn');
+
+        /**
+         * Menampilkan notifikasi UI modern (pengganti alert())
+         */
+        function showMessage(type, title, text) {
+            messageBox.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800', 'bg-indigo-50', 'border-indigo-200', 'text-indigo-800');
+            if (type === 'error') {
+                messageBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+                messageIcon.innerHTML = `<svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            } else if (type === 'success') {
+                messageBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                messageIcon.innerHTML = `<svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            } else {
+                messageBox.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+                messageIcon.innerHTML = `<svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            }
+            messageTitle.textContent = title;
+            messageText.textContent = text;
+        }
+
+        function hideMessage() {
+            messageBox.classList.add('hidden');
+        }
+
+        closeMessageBtn.addEventListener('click', hideMessage);
+
+        /**
+         * Format ukuran byte menjadi KB, MB, GB
+         */
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        /**
+         * Format angka ribuan Bahasa Indonesia
+         */
+        function formatNumber(num) {
+            if (typeof num !== 'number' || isNaN(num)) return num;
+            return new Intl.NumberFormat('id-ID', { maximumFractionDigits: 4 }).format(num);
+        }
+
+        /**
+         * Reset seluruh state untuk upload file baru
+         */
+        function resetAll() {
+            if (activeParser) {
+                activeParser.abort();
+                activeParser = null;
+            }
+            clearInterval(timerInterval);
+            currentCsvFile = null;
+            detectedHeaders = [];
+            selectedGroupCols = [];
+            allResults = [];
+            filteredResults = [];
+            isProcessing = false;
+            fileInput.value = '';
+
+            dropZone.classList.remove('hidden');
+            resetAllBtn.classList.add('hidden');
+            fileInfoCard.classList.add('hidden');
+            extractingIndicator.classList.add('hidden');
+            configSection.classList.add('hidden');
+            progressContainer.classList.add('hidden');
+            resultSection.classList.add('hidden');
+            stopBtn.classList.add('hidden');
+            processBtn.disabled = false;
+            processBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            hideMessage();
+        }
+
+        resetAllBtn.addEventListener('click', resetAll);
+
+        /**
+         * Drag & Drop Event Listeners
+         */
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-indigo-500', 'bg-indigo-50/60');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/60');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFileSelection(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                handleFileSelection(e.target.files[0]);
+            }
+        });
+
+        /**
+         * Memproses file yang dipilih (.zip atau .csv)
+         */
+        async function handleFileSelection(file) {
+            hideMessage();
+            const fileNameLower = file.name.toLowerCase();
+
+            if (fileNameLower.endsWith('.zip')) {
+                dropZone.classList.add('hidden');
+                resetAllBtn.classList.remove('hidden');
+                extractingIndicator.classList.remove('hidden');
+                extractingText.textContent = `Membuka arsip "${file.name}" (${formatBytes(file.size)})...`;
+
+                try {
+                    const zip = await JSZip.loadAsync(file);
+                    const csvEntries = Object.keys(zip.files).filter(name =>
+                        name.toLowerCase().endsWith('.csv') &&
+                        !zip.files[name].dir &&
+                        !name.includes('__MACOSX')
+                    );
+
+                    if (csvEntries.length === 0) {
+                        extractingIndicator.classList.add('hidden');
+                        dropZone.classList.remove('hidden');
+                        showMessage('error', 'File CSV Tidak Ditemukan', 'Tidak ditemukan file berekstensi .csv di dalam arsip ZIP ini.');
+                        return;
+                    }
+
+                    const targetEntryName = csvEntries[0];
+                    extractingText.textContent = `Mengekstrak "${targetEntryName}" dari ZIP... Mohon tunggu.`;
+
+                    const csvBlob = await zip.files[targetEntryName].async('blob');
+                    csvBlob.name = targetEntryName;
+                    currentCsvFile = csvBlob;
+
+                    extractingIndicator.classList.add('hidden');
+                    showMessage('success', 'Ekstraksi ZIP Berhasil', `File "${targetEntryName}" (${formatBytes(csvBlob.size)}) berhasil diekstrak dari ZIP.`);
+                    displayFileInfoAndReadHeaders(currentCsvFile);
+
+                } catch (err) {
+                    console.error(err);
+                    extractingIndicator.classList.add('hidden');
+                    dropZone.classList.remove('hidden');
+                    showMessage('error', 'Gagal Mengekstrak ZIP', 'Arsip ZIP rusak, terenkripsi password, atau ukuran file melebihi batas memori browser.');
+                }
+            } else if (fileNameLower.endsWith('.csv') || file.type === 'text/csv') {
+                currentCsvFile = file;
+                dropZone.classList.add('hidden');
+                resetAllBtn.classList.remove('hidden');
+                displayFileInfoAndReadHeaders(currentCsvFile);
+            } else {
+                showMessage('error', 'Format File Tidak Didukung', 'Harap pilih file berekstensi .csv atau .zip yang berisi file .csv.');
+            }
+        }
+
+        /**
+         * Menampilkan info file & membaca baris header pertama saja (preview: 1)
+         */
+        function displayFileInfoAndReadHeaders(fileObj) {
+            fileNameDisplay.textContent = fileObj.name || 'data.csv';
+            fileSizeDisplay.textContent = formatBytes(fileObj.size);
+            fileInfoCard.classList.remove('hidden');
+
+            const selectedDelimiter = delimiterSelect.value === '\\t' ? '\t' : delimiterSelect.value;
+
+            Papa.parse(fileObj, {
+                header: true,
+                preview: 1,
+                delimiter: selectedDelimiter,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    detectedHeaders = (results.meta && results.meta.fields)
+                        ? results.meta.fields.filter(h => h && h.trim() !== '')
+                        : [];
+
+                    if (detectedHeaders.length === 0) {
+                        showMessage('error', 'Header Kolom Tidak Terdeteksi', 'Pastikan file CSV memiliki baris header atau coba ubah opsi Pemisah / Delimiter.');
+                        configSection.classList.add('hidden');
+                        return;
+                    }
+
+                    // Default pilih kolom pertama
+                    selectedGroupCols = [detectedHeaders[0]];
+                    columnCountBadge.textContent = `${detectedHeaders.length} Kolom Terdeteksi`;
+                    renderGroupChips();
+
+                    // Isi dropdown Target Column untuk agregasi tambahan
+                    const optionsHtml = detectedHeaders.map(col =>
+                        `<option value="${escapeHtml(col)}">${escapeHtml(col)}</option>`
+                    ).join('');
+                    targetColumnSelect.innerHTML = optionsHtml;
+
+                    configSection.classList.remove('hidden');
+                    resultSection.classList.add('hidden');
+                },
+                error: function(err) {
+                    showMessage('error', 'Gagal Membaca Header', err.message || 'Terjadi kesalahan saat membaca struktur CSV.');
+                }
+            });
+        }
+
+        /**
+         * Render chip / tombol interaktif untuk memilih banyak kolom Group By
+         */
+        function renderGroupChips() {
+            multiGroupChips.innerHTML = detectedHeaders.map(col => {
+                const orderIdx = selectedGroupCols.indexOf(col);
+                const isSelected = orderIdx !== -1;
+                const badgeHtml = isSelected
+                    ? `<span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center flex-shrink-0">${orderIdx + 1}</span>`
+                    : `<span class="w-4 h-4 rounded border border-slate-300 bg-white flex-shrink-0"></span>`;
+
+                const classes = isSelected
+                    ? 'bg-indigo-50 border-indigo-400 text-indigo-800 shadow-sm'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/30';
+
+                return `
+                    <button type="button" data-col="${escapeHtml(col)}" class="group-chip inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-medium transition-all select-none ${classes}">
+                        ${badgeHtml}
+                        <span>${escapeHtml(col)}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Bind event klik ke setiap chip
+            multiGroupChips.querySelectorAll('.group-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const colName = btn.getAttribute('data-col');
+                    const idx = selectedGroupCols.indexOf(colName);
+                    if (idx === -1) {
+                        selectedGroupCols.push(colName);
+                    } else {
+                        selectedGroupCols.splice(idx, 1);
+                    }
+                    renderGroupChips();
+                });
+            });
+
+            // Update ringkasan kolom terpilih
+            selectedCountText.textContent = selectedGroupCols.length;
+            if (selectedGroupCols.length === 0) {
+                selectedOrderSummary.textContent = 'Belum ada kolom yang dipilih (pilih minimal 1 kolom)';
+                selectedOrderSummary.className = 'truncate text-rose-600 font-medium';
+            } else {
+                selectedOrderSummary.textContent = selectedGroupCols.join('  →  ');
+                selectedOrderSummary.className = 'truncate text-indigo-700 font-medium';
+            }
+        }
+
+        // Tombol Pilih Semua & Hapus Pilihan
+        selectAllColsBtn.addEventListener('click', () => {
+            selectedGroupCols = [...detectedHeaders];
+            renderGroupChips();
+        });
+
+        clearAllColsBtn.addEventListener('click', () => {
+            selectedGroupCols = [];
+            renderGroupChips();
+        });
+
+        // Baca ulang header jika delimiter diganti
+        delimiterSelect.addEventListener('change', () => {
+            if (currentCsvFile && !isProcessing) {
+                displayFileInfoAndReadHeaders(currentCsvFile);
+            }
+        });
+
+        // Aktifkan/Nonaktifkan dropdown Target Column sesuai agregasi tambahan
+        aggOperationSelect.addEventListener('change', () => {
+            const isNone = aggOperationSelect.value === 'none';
+            targetColumnSelect.disabled = isNone;
+            if (isNone) {
+                targetColumnSelect.classList.add('bg-slate-100', 'text-slate-400');
+                targetColumnSelect.classList.remove('bg-white', 'text-slate-900');
+                targetHint.textContent = 'Aktif jika memilih SUM, AVG, MIN, atau MAX.';
+            } else {
+                targetColumnSelect.classList.remove('bg-slate-100', 'text-slate-400');
+                targetColumnSelect.classList.add('bg-white', 'text-slate-900');
+                targetHint.textContent = 'Pilih kolom berisi angka untuk dihitung.';
+            }
+        });
+
+        /**
+         * Menjalankan pemrosesan Multi-Column Group By secara streaming (PapaParse & Map)
+         */
+        processBtn.addEventListener('click', () => {
+            if (!currentCsvFile || isProcessing) return;
+
+            if (selectedGroupCols.length === 0) {
+                showMessage('error', 'Kolom Group By Belum Dipilih', 'Silakan pilih minimal 1 kolom pada bagian Group By Key sebelum memulai proses.');
+                return;
+            }
+
+            hideMessage();
+            isProcessing = true;
+            isCancelled = false;
+
+            activeGroupCols = [...selectedGroupCols];
+            activeAggOp = aggOperationSelect.value;
+            activeTargetCol = targetColumnSelect.value;
+            activeExtraColHeader = activeAggOp !== 'none'
+                ? `${activeAggOp.toUpperCase()}_${activeTargetCol}`
+                : '';
+
+            const selectedDelimiter = delimiterSelect.value === '\\t' ? '\t' : delimiterSelect.value;
+            const numGroupCols = activeGroupCols.length;
+
+            // Update UI state
+            processBtn.disabled = true;
+            processBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            stopBtn.classList.remove('hidden');
+            progressContainer.classList.remove('hidden');
+            resultSection.classList.add('hidden');
+            progressBar.classList.replace('bg-amber-500', 'bg-indigo-600');
+            progressBar.style.width = '0%';
+            progressPercent.textContent = '0%';
+            progressStatus.textContent = 'Memproses data secara streaming...';
+            rowsProcessedDisplay.textContent = '0';
+            speedDisplay.textContent = '0 brs/dtk';
+            uniqueGroupsTempDisplay.textContent = '0';
+
+            // Mulai timer
+            startTime = performance.now();
+            timerInterval = setInterval(() => {
+                const elapsedSec = (performance.now() - startTime) / 1000;
+                elapsedTimeDisplay.textContent = `${elapsedSec.toFixed(1)} dtk`;
+            }, 150);
+
+            // Struktur Map dengan Composite Key (\x00)
+            const groupMap = new Map();
+            let rowCount = 0;
+            const totalBytes = currentCsvFile.size || 1;
+            let lastUiUpdate = 0;
+
+            activeParser = Papa.parse(currentCsvFile, {
+                header: true,
+                delimiter: selectedDelimiter,
+                skipEmptyLines: true,
+                worker: false,
+                step: function(results, parser) {
+                    if (isCancelled) {
+                        parser.abort();
+                        return;
+                    }
+
+                    const row = results.data;
+                    if (!row) return;
+
+                    rowCount++;
+
+                    // Bangun composite key dari semua kolom Group By yang dipilih
+                    let compositeKey = '';
+                    if (numGroupCols === 1) {
+                        const rawKey = row[activeGroupCols[0]];
+                        compositeKey = (rawKey === undefined || rawKey === null || rawKey === '') ? '(Kosong)' : String(rawKey).trim();
+                    } else {
+                        const parts = new Array(numGroupCols);
+                        for (let i = 0; i < numGroupCols; i++) {
+                            const rawKey = row[activeGroupCols[i]];
+                            parts[i] = (rawKey === undefined || rawKey === null || rawKey === '') ? '(Kosong)' : String(rawKey).trim();
+                        }
+                        compositeKey = parts.join(KEY_SEPARATOR);
+                    }
+
+                    let entry = groupMap.get(compositeKey);
+                    if (activeAggOp === 'none') {
+                        groupMap.set(compositeKey, (entry || 0) + 1);
+                    } else {
+                        // Ambil nilai numerik opsional
+                        const rawVal = row[activeTargetCol];
+                        const numVal = parseFloat(String(rawVal || '').replace(/,/g, ''));
+                        const isValidNum = !isNaN(numVal);
+
+                        if (!entry) {
+                            if (activeAggOp === 'sum') {
+                                entry = { count: 1, val: isValidNum ? numVal : 0 };
+                            } else if (activeAggOp === 'avg') {
+                                entry = { count: 1, sum: isValidNum ? numVal : 0, validCount: isValidNum ? 1 : 0 };
+                            } else if (activeAggOp === 'min' || activeAggOp === 'max') {
+                                entry = { count: 1, val: isValidNum ? numVal : null };
+                            }
+                            groupMap.set(compositeKey, entry);
+                        } else {
+                            entry.count += 1;
+                            if (isValidNum) {
+                                if (activeAggOp === 'sum') {
+                                    entry.val += numVal;
+                                } else if (activeAggOp === 'avg') {
+                                    entry.sum += numVal;
+                                    entry.validCount += 1;
+                                } else if (activeAggOp === 'min') {
+                                    if (entry.val === null || numVal < entry.val) entry.val = numVal;
+                                } else if (activeAggOp === 'max') {
+                                    if (entry.val === null || numVal > entry.val) entry.val = numVal;
+                                }
+                            }
+                        }
+                    }
+
+                    // Throttle update UI setiap 150ms agar tidak menghambat performa
+                    const now = performance.now();
+                    if (now - lastUiUpdate > 150) {
+                        lastUiUpdate = now;
+                        const cursor = results.meta && results.meta.cursor ? results.meta.cursor : 0;
+                        const pct = Math.min(99, Math.round((cursor / totalBytes) * 100));
+                        const elapsedSec = Math.max(0.001, (now - startTime) / 1000);
+                        const rowsPerSec = Math.round(rowCount / elapsedSec);
+
+                        progressBar.style.width = `${pct}%`;
+                        progressPercent.textContent = `${pct}%`;
+                        rowsProcessedDisplay.textContent = formatNumber(rowCount);
+                        speedDisplay.textContent = `${formatNumber(rowsPerSec)} brs/dtk`;
+                        uniqueGroupsTempDisplay.textContent = formatNumber(groupMap.size);
+                    }
+                },
+                complete: function() {
+                    clearInterval(timerInterval);
+                    const elapsedSec = Math.max(0.001, (performance.now() - startTime) / 1000);
+                    const totalDuration = elapsedSec.toFixed(2);
+                    elapsedTimeDisplay.textContent = `${totalDuration} dtk`;
+                    speedDisplay.textContent = `${formatNumber(Math.round(rowCount / elapsedSec))} brs/dtk`;
+
+                    isProcessing = false;
+                    activeParser = null;
+
+                    processBtn.disabled = false;
+                    processBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    stopBtn.classList.add('hidden');
+
+                    if (isCancelled) {
+                        progressStatus.textContent = 'Proses dibatalkan oleh pengguna.';
+                        progressBar.classList.replace('bg-indigo-600', 'bg-amber-500');
+                        showMessage('info', 'Proses Dibatalkan', `Proses dihentikan setelah membaca ${formatNumber(rowCount)} baris.`);
+                        return;
+                    }
+
+                    progressBar.style.width = '100%';
+                    progressPercent.textContent = '100%';
+                    progressStatus.textContent = 'Selesai! Menyiapkan tabel hasil...';
+                    rowsProcessedDisplay.textContent = formatNumber(rowCount);
+                    uniqueGroupsTempDisplay.textContent = formatNumber(groupMap.size);
+
+                    // Konversi Map ke Array dengan keys terpisah
+                    allResults = [];
+                    groupMap.forEach((entry, compositeKey) => {
+                        const keys = numGroupCols === 1 ? [compositeKey] : compositeKey.split(KEY_SEPARATOR);
+                        if (activeAggOp === 'none') {
+                            allResults.push({ keys, count: entry, extra: null });
+                        } else if (activeAggOp === 'avg') {
+                            const avgVal = entry.validCount > 0 ? (entry.sum / entry.validCount) : 0;
+                            allResults.push({ keys, count: entry.count, extra: avgVal });
+                        } else {
+                            allResults.push({ keys, count: entry.count, extra: entry.val !== null ? entry.val : 0 });
+                        }
+                    });
+                    groupMap.clear(); // Bebaskan memori Map
+
+                    // Default sort berdasarkan COUNT terbesar
+                    sortColType = 'count';
+                    sortDirection = 'desc';
+                    searchInput.value = '';
+
+                    // Update ringkasan statistik
+                    statTotalRows.textContent = formatNumber(rowCount);
+                    statTotalGroups.textContent = formatNumber(allResults.length);
+                    statOperation.textContent = activeAggOp === 'none'
+                        ? 'COUNT (Jumlah Baris)'
+                        : `COUNT + ${activeAggOp.toUpperCase()} (${activeTargetCol})`;
+                    statDuration.textContent = `${totalDuration} dtk`;
+
+                    applyFilterAndSort();
+                    resultSection.classList.remove('hidden');
+                    resultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                },
+                error: function(err) {
+                    clearInterval(timerInterval);
+                    isProcessing = false;
+                    activeParser = null;
+                    processBtn.disabled = false;
+                    processBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    stopBtn.classList.add('hidden');
+                    showMessage('error', 'Terjadi Kesalahan', err.message || 'Gagal memproses file CSV.');
+                }
+            });
+        });
+
+        // Tombol Batalkan Proses
+        stopBtn.addEventListener('click', () => {
+            if (isProcessing && activeParser) {
+                isCancelled = true;
+                activeParser.abort();
+            }
+        });
+
+        /**
+         * Render Header Tabel Hasil Secara Dinamis (Multi-Kolom)
+         */
+        function renderTableHeader() {
+            let html = `<tr>`;
+            html += `<th scope="col" class="px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider w-12">#</th>`;
+
+            // Kolom-kolom Group By Key
+            activeGroupCols.forEach((colName, idx) => {
+                const isSorted = sortColType === 'key' && sortKeyIndex === idx;
+                const icon = isSorted ? (sortDirection === 'asc' ? '↑' : '↓') : '↕';
+                const iconClass = isSorted ? 'text-indigo-600 font-bold' : 'text-slate-400';
+                html += `
+                    <th scope="col" data-sort-type="key" data-key-idx="${idx}" class="sortable-th px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider cursor-pointer hover:bg-slate-100 select-none transition-colors whitespace-nowrap">
+                        <div class="flex items-center gap-1.5">
+                            <span>${escapeHtml(colName)}</span>
+                            <span class="${iconClass}">${icon}</span>
+                        </div>
+                    </th>
+                `;
+            });
+
+            // Kolom COUNT
+            const isCountSorted = sortColType === 'count';
+            html += `
+                <th scope="col" data-sort-type="count" class="sortable-th px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider cursor-pointer hover:bg-slate-100 select-none transition-colors text-right whitespace-nowrap">
+                    <div class="flex items-center justify-end gap-1.5">
+                        <span>COUNT</span>
+                        <span class="${isCountSorted ? 'text-indigo-600 font-bold' : 'text-slate-400'}">${isCountSorted ? (sortDirection === 'asc' ? '↑' : '↓') : '↕'}</span>
+                    </div>
+                </th>
+            `;
+
+            // Kolom Agregasi Tambahan (jika ada)
+            if (activeAggOp !== 'none') {
+                const isExtraSorted = sortColType === 'extra';
+                html += `
+                    <th scope="col" data-sort-type="extra" class="sortable-th px-4 py-3 text-xs font-semibold text-slate-700 uppercase tracking-wider cursor-pointer hover:bg-slate-100 select-none transition-colors text-right whitespace-nowrap">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <span>${escapeHtml(activeExtraColHeader)}</span>
+                            <span class="${isExtraSorted ? 'text-indigo-600 font-bold' : 'text-slate-400'}">${isExtraSorted ? (sortDirection === 'asc' ? '↑' : '↓') : '↕'}</span>
+                        </div>
+                    </th>
+                `;
+            }
+
+            html += `</tr>`;
+            resultTableHead.innerHTML = html;
+
+            // Bind event klik sorting
+            resultTableHead.querySelectorAll('.sortable-th').forEach(th => {
+                th.addEventListener('click', () => {
+                    const type = th.getAttribute('data-sort-type');
+                    const idx = parseInt(th.getAttribute('data-key-idx'), 10);
+
+                    if (type === 'key') {
+                        if (sortColType === 'key' && sortKeyIndex === idx) {
+                            sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+                        } else {
+                            sortColType = 'key';
+                            sortKeyIndex = idx;
+                            sortDirection = 'asc';
+                        }
+                    } else {
+                        if (sortColType === type) {
+                            sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+                        } else {
+                            sortColType = type;
+                            sortDirection = 'desc';
+                        }
+                    }
+                    applyFilterAndSort();
+                });
+            });
+        }
+
+        /**
+         * Pencarian (Filter) & Pengurutan (Sorting)
+         */
+        function applyFilterAndSort() {
+            const query = searchInput.value.trim().toLowerCase();
+            if (query === '') {
+                filteredResults = [...allResults];
+            } else {
+                filteredResults = allResults.filter(item =>
+                    item.keys.some(k => k.toLowerCase().includes(query))
+                );
+            }
+
+            filteredResults.sort((a, b) => {
+                let cmp = 0;
+                if (sortColType === 'key') {
+                    cmp = a.keys[sortKeyIndex].localeCompare(b.keys[sortKeyIndex], 'id', { numeric: true });
+                } else if (sortColType === 'count') {
+                    cmp = a.count - b.count;
+                } else if (sortColType === 'extra') {
+                    cmp = (a.extra || 0) - (b.extra || 0);
+                }
+                return sortDirection === 'asc' ? cmp : -cmp;
+            });
+
+            renderTableHeader();
+            filteredInfo.textContent = `Menampilkan ${formatNumber(filteredResults.length)} dari ${formatNumber(allResults.length)} grup`;
+            currentPage = 1;
+            renderTablePage();
+        }
+
+        searchInput.addEventListener('input', applyFilterAndSort);
+
+        /**
+         * Render halaman tabel (Pagination 50 baris per halaman)
+         */
+        function renderTablePage() {
+            const totalItems = filteredResults.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / rowsPerPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const endIdx = Math.min(startIdx + rowsPerPage, totalItems);
+            const pageItems = filteredResults.slice(startIdx, endIdx);
+            const totalCols = 1 + activeGroupCols.length + 1 + (activeAggOp !== 'none' ? 1 : 0);
+
+            if (pageItems.length === 0) {
+                resultTableBody.innerHTML = `
+                    <tr>
+                        <td colspan="${totalCols}" class="px-4 py-8 text-center text-slate-500 text-sm">
+                            Tidak ada data grup yang cocok dengan pencarian.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                resultTableBody.innerHTML = pageItems.map((item, idx) => {
+                    const keyCells = item.keys.map(k =>
+                        `<td class="px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(k)}</td>`
+                    ).join('');
+
+                    const extraCell = activeAggOp !== 'none'
+                        ? `<td class="px-4 py-2.5 font-semibold text-emerald-700 text-right font-mono whitespace-nowrap">${formatNumber(item.extra)}</td>`
+                        : '';
+
+                    return `
+                        <tr class="hover:bg-slate-50/80 transition-colors">
+                            <td class="px-4 py-2.5 text-xs text-slate-400 font-mono">${startIdx + idx + 1}</td>
+                            ${keyCells}
+                            <td class="px-4 py-2.5 font-semibold text-indigo-700 text-right font-mono whitespace-nowrap">${formatNumber(item.count)}</td>
+                            ${extraCell}
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            paginationInfo.textContent = `Halaman ${formatNumber(currentPage)} dari ${formatNumber(totalPages)} (${rowsPerPage} baris/halaman)`;
+            prevPageBtn.disabled = currentPage <= 1;
+            nextPageBtn.disabled = currentPage >= totalPages;
+        }
+
+        prevPageBtn.addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                renderTablePage();
+            }
+        });
+
+        nextPageBtn.addEventListener('click', () => {
+            const totalPages = Math.ceil(filteredResults.length / rowsPerPage);
+            if (currentPage < totalPages) {
+                currentPage++;
+                renderTablePage();
+            }
+        });
+
+        /**
+         * Ekspor Hasil Group By ke File CSV (Mempertahankan Struktur Multi-Kolom)
+         */
+        downloadCsvBtn.addEventListener('click', () => {
+            if (allResults.length === 0) return;
+
+            const headers = [...activeGroupCols, 'COUNT'];
+            if (activeAggOp !== 'none') {
+                headers.push(activeExtraColHeader);
+            }
+
+            const rows = allResults.map(item => {
+                const rowArr = [...item.keys, item.count];
+                if (activeAggOp !== 'none') {
+                    rowArr.push(item.extra);
+                }
+                return rowArr;
+            });
+
+            const csvString = Papa.unparse({ fields: headers, data: rows });
+            const blob = new Blob(["\uFEFF" + csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `groupby_multi_${activeGroupCols.length}kolom.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        /**
+         * Utilitas escape HTML untuk mencegah XSS dari isi CSV
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>

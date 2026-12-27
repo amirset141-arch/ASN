@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PB*.csv Encryptor & Decryptor</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- CryptoJS untuk AES-128-CBC + PKCS7 di browser -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+  <!-- JSZip untuk download massal jika lebih dari 1 file -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#005eb8',
+              600: '#004d99',
+              700: '#003d7a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">PB*.csv Encrypt & Decrypt</h1>
+        </div>
+      </div>
+      <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+        100% Lokal di Browser
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Notifikasi Custom -->
+    <div id="toastBanner" class="hidden rounded-xl p-4 border flex items-start justify-between gap-3 text-sm" role="alert">
+      <div id="toastMessage"></div>
+      <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-slate-600 shrink-0">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <!-- Card Pengaturan & Upload -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+      <!-- Mode Tabs -->
+      <div class="grid grid-cols-2 gap-3 p-1 bg-slate-100 rounded-xl">
+        <button type="button" id="btnModeEncrypt" onclick="setMode('encrypt')"
+          class="py-2.5 px-4 rounded-lg text-sm font-semibold transition-all bg-white text-brand-500 shadow-sm">
+          🔒 Encrypt
+        </button>
+        <button type="button" id="btnModeDecrypt" onclick="setMode('decrypt')"
+          class="py-2.5 px-4 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-800">
+          🔓 Decrypt
+        </button>
+      </div>
+
+      <!-- Filter -->
+      <div class="flex items-center">
+        <label class="flex items-center space-x-2.5 cursor-pointer select-none text-sm text-slate-700">
+          <input type="checkbox" id="chkOnlyPB" checked class="w-4 h-4 rounded text-brand-500 focus:ring-brand-500" />
+          <span>Hanya proses file berawalan <strong>PB*.csv</strong></span>
+        </label>
+      </div>
+
+      <!-- Dropzone -->
+      <div id="dropZone"
+        class="relative border-2 border-dashed border-slate-300 hover:border-brand-500 bg-slate-50 hover:bg-brand-50/40 rounded-2xl p-8 text-center transition-all cursor-pointer">
+        <input type="file" id="fileInput" accept=".csv,.txt" multiple class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+        <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-brand-100 text-brand-500 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+        </div>
+        <p class="text-sm font-semibold text-slate-800">Klik atau tarik file <code class="bg-slate-200 px-1.5 py-0.5 rounded text-xs">PB*.csv</code> ke sini</p>
+        <p class="text-xs text-slate-500 mt-1">Bisa pilih 1 file atau banyak file sekaligus</p>
+      </div>
+
+      <!-- Tombol Aksi -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div id="fileCountInfo" class="text-xs text-slate-500">Belum ada file dipilih.</div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="btnReset" onclick="resetAll()"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+            Reset
+          </button>
+          <button type="button" id="btnProcess" onclick="processFiles()" disabled
+            class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-brand-500 hover:bg-brand-600 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            Proses Enkripsi
+          </button>
+          <button type="button" id="btnDownloadZip" onclick="downloadAllAsZip()" disabled
+            class="hidden px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition">
+            Download Semua (.ZIP)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hasil Proses -->
+    <div id="resultsSection" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between flex-wrap gap-2">
+        <h2 class="text-base font-bold text-slate-900">Hasil Pemrosesan File</h2>
+        <span id="resultSummaryBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"></span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Nama File</th>
+              <th class="px-4 py-3 text-center text-xs font-semibold text-slate-600 uppercase">Jumlah Baris</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase">Status</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold text-slate-600 uppercase">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody" class="bg-white divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+
+      <!-- Pratinjau Teks -->
+      <div id="previewBox" class="hidden pt-2">
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="previewTitle" class="text-xs font-semibold text-slate-700">Preview 10 baris pertama:</span>
+          <button type="button" onclick="document.getElementById('previewBox').classList.add('hidden')" class="text-xs text-slate-500 hover:text-slate-700">Tutup Preview</button>
+        </div>
+        <pre id="previewContent" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-xs overflow-x-auto max-h-60 leading-relaxed"></pre>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center text-xs text-slate-500">
+    </div>
+  </footer>
+
+  <script>
+    const SECRET_KEY = 'idm123';
+    let currentMode = 'encrypt'; // 'encrypt' | 'decrypt'
+    let selectedFiles = [];
+    let processedResults = []; // { name, content, lineCount, mode }
+
+    // --- Toast Notification ---
+    function showToast(msg, type = 'error') {
+      const banner = document.getElementById('toastBanner');
+      const msgEl = document.getElementById('toastMessage');
+      banner.className = 'rounded-xl p-4 border flex items-start justify-between gap-3 text-sm';
+      if (type === 'success') {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+      } else if (type === 'warn') {
+        banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+      } else {
+        banner.classList.add('bg-red-50', 'border-red-200', 'text-red-800');
+      }
+      msgEl.innerHTML = msg;
+    }
+
+    function hideToast() {
+      document.getElementById('toastBanner').classList.add('hidden');
+    }
+
+    // --- Switch Mode ---
+    function setMode(mode) {
+      currentMode = mode;
+      const btnEnc = document.getElementById('btnModeEncrypt');
+      const btnDec = document.getElementById('btnModeDecrypt');
+      const btnProc = document.getElementById('btnProcess');
+
+      if (mode === 'encrypt') {
+        btnEnc.className = 'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all bg-white text-brand-500 shadow-sm';
+        btnDec.className = 'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-800';
+        btnProc.textContent = 'Proses Enkripsi';
+      } else {
+        btnDec.className = 'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all bg-white text-brand-500 shadow-sm';
+        btnEnc.className = 'py-2.5 px-4 rounded-lg text-sm font-semibold transition-all text-slate-600 hover:text-slate-800';
+        btnProc.textContent = 'Proses Dekripsi';
+      }
+    }
+
+    // --- Generate 16-byte Key/IV identik dengan Python bytearray(16) ---
+    function getKeyIvWordArray(keyStr) {
+      const encoder = new TextEncoder();
+      const pwdBytes = encoder.encode(keyStr || '');
+      const keyBytes = new Uint8Array(16); // otomatis terisi 0x00
+      const len = Math.min(pwdBytes.length, 16);
+      for (let i = 0; i < len; i++) {
+        keyBytes[i] = pwdBytes[i];
+      }
+      // Konversi Uint8Array(16) ke CryptoJS WordArray
+      const words = [];
+      for (let i = 0; i < 16; i += 4) {
+        words.push(
+          ((keyBytes[i] << 24) |
+           (keyBytes[i + 1] << 16) |
+           (keyBytes[i + 2] << 8) |
+           (keyBytes[i + 3])) >>> 0
+        );
+      }
+      return CryptoJS.lib.WordArray.create(words, 16);
+    }
+
+    // --- Enkripsi 1 baris (AES-128-CBC + PKCS7 -> Base64) ---
+    function idmEncrypt(text, keyIv) {
+      if (!text) return '';
+      try {
+        const encrypted = CryptoJS.AES.encrypt(
+          CryptoJS.enc.Utf8.parse(text),
+          keyIv,
+          { iv: keyIv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }
+        );
+        return encrypted.ciphertext.toString(CryptoJS.enc.Base64);
+      } catch (e) {
+        return text;
+      }
+    }
+
+    // --- Dekripsi 1 baris (Base64 -> AES-128-CBC + PKCS7 -> UTF-8) ---
+    function idmDecrypt(text, keyIv) {
+      const trimmed = (text || '').trim();
+      if (!trimmed) return '';
+      try {
+        const cipherParams = CryptoJS.lib.CipherParams.create({
+          ciphertext: CryptoJS.enc.Base64.parse(trimmed)
+        });
+        const decrypted = CryptoJS.AES.decrypt(
+          cipherParams,
+          keyIv,
+          { iv: keyIv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }
+        );
+        const result = decrypted.toString(CryptoJS.enc.Utf8);
+        return result ? result : trimmed;
+      } catch (e) {
+        // Fallback jika baris sudah berupa plain text / gagal decode
+        return trimmed;
+      }
+    }
+
+    // --- Dropzone & File Input ---
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
+      dropZone.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+    });
+    dropZone.addEventListener('dragover', () => dropZone.classList.add('border-brand-500', 'bg-brand-50/60'));
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('border-brand-500', 'bg-brand-50/60'));
+    dropZone.addEventListener('drop', e => {
+      dropZone.classList.remove('border-brand-500', 'bg-brand-50/60');
+      handleFiles(Array.from(e.dataTransfer.files));
+    });
+    fileInput.addEventListener('change', e => {
+      handleFiles(Array.from(e.target.files));
+    });
+
+    function handleFiles(files) {
+      hideToast();
+      const onlyPB = document.getElementById('chkOnlyPB').checked;
+      let filtered = files;
+
+      if (onlyPB) {
+        filtered = files.filter(f => /^PB.*\.csv$/i.test(f.name));
+        const skipped = files.length - filtered.length;
+        if (skipped > 0) {
+          showToast(`Melewati <strong>${skipped}</strong> file karena tidak sesuai pola <code>PB*.csv</code>.`, 'warn');
+        }
+      }
+
+      if (filtered.length === 0) {
+        selectedFiles = [];
+        document.getElementById('fileCountInfo').textContent = 'Tidak ada file valid yang dipilih.';
+        document.getElementById('btnProcess').disabled = true;
+        return;
+      }
+
+      selectedFiles = filtered;
+      document.getElementById('fileCountInfo').innerHTML = `Siap memproses <strong>${filtered.length}</strong> file.`;
+      document.getElementById('btnProcess').disabled = false;
+    }
+
+    // --- Proses Semua File ---
+    async function processFiles() {
+      if (selectedFiles.length === 0) return;
+      hideToast();
+
+      const keyIv = getKeyIvWordArray(SECRET_KEY);
+      const btnProc = document.getElementById('btnProcess');
+      btnProc.disabled = true;
+      btnProc.textContent = 'Memproses...';
+
+      processedResults = [];
+
+      for (const file of selectedFiles) {
+        try {
+          const text = await file.text();
+          // Pisahkan baris dengan mendukung \r\n maupun \n
+          const rawLines = text.split(/\r?\n/);
+          // Jika file diakhiri newline kosong, pertahankan perilaku yang mirip readlines() Python
+          if (rawLines.length > 0 && rawLines[rawLines.length - 1] === '') {
+            rawLines.pop();
+          }
+
+          const outLines = rawLines.map(line =>
+            currentMode === 'encrypt' ? idmEncrypt(line, keyIv) : idmDecrypt(line, keyIv)
+          );
+
+          const finalContent = outLines.join('\r\n') + '\r\n';
+          processedResults.push({
+            name: file.name,
+            content: finalContent,
+            lineCount: outLines.length,
+            mode: currentMode
+          });
+        } catch (err) {
+          showToast(`Gagal memproses file <strong>${file.name}</strong>: ${err.message}`, 'error');
+        }
+      }
+
+      btnProc.disabled = false;
+      btnProc.textContent = currentMode === 'encrypt' ? 'Proses Enkripsi' : 'Proses Dekripsi';
+      renderResults();
+      showToast(`Selesai! <strong>${processedResults.length}</strong> file berhasil di${currentMode === 'encrypt' ? 'enkripsi' : 'dekripsi'}.`, 'success');
+    }
+
+    // --- Render Tabel Hasil ---
+    function renderResults() {
+      const section = document.getElementById('resultsSection');
+      const tbody = document.getElementById('resultsBody');
+      const badge = document.getElementById('resultSummaryBadge');
+      const btnZip = document.getElementById('btnDownloadZip');
+
+      section.classList.remove('hidden');
+      badge.textContent = `${processedResults.length} file (${currentMode.toUpperCase()})`;
+
+      if (processedResults.length > 1) {
+        btnZip.classList.remove('hidden');
+        btnZip.disabled = false;
+      } else {
+        btnZip.classList.add('hidden');
+      }
+
+      tbody.innerHTML = processedResults.map((item, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(item.name)}</td>
+          <td class="px-4 py-3 text-center text-slate-600">${item.lineCount.toLocaleString('id-ID')}</td>
+          <td class="px-4 py-3 whitespace-nowrap">
+            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${item.mode === 'encrypt' ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'}">
+              ${item.mode === 'encrypt' ? 'Encrypted' : 'Decrypted'}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+            <button type="button" onclick="previewResult(${idx})"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-100">
+              Preview
+            </button>
+            <button type="button" onclick="downloadSingle(${idx})"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-brand-500 hover:bg-brand-600">
+              Download
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function previewResult(idx) {
+      const item = processedResults[idx];
+      if (!item) return;
+      const lines = item.content.split('\r\n').slice(0, 10);
+      document.getElementById('previewTitle').textContent = `Preview 10 baris pertama: ${item.name}`;
+      document.getElementById('previewContent').textContent = lines.join('\n');
+      document.getElementById('previewBox').classList.remove('hidden');
+    }
+
+    function downloadSingle(idx) {
+      const item = processedResults[idx];
+      if (!item) return;
+      const blob = new Blob([item.content], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = item.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function downloadAllAsZip() {
+      if (processedResults.length === 0) return;
+      const zip = new JSZip();
+      processedResults.forEach(item => zip.file(item.name, item.content));
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `PB_CSV_${currentMode.toUpperCase()}_RESULTS.zip`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function resetAll() {
+      selectedFiles = [];
+      processedResults = [];
+      fileInput.value = '';
+      hideToast();
+      document.getElementById('fileCountInfo').textContent = 'Belum ada file dipilih.';
+      document.getElementById('btnProcess').disabled = true;
+      document.getElementById('resultsSection').classList.add('hidden');
+      document.getElementById('previewBox').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>

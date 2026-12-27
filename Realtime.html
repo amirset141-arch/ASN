@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realtime</title>
+  <!-- Menggunakan Tailwind CSS untuk desain modern dan responsif -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Menggunakan font Inter untuk tampilan dasbor yang bersih -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Memastikan body mengisi penuh viewport tanpa scroll ganda */
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #f8fafc;
+    }
+
+    /* Animasi spinner loading yang halus */
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    .spinner {
+      animation: spin 0.8s linear infinite;
+    }
+
+    /* Menyembunyikan scrollbar pada area tab di layar kecil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-full font-sans text-slate-800 bg-slate-50">
+  <!-- Header Atas yang Ringkas & Sticky -->
+  <header
+    id="app-header"
+    class="sticky top-0 z-30 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5 bg-white border-b border-slate-200 shadow-sm shrink-0"
+  >
+    <!-- Judul Dasbor di Sebelah Kiri -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center justify-center w-7 h-7 rounded-lg bg-blue-600 text-white shadow-sm">
+        <!-- Ikon Pulse / Realtime -->
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-8 4 16 3-8h4" />
+        </svg>
+      </div>
+      <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+        Realtime
+      </h1>
+    </div>
+
+    <!-- Tombol Utilitas di Kanan (Pada layar sangat kecil naik sejajar judul) -->
+    <div class="flex items-center gap-1.5 sm:order-3 shrink-0">
+      <!-- Tombol Reload Iframe Aktif -->
+      <button
+        id="btn-reload"
+        type="button"
+        title="Muat ulang halaman aktif"
+        aria-label="Muat ulang halaman aktif"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+      >
+        <svg id="reload-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+          />
+        </svg>
+        <span class="hidden md:inline">Reload</span>
+      </button>
+
+      <!-- Tombol Buka di Tab Baru -->
+      <a
+        id="btn-open-external"
+        href="https://amirset141-arch.github.io/GRS/Realtime_AM"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="Buka di tab browser baru"
+        aria-label="Buka di tab browser baru"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+      >
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+          />
+        </svg>
+        <span class="hidden md:inline">Buka</span>
+      </a>
+    </div>
+
+    <!-- Navigasi 3 Tab di Tengah -->
+    <nav
+      aria-label="Navigasi Tab Realtime"
+      class="flex items-center gap-1 w-full sm:w-auto sm:order-2 p-1 bg-slate-100 rounded-xl overflow-x-auto no-scrollbar"
+    >
+      <button
+        type="button"
+        data-tab="realtime-am"
+        class="tab-btn flex-1 sm:flex-initial whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+      >
+        Realtime AM
+      </button>
+      <button
+        type="button"
+        data-tab="range2jpg"
+        class="tab-btn flex-1 sm:flex-initial whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+      >
+        Range2JPG v3
+      </button>
+      <button
+        type="button"
+        data-tab="note"
+        class="tab-btn flex-1 sm:flex-initial whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+      >
+        Note
+      </button>
+    </nav>
+  </header>
+
+  <!-- Kontainer Utama Full-Viewport untuk Iframe -->
+  <main id="iframe-container" class="relative flex-1 w-full min-h-0 bg-white overflow-hidden">
+    <!-- Indikator Loading Halus -->
+    <div
+      id="loading-overlay"
+      class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-[1px] transition-opacity duration-200 pointer-events-none opacity-0"
+      aria-hidden="true"
+    >
+      <div class="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full spinner mb-3"></div>
+      <p id="loading-text" class="text-xs sm:text-sm font-medium text-slate-600">
+        Memuat halaman...
+      </p>
+    </div>
+
+    <!-- Iframe akan disuntikkan secara dinamis (lazy load) & disimpan di DOM -->
+  </main>
+
+  <script>
+    (function () {
+      // Konfigurasi daftar tab dan URL tujuan
+      const TABS = [
+        {
+          id: 'realtime-am',
+          label: 'Realtime AM',
+          url: 'https://amirset141-arch.github.io/GRS/Realtime_AM',
+        },
+        {
+          id: 'range2jpg',
+          label: 'Range2JPG v3',
+          url: 'https://amirset141-arch.github.io/ASN/Range2JPG_v3',
+        },
+        {
+          id: 'note',
+          label: 'Note',
+          url: 'https://amirset141-arch.github.io/ASN/Note',
+        },
+      ];
+
+      // State aplikasi
+      let activeTabId = TABS[0].id;
+      const loadedIframes = new Map(); // Menyimpan referensi iframe yang sudah dimuat
+
+      // Referensi elemen DOM
+      const container = document.getElementById('iframe-container');
+      const loadingOverlay = document.getElementById('loading-overlay');
+      const loadingText = document.getElementById('loading-text');
+      const btnReload = document.getElementById('btn-reload');
+      const reloadIcon = document.getElementById('reload-icon');
+      const btnOpenExternal = document.getElementById('btn-open-external');
+      const tabButtons = document.querySelectorAll('.tab-btn');
+
+      /**
+       * Menampilkan indikator loading.
+       * @param {string} label - Nama tab yang sedang dimuat
+       */
+      function showLoader(label) {
+        loadingText.textContent = `Memuat ${label}...`;
+        loadingOverlay.classList.remove('opacity-0', 'pointer-events-none');
+        loadingOverlay.classList.add('opacity-100');
+      }
+
+      /**
+       * Menyembunyikan indikator loading.
+       */
+      function hideLoader() {
+        loadingOverlay.classList.remove('opacity-100');
+        loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+      }
+
+      /**
+       * Memperbarui tampilan tombol tab aktif dan tombol buka eksternal.
+       */
+      function updateHeaderUI(tab) {
+        tabButtons.forEach((btn) => {
+          const isActive = btn.dataset.tab === tab.id;
+          if (isActive) {
+            btn.className =
+              'tab-btn flex-1 sm:flex-initial whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-all duration-150 bg-blue-600 text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40';
+            btn.setAttribute('aria-current', 'page');
+          } else {
+            btn.className =
+              'tab-btn flex-1 sm:flex-initial whitespace-nowrap px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg transition-all duration-150 text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 focus:outline-none focus:ring-2 focus:ring-blue-500/40';
+            btn.removeAttribute('aria-current');
+          }
+        });
+
+        // Perbarui link tombol "Buka di tab baru"
+        btnOpenExternal.href = tab.url;
+        btnOpenExternal.title = `Buka ${tab.label} di tab baru`;
+      }
+
+      /**
+       * Membuat elemen iframe baru jika belum pernah dimuat (lazy loading).
+       */
+      function createIframe(tab) {
+        const iframe = document.createElement('iframe');
+        iframe.id = `iframe-${tab.id}`;
+        iframe.title = tab.label;
+        iframe.src = tab.url;
+        iframe.className = 'w-full h-full border-0 bg-white';
+        iframe.setAttribute('allow', 'clipboard-read; clipboard-write; fullscreen');
+
+        // Sembunyikan loader saat halaman selesai dimuat
+        iframe.addEventListener('load', () => {
+          if (activeTabId === tab.id) {
+            hideLoader();
+          }
+          reloadIcon.classList.remove('spinner');
+        });
+
+        // Antisipasi error jaringan/muat
+        iframe.addEventListener('error', () => {
+          if (activeTabId === tab.id) {
+            hideLoader();
+          }
+          reloadIcon.classList.remove('spinner');
+        });
+
+        container.appendChild(iframe);
+        loadedIframes.set(tab.id, iframe);
+        return iframe;
+      }
+
+      /**
+       * Berpindah ke tab yang dipilih tanpa memuat ulang tab lain yang sudah aktif.
+       */
+      function switchTab(tabId) {
+        const targetTab = TABS.find((t) => t.id === tabId);
+        if (!targetTab) return;
+
+        activeTabId = tabId;
+        updateHeaderUI(targetTab);
+
+        // Sembunyikan semua iframe yang sudah ada di DOM
+        loadedIframes.forEach((iframe) => {
+          iframe.style.display = 'none';
+        });
+
+        // Jika tab sudah pernah dimuat, langsung tampilkan (state terjaga)
+        if (loadedIframes.has(tabId)) {
+          const existingIframe = loadedIframes.get(tabId);
+          existingIframe.style.display = 'block';
+          hideLoader();
+        } else {
+          // Jika pertama kali dibuka, tampilkan loader & buat iframe
+          showLoader(targetTab.label);
+          const newIframe = createIframe(targetTab);
+          newIframe.style.display = 'block';
+        }
+      }
+
+      /**
+       * Memuat ulang hanya iframe yang sedang aktif.
+       */
+      function reloadActiveTab() {
+        const targetTab = TABS.find((t) => t.id === activeTabId);
+        if (!targetTab) return;
+
+        const iframe = loadedIframes.get(activeTabId);
+        if (iframe) {
+          showLoader(targetTab.label);
+          reloadIcon.classList.add('spinner');
+          // Reset src agar memaksa reload penuh
+          iframe.src = targetTab.url;
+        }
+      }
+
+      // Pasang event listener untuk setiap tombol tab
+      tabButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchTab(btn.dataset.tab);
+        });
+      });
+
+      // Pasang event listener untuk tombol reload
+      btnReload.addEventListener('click', reloadActiveTab);
+
+      // Inisialisasi tab pertama saat halaman siap
+      window.addEventListener('DOMContentLoaded', () => {
+        switchTab(activeTabId);
+      });
+    })();
+  </script>
+</body>
+</html>
