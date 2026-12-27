@@ -135,12 +135,12 @@
         </div>
       </div>
 
-      <!-- Resume per Periode (Cut-off Tanggal 28) -->
+      <!-- Resume per Periode -->
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">Resume per Periode (Cut-off Tgl 28)</h2>
-            <p class="text-xs text-slate-500">Tgl ≥ 28 masuk bulan berjalan, Tgl &lt; 28 masuk bulan sebelumnya. Ketuk kartu untuk filter Monitoring.</p>
+            <h2 class="text-sm font-bold text-slate-900">Resume per Periode</h2>
+            <p class="text-xs text-slate-500">Rekap posisi saldo berdasarkan bulan tanggal update. Ketuk kartu untuk filter Monitoring.</p>
           </div>
         </div>
         <div id="periodeResumeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -235,7 +235,7 @@
             <input type="date" id="inputTanggal" required onchange="updateLivePeriodePreview()"
               class="w-full px-3.5 py-3 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
             <div class="mt-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
-              <span class="text-[11px] text-indigo-700 font-medium">Aturan Cut-off Tgl 28:</span>
+              <span class="text-[11px] text-indigo-700 font-medium">Periode Otomatis:</span>
               <span id="livePeriodePreview" class="text-xs font-extrabold text-indigo-800">Masuk Periode: -</span>
             </div>
           </div>
@@ -453,7 +453,7 @@
           <input type="date" id="editTanggal" required onchange="updateEditPeriodePreview()"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
           <div class="mt-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-between">
-            <span class="text-[11px] text-indigo-700 font-medium">Periode (Cut-off Tgl 28):</span>
+            <span class="text-[11px] text-indigo-700 font-medium">Periode Otomatis:</span>
             <span id="editPeriodePreview" class="text-xs font-extrabold text-indigo-800">-</span>
           </div>
         </div>
@@ -548,7 +548,7 @@
     let connDiagDetail = "Data tersimpan instan di browser. Saat dipasang di GitHub Pages / browser reguler, otomatis tersinkronisasi dengan Google Sheets.";
 
     // =========================================================================
-    // 2. UTILITAS FORMAT RUPIAH, TOAST & PARSER TANGGAL CUT-OFF 28
+    // 2. UTILITAS FORMAT RUPIAH, TOAST & PARSER TANGGAL
     // =========================================================================
     function formatRupiah(num) {
       return new Intl.NumberFormat("id-ID", {
@@ -577,15 +577,10 @@
       return `${y}-${m}-${d}`;
     }
 
-    /**
-     * Parser tanggal universal tahan zona waktu:
-     * Menangani YYYY-MM-DD, ISO timestamp, DD/MM/YYYY, maupun string JS Date panjang
-     */
     function parseDateRobust(raw) {
       if (!raw) return null;
       const str = String(raw).trim();
 
-      // 1. Format ISO / YYYY-MM-DD
       const isoMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
       if (isoMatch) {
         const year = parseInt(isoMatch[1], 10);
@@ -599,7 +594,6 @@
         };
       }
 
-      // 2. Format DD/MM/YYYY atau DD-MM-YYYY
       const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
       if (dmyMatch) {
         const day = parseInt(dmyMatch[1], 10);
@@ -613,7 +607,6 @@
         };
       }
 
-      // 3. String JS Date panjang (mis. "Fri Jan 01 2027 07:00:00 GMT+0700...")
       const jsDateMatch = str.match(/^[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})/);
       if (jsDateMatch) {
         const engMonths = {
@@ -631,7 +624,6 @@
         };
       }
 
-      // 4. Fallback objek Date standar
       const dObj = new Date(str);
       if (!isNaN(dObj.getTime())) {
         const year = dObj.getFullYear();
@@ -655,22 +647,13 @@
     }
 
     /**
-     * Aturan Cut-off Tanggal 28:
-     * - Tanggal >= 28 masuk bulan berjalan
-     * - Tanggal < 28 (1..27) masuk bulan sebelumnya (misal 01 Jan 2027 -> Des 2026)
+     * Penentuan Periode berdasarkan bulan kalender biasa dari Tanggal Update
      */
     function computePeriodeCutOff28(rawDate, fallbackLabel = "") {
       const p = parseDateRobust(rawDate);
       if (p) {
-        let year = p.year;
-        let monthIdx = p.month - 1; // 0..11
-        if (p.day < 28) {
-          monthIdx -= 1;
-          if (monthIdx < 0) {
-            monthIdx = 11;
-            year -= 1;
-          }
-        }
+        const year = p.year;
+        const monthIdx = p.month - 1; // 0..11
         return {
           label: `${BULAN_INDO[monthIdx]} ${year}`,
           sortKey: year * 12 + monthIdx
@@ -770,9 +753,7 @@
       try {
         allSaldo = deduplicateByUniqueBank(allSaldo);
         localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(allSaldo));
-      } catch (e) {
-        // Abaikan jika kuota storage penuh
-      }
+      } catch (e) {}
     }
 
     // =========================================================================
@@ -854,7 +835,7 @@
     }
 
     // =========================================================================
-    // 5. KONEKSI ANTI-HANG MULTI-STRATEGI (FAST FETCH 4s -> JSONP 4s -> LOKAL)
+    // 5. KONEKSI ANTI-HANG MULTI-STRATEGI
     // =========================================================================
     function fastFetchWithTimeout(url, timeoutMs = 4000) {
       return new Promise((resolve, reject) => {
@@ -958,7 +939,6 @@
       const icon = document.getElementById("syncIcon");
       icon.classList.add("animate-spin");
 
-      // Jangan blokir layar; tampilkan indikator halus hanya saat sinkronisasi berjalan
       updateConnectionUI(
         "syncing",
         "Sinkronisasi...",
@@ -969,13 +949,10 @@
       let jsonResult = null;
       let failureReason = "";
 
-      // Langkah 1: Fast Fetch 4000ms
       try {
         jsonResult = await fastFetchWithTimeout(activeUrl, 4000);
       } catch (err1) {
         failureReason = err1 && err1.message ? err1.message : "FETCH_FAILED";
-
-        // Langkah 2: JSONP Fallback otomatis 4000ms (kecuali jika errornya jelas halaman login HTML)
         if (failureReason !== "AUTH_REQUIRED_HTML") {
           try {
             jsonResult = await jsonpFallbackWithTimeout(activeUrl, 4000);
@@ -990,14 +967,12 @@
         }
       }
 
-      // Proses hasil jika berhasil didapat dari Langkah 1 atau Langkah 2
       if (jsonResult && (jsonResult.status === "success" || Array.isArray(jsonResult.data) || Array.isArray(jsonResult))) {
         const rawList = Array.isArray(jsonResult.data)
           ? jsonResult.data
           : (Array.isArray(jsonResult) ? jsonResult : []);
 
-        const normalized = deduplicateByUniqueBank(rawList.map((item, i) => normalizeSaldoItem(item, i)));
-        allSaldo = normalized;
+        allSaldo = deduplicateByUniqueBank(rawList.map((item, i) => normalizeSaldoItem(item, i)));
         saveToLocalCache();
         populateInputAkunDropdown();
         refreshAllViews();
@@ -1010,7 +985,6 @@
         );
         if (showFeedback) showToast("Data berhasil disinkronkan dari Google Sheets!");
       } else {
-        // Langkah 3: Fallback Instan ke Mode Lokal dalam maks 4–5 detik (tidak pernah menggantung)
         let diagMsg = "Sandbox Preview memblokir akses keluar — akan otomatis Online saat dipasang di GitHub Pages.";
         if (failureReason === "AUTH_REQUIRED_HTML") {
           diagMsg = "Akses ditolak / Belum Deploy 'Anyone' (Google mengembalikan halaman login HTML, bukan JSON).";
@@ -1033,9 +1007,6 @@
       icon.classList.remove("animate-spin");
     }
 
-    /**
-     * Pengiriman POST ke Google Apps Script secara non-blocking (bebas CORS preflight)
-     */
     function postToAppsScriptBackground(payload) {
       const activeUrl = (scriptUrl || "").trim();
       if (!activeUrl) return;
@@ -1056,12 +1027,8 @@
               }, 1400);
             }
           })
-          .catch(() => {
-            // Tetap aman tersimpan di localStorage
-          });
-      } catch (e) {
-        // Tetap aman tersimpan di localStorage
-      }
+          .catch(() => {});
+      } catch (e) {}
     }
 
     // =========================================================================
@@ -1069,9 +1036,7 @@
     // =========================================================================
     function switchTab(tabName) {
       currentTab = tabName;
-      const tabs = ["resume", "input", "monitoring"];
-
-      tabs.forEach((t) => {
+      ["resume", "input", "monitoring"].forEach((t) => {
         const panel = document.getElementById(`tabPanel-${t}`);
         const btn = document.getElementById(`tabBtn-${t}`);
         if (t === tabName) {
@@ -1227,7 +1192,6 @@
       const catatan = document.getElementById("inputCatatan").value.trim();
       const periodeInfo = computePeriodeCutOff28(tanggal);
 
-      // Cek aturan Bank Unique -> Upsert otomatis
       const existingItem = findExistingByBank(selectedAkun);
       const isUpdateMode = Boolean(existingItem);
       const targetId = isUpdateMode ? existingItem.id : ("SLD-" + Date.now().toString().slice(-6));
@@ -1242,7 +1206,6 @@
         catatan: catatan
       });
 
-      // 1. Optimistic UI 0ms: langsung perbarui state, localStorage, dan tampilan
       if (isUpdateMode) {
         allSaldo = allSaldo.map((item) => (item.id === targetId ? updatedItem : item));
       } else {
@@ -1253,7 +1216,6 @@
       populateInputAkunDropdown();
       refreshAllViews();
 
-      // Reset sebagian form & perbarui banner status
       document.getElementById("inputNominal").value = "";
       document.getElementById("inputCatatan").value = "";
       document.getElementById("inputCustomAkun").value = "";
@@ -1266,7 +1228,6 @@
           : `Saldo ${finalBankName} (${formatRupiah(nominal)}) tersimpan!`
       );
 
-      // 2. Kirim ke Google Apps Script di latar belakang tanpa memblokir UI
       postToAppsScriptBackground({
         action: isUpdateMode ? "update" : "add",
         id: targetId,
@@ -1279,7 +1240,7 @@
     });
 
     // =========================================================================
-    // 8. RENDER TAB 1: RESUME (TOTAL, PER PERIODE, PER AKUN/BANK)
+    // 8. RENDER TAB 1: RESUME
     // =========================================================================
     function setAccountSortMode(mode) {
       accountSortMode = mode;
@@ -1314,7 +1275,6 @@
         const nom = Number(item.nominal) || 0;
         totalAll += nom;
 
-        // Grouping Periode
         const pKey = item.periode || "Tanpa Periode";
         if (!periodeMap[pKey]) {
           periodeMap[pKey] = {
@@ -1327,7 +1287,6 @@
         periodeMap[pKey].total += nom;
         periodeMap[pKey].count++;
 
-        // Grouping Akun / Bank
         const aKey = item.akun || "Lainnya";
         if (!akunMap[aKey]) {
           akunMap[aKey] = {
@@ -1346,7 +1305,6 @@
       const latestPeriodeLabel = periodeList.length > 0 ? periodeList[periodeList.length - 1].label : "-";
       const avgPerAkun = countAll > 0 ? Math.round(totalAll / countAll) : 0;
 
-      // Update 2 Kartu Ringkasan Utama
       document.getElementById("resTotalAll").textContent = formatRupiah(totalAll);
       document.getElementById("resCountAll").textContent = `${countAll} akun / entri tercatat`;
 
@@ -1354,7 +1312,6 @@
       document.getElementById("resAvgAndPeriode").textContent =
         `Rata-rata ${formatRupiah(avgPerAkun)} • Periode terbaru: ${latestPeriodeLabel}`;
 
-      // Render Kartu per Periode (urut kronologis ascending)
       const periodeGrid = document.getElementById("periodeResumeGrid");
 
       if (periodeList.length === 0) {
@@ -1375,7 +1332,6 @@
         `).join("");
       }
 
-      // Render Kartu per Akun / Bank
       const akunList = Object.values(akunMap).sort((a, b) => {
         if (accountSortMode === "alpha") {
           return a.akun.localeCompare(b.akun, "id", { sensitivity: "base" });
@@ -1420,7 +1376,7 @@
     }
 
     // =========================================================================
-    // 9. RENDER TAB 3: MONITORING (FILTER, SORT, MOBILE CARDS, DESKTOP TABLE)
+    // 9. RENDER TAB 3: MONITORING
     // =========================================================================
     function populateMonitoringFilters() {
       const selPeriode = document.getElementById("filterPeriode");
@@ -1429,7 +1385,6 @@
       const prevPeriode = selPeriode.value;
       const prevAkun = selAkun.value;
 
-      // Periode unik terurut kronologis
       const periodeObjMap = {};
       allSaldo.forEach((item) => {
         if (item.periode && !periodeObjMap[item.periode]) {
@@ -1448,7 +1403,6 @@
         selPeriode.value = prevPeriode;
       }
 
-      // Akun unik terurut alfabetis A-Z
       const sortedAkuns = [...new Set(allSaldo.map((x) => x.akun).filter(Boolean))].sort((a, b) =>
         a.localeCompare(b, "id", { sensitivity: "base" })
       );
@@ -1534,7 +1488,6 @@
         return mPeriode && mAkun;
       });
 
-      // Sorting
       filtered.sort((a, b) => {
         switch (currentSort) {
           case "date_asc":
@@ -1576,7 +1529,6 @@
         return;
       }
 
-      // Render Kartu Mobile
       mobileContainer.innerHTML = filtered.map((item) => `
         <div class="p-4 space-y-2 hover:bg-slate-50/70 transition">
           <div class="flex items-start justify-between gap-2">
@@ -1608,7 +1560,6 @@
         </div>
       `).join("");
 
-      // Render Tabel Desktop
       desktopBody.innerHTML = filtered.map((item) => `
         <tr class="hover:bg-slate-50 transition">
           <td class="py-3.5 px-4">
@@ -1645,7 +1596,7 @@
     }
 
     // =========================================================================
-    // 10. MODAL EDIT SALDO & HAPUS ITEM (OPTIMISTIC UI 0MS)
+    // 10. MODAL EDIT SALDO & HAPUS ITEM
     // =========================================================================
     function openEditModal(id) {
       const target = allSaldo.find((x) => String(x.id) === String(id));
@@ -1695,7 +1646,6 @@
         return;
       }
 
-      // Validasi Unique Bank
       const duplicateBank = findExistingByBank(newAkun, id);
       if (duplicateBank) {
         showToast(`Gagal: Akun "${duplicateBank.akun}" sudah ada! Pilih nama lain atau edit akun tersebut.`);
@@ -1712,7 +1662,6 @@
         catatan: newCatatan
       });
 
-      // Optimistic UI 0ms
       allSaldo = allSaldo.map((item) => (String(item.id) === String(id) ? updatedItem : item));
       saveToLocalCache();
       populateInputAkunDropdown();
@@ -1720,7 +1669,6 @@
       closeEditModal();
       showToast(`Perubahan saldo ${newAkun} (${formatRupiah(newNominal)}) tersimpan!`);
 
-      // Kirim ke Google Apps Script di latar belakang
       postToAppsScriptBackground({
         action: "update",
         id: id,
@@ -1765,7 +1713,7 @@
     }
 
     // =========================================================================
-    // 11. INISIALISASI HALAMAN (RENDER MILIDETIK KE-0 + BACKGROUND SYNC)
+    // 11. INISIALISASI HALAMAN
     // =========================================================================
     function refreshAllViews() {
       populateMonitoringFilters();
@@ -1774,7 +1722,6 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
-      // 1. Muat URL dari localStorage atau gunakan DEFAULT_SCRIPT_URL
       try {
         const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
         if (savedUrl && savedUrl.trim().startsWith("https://")) {
@@ -1787,7 +1734,6 @@
         scriptUrl = DEFAULT_SCRIPT_URL;
       }
 
-      // 2. Render data dari localStorage di milidetik ke-0 tanpa memblokir layar
       loadFromLocalCache();
       populateInputAkunDropdown();
 
@@ -1797,7 +1743,6 @@
       updateSortIndicators();
       refreshAllViews();
 
-      // 3. Jalankan sinkronisasi Google Sheets di latar belakang secara halus
       syncFromGoogleSheets(false);
     });
   </script>
