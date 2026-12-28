@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Drive Link Scraper (Massal)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- Toast / Message Box Container (Tanpa alert) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <!-- Header -->
+    <header class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="folder-search-2" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900">Google Drive Link Scraper (Massal)</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Ekstrak semua link file &amp; sub-folder secara rekursif menjadi file <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">hasil_link.txt</code></p>
+        </div>
+      </div>
+      <div id="statusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 self-start sm:self-center">
+        <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+        <span>Siap</span>
+      </div>
+    </header>
+
+    <!-- Form Input -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+      <!-- Folder Links / IDs Input -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="folderInput" class="block text-xs font-semibold text-slate-700">
+            Link atau ID Folder Google Drive (Bisa Lebih dari 1)
+          </label>
+          <button
+            id="clearInputBtn"
+            type="button"
+            class="px-3 py-1 text-[11px] font-medium rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 transition shrink-0"
+          >
+            Bersihkan Input
+          </button>
+        </div>
+        <textarea
+          id="folderInput"
+          rows="4"
+          placeholder="Tempel link atau ID folder di sini. Bisa dipisah koma (,) atau per baris baru...&#10;Contoh:&#10;https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUvWxYz&#10;1ZyXwVuTsRqPoNmLkJiHgFeDcBa"
+          class="w-full p-3 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono transition"
+        ></textarea>
+        <p class="text-[11px] text-slate-400 mt-1">
+          Pastikan folder Google Drive yang dipindai sudah disetel akses baginya ke <strong>Anyone with the link (Viewer)</strong>. Format hasil: <code class="bg-slate-100 px-1 rounded text-slate-600">File|Link</code>
+        </p>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="text-xs text-slate-500">
+          Target terdeteksi: <span id="detectedCount" class="font-bold text-slate-800 tabular-nums">0</span> folder unik
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            id="stopBtn"
+            type="button"
+            disabled
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-40 disabled:pointer-events-none transition"
+          >
+            <i data-lucide="square" class="w-4 h-4"></i>
+            <span>Hentikan</span>
+          </button>
+          <button
+            id="startBtn"
+            type="button"
+            class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-sm disabled:opacity-50 transition"
+          >
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Mulai Scraping</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ringkasan Statistik -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Target Folder</p>
+        <p id="statTargets" class="text-xl font-bold text-slate-900 mt-1 tabular-nums">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Folder Ditemukan</p>
+        <p id="statFolders" class="text-xl font-bold text-blue-600 mt-1 tabular-nums">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">File Ditemukan</p>
+        <p id="statFiles" class="text-xl font-bold text-emerald-600 mt-1 tabular-nums">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Error API</p>
+        <p id="statErrors" class="text-xl font-bold text-rose-600 mt-1 tabular-nums">0</p>
+      </div>
+    </section>
+
+    <!-- Panel Hasil & Log -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4 text-slate-600"></i>
+          <h2 class="text-xs sm:text-sm font-semibold text-slate-800">Hasil Scraping (<span class="font-mono text-slate-600">hasil_link.txt</span>)</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="copyBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 transition"
+          >
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Salin Hasil</span>
+          </button>
+          <button
+            id="downloadBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm disabled:opacity-40 transition"
+          >
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Download .txt</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Teks Output -->
+      <div class="p-4">
+        <pre
+          id="outputArea"
+          class="w-full h-80 sm:h-96 overflow-auto p-4 rounded-xl bg-slate-900 text-slate-100 text-[11px] sm:text-xs font-mono leading-relaxed whitespace-pre-wrap break-words"
+        >Menunggu proses dimulai...</pre>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI INTERNAL (API Key disembunyikan dari tampilan UI)
+    // =========================================================================
+    const GOOGLE_DRIVE_API_KEY = "AIzaSyCFuqYEjLoCt46aIju9BCLS5nH1VVR1sn8";
+
+    // =========================================================================
+    // REFERENSI ELEMEN & STATE
+    // =========================================================================
+    const el = (id) => document.getElementById(id);
+
+    const state = {
+      isRunning: false,
+      shouldStop: false,
+      outputText: "",
+      stats: {
+        targets: 0,
+        folders: 0,
+        files: 0,
+        errors: 0
+      }
+    };
+
+    // =========================================================================
+    // HELPER UI (Toast, Status, Statistik)
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const container = el("toastContainer");
+      const toast = document.createElement("div");
+      const colors = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-rose-600 text-white",
+        warning: "bg-amber-600 text-white",
+        info: "bg-slate-800 text-white"
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-medium pointer-events-auto transition-all duration-300`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(8px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function setStatus(text, tone = "idle") {
+      const badge = el("statusBadge");
+      const tones = {
+        idle: { bg: "bg-slate-100 text-slate-600", dot: "bg-slate-400" },
+        running: { bg: "bg-blue-50 text-blue-700", dot: "bg-blue-600 animate-pulse" },
+        done: { bg: "bg-emerald-50 text-emerald-700", dot: "bg-emerald-600" },
+        error: { bg: "bg-rose-50 text-rose-700", dot: "bg-rose-600" }
+      };
+      const t = tones[tone] || tones.idle;
+      badge.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium self-start sm:self-center ${t.bg}`;
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full ${t.dot}"></span><span>${text}</span>`;
+    }
+
+    function updateStatsUI() {
+      el("statTargets").textContent = state.stats.targets.toLocaleString("id-ID");
+      el("statFolders").textContent = state.stats.folders.toLocaleString("id-ID");
+      el("statFiles").textContent = state.stats.files.toLocaleString("id-ID");
+      el("statErrors").textContent = state.stats.errors.toLocaleString("id-ID");
+    }
+
+    function appendOutput(text) {
+      state.outputText += text;
+      const area = el("outputArea");
+      area.textContent = state.outputText;
+      area.scrollTop = area.scrollHeight;
+    }
+
+    // =========================================================================
+    // PARSING FOLDER ID (Sama seperti fungsi di Python)
+    // =========================================================================
+    function extractFolderId(inputStr) {
+      const match = inputStr.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (match) {
+        return match[1];
+      }
+      return inputStr.trim();
+    }
+
+    function parseMultipleInputs(rawText) {
+      const lines = rawText.split(/\r?\n/);
+      const folderIds = [];
+      const seen = new Set();
+
+      for (const line of lines) {
+        const parts = line.split(/[,\s]+/).map(p => p.trim()).filter(Boolean);
+        for (const part of parts) {
+          const fid = extractFolderId(part);
+          if (fid && !seen.has(fid)) {
+            seen.add(fid);
+            folderIds.push({ raw: part, id: fid });
+          }
+        }
+      }
+      return folderIds;
+    }
+
+    // =========================================================================
+    // GOOGLE DRIVE API V3 REKURSIF
+    // =========================================================================
+    async function listFolderRecursive(apiKey, folderId, indent = 0) {
+      if (state.shouldStop) return;
+
+      const query = `'${folderId}' in parents and trashed = false`;
+      const fields = "nextPageToken, files(id, name, mimeType, webViewLink)";
+      let pageToken = null;
+      const items = [];
+
+      // Perulangan pagination untuk mengatasi batasan 100 file
+      while (true) {
+        if (state.shouldStop) return;
+
+        const params = new URLSearchParams({
+          q: query,
+          spaces: "drive",
+          fields: fields,
+          pageSize: "100",
+          key: apiKey
+        });
+        if (pageToken) {
+          params.set("pageToken", pageToken);
+        }
+
+        const url = `https://www.googleapis.com/drive/v3/files?${params.toString()}`;
+
+        try {
+          const res = await fetch(url);
+          if (!res.ok) {
+            let errDetail = `HTTP ${res.status}`;
+            try {
+              const errJson = await res.json();
+              if (errJson.error && errJson.error.message) {
+                errDetail += ` - ${errJson.error.message}`;
+              }
+            } catch (_) {}
+            throw new Error(errDetail);
+          }
+
+          const data = await res.json();
+          if (Array.isArray(data.files)) {
+            items.push(...data.files);
+          }
+          pageToken = data.nextPageToken || null;
+          if (!pageToken) break;
+        } catch (err) {
+          state.stats.errors++;
+          updateStatsUI();
+          appendOutput(`[ERROR TERDETEKSI] Gagal mengakses API untuk Folder ID ${folderId}: ${err.message}\n`);
+          break;
+        }
+      }
+
+      // Cetak & proses semua item yang ditemukan
+      for (const item of items) {
+        if (state.shouldStop) return;
+
+        const prefix = "  ".repeat(indent);
+        const itemName = item.name || "Tanpa Nama";
+        const itemType = item.mimeType || "";
+        const itemLink = item.webViewLink || "N/A";
+
+        if (itemType === "application/vnd.google-apps.folder") {
+          state.stats.folders++;
+          updateStatsUI();
+
+          // Rekursi masuk ke dalam sub-folder
+          await listFolderRecursive(apiKey, item.id, indent + 1);
+        } else {
+          state.stats.files++;
+          updateStatsUI();
+          const safeName = itemName.replace(/\|/g, " ").trim();
+          appendOutput(`${safeName}|${itemLink}\n`);
+        }
+      }
+    }
+
+    // =========================================================================
+    // EKSEKUSI UTAMA
+    // =========================================================================
+    async function startScraping() {
+      const apiKey = GOOGLE_DRIVE_API_KEY;
+      const rawText = el("folderInput").value;
+
+      if (!apiKey) {
+        showToast("API Key tidak tersedia!", "error");
+        return;
+      }
+
+      const targets = parseMultipleInputs(rawText);
+      if (targets.length === 0) {
+        showToast("Masukkan minimal 1 Link atau ID Folder Google Drive!", "warning");
+        return;
+      }
+
+      // Reset state
+      state.isRunning = true;
+      state.shouldStop = false;
+      state.outputText = "";
+      state.stats = { targets: targets.length, folders: 0, files: 0, errors: 0 };
+      updateStatsUI();
+
+      el("outputArea").textContent = "";
+      el("startBtn").disabled = true;
+      el("stopBtn").disabled = false;
+      el("copyBtn").disabled = true;
+      el("downloadBtn").disabled = true;
+      setStatus(`Memproses ${targets.length} folder...`, "running");
+
+      appendOutput("File|Link\n");
+
+      for (let i = 0; i < targets.length; i++) {
+        if (state.shouldStop) {
+          showToast("Proses dihentikan oleh pengguna.", "warning");
+          break;
+        }
+        const target = targets[i];
+        await listFolderRecursive(apiKey, target.id, 0);
+      }
+
+      if (!state.shouldStop) {
+        setStatus("Selesai", state.stats.errors > 0 ? "error" : "done");
+        showToast("Scraping selesai! Anda bisa mengunduh atau menyalin hasilnya.", "success");
+      } else {
+        setStatus("Dihentikan", "idle");
+      }
+
+      state.isRunning = false;
+      el("startBtn").disabled = false;
+      el("stopBtn").disabled = true;
+      const hasOutput = state.outputText.length > 0;
+      el("copyBtn").disabled = !hasOutput;
+      el("downloadBtn").disabled = !hasOutput;
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    el("folderInput").addEventListener("input", () => {
+      const targets = parseMultipleInputs(el("folderInput").value);
+      el("detectedCount").textContent = targets.length.toLocaleString("id-ID");
+    });
+
+    el("clearInputBtn").addEventListener("click", () => {
+      el("folderInput").value = "";
+      el("detectedCount").textContent = "0";
+      el("folderInput").focus();
+    });
+
+    el("startBtn").addEventListener("click", startScraping);
+
+    el("stopBtn").addEventListener("click", () => {
+      if (state.isRunning) {
+        state.shouldStop = true;
+        el("stopBtn").disabled = true;
+      }
+    });
+
+    // Salin ke clipboard (menggunakan document.execCommand agar aman di iframe)
+    el("copyBtn").addEventListener("click", () => {
+      if (!state.outputText) return;
+      const temp = document.createElement("textarea");
+      temp.value = state.outputText;
+      temp.style.position = "fixed";
+      temp.style.left = "-9999px";
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand("copy");
+        showToast("Hasil berhasil disalin ke clipboard!", "success");
+      } catch (err) {
+        showToast("Gagal menyalin teks.", "error");
+      }
+      document.body.removeChild(temp);
+    });
+
+    // Download hasil_link.txt
+    el("downloadBtn").addEventListener("click", () => {
+      if (!state.outputText) return;
+      const blob = new Blob([state.outputText], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "hasil_link.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("File hasil_link.txt berhasil diunduh!", "success");
+    });
+
+    // Inisialisasi ikon Lucide
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
