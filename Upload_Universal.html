@@ -1165,6 +1165,94 @@
       });
     }
 
+    // Event Listener: Pencarian di Preview
+    if (el.previewSearchInput) {
+      el.previewSearchInput.addEventListener("input", renderPreview);
+    }
+
+    // Event Listener: Tombol Replace & Modal Konfirmasi
+    if (el.btnReplaceAll) {
+      el.btnReplaceAll.addEventListener("click", openConfirmModal);
+    }
+    if (el.btnConfirmCancel && el.confirmModal) {
+      el.btnConfirmCancel.addEventListener("click", () => el.confirmModal.classList.add("hidden"));
+    }
+    if (el.confirmModal) {
+      el.confirmModal.addEventListener("click", (e) => {
+        if (e.target === el.confirmModal) el.confirmModal.classList.add("hidden");
+      });
+    }
+    if (el.btnConfirmProceed) {
+      el.btnConfirmProceed.addEventListener("click", executeReplaceAll);
+    }
+    if (el.btnCancelUpload) {
+      el.btnCancelUpload.addEventListener("click", () => {
+        state.cancelRequested = true;
+      });
+    }
+
+    // Event Listener: Modal Tambah Spreadsheet ke Master (Wajib Kode)
+    const closeAddMaster = () => {
+      if (el.addMasterModal) el.addMasterModal.classList.add("hidden");
+    };
+    if (el.btnOpenAddMaster && el.addMasterModal) {
+      el.btnOpenAddMaster.addEventListener("click", () => {
+        if (el.addMasterForm) el.addMasterForm.reset();
+        el.addMasterModal.classList.remove("hidden");
+        if (el.newMasterName) el.newMasterName.focus();
+      });
+    }
+    if (el.btnCloseAddMaster) el.btnCloseAddMaster.addEventListener("click", closeAddMaster);
+    if (el.btnCancelAddMaster) el.btnCancelAddMaster.addEventListener("click", closeAddMaster);
+    if (el.addMasterModal) {
+      el.addMasterModal.addEventListener("click", (e) => {
+        if (e.target === el.addMasterModal) closeAddMaster();
+      });
+    }
+    if (el.addMasterForm) {
+      el.addMasterForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = (el.newMasterName?.value || "").trim();
+        const url = (el.newMasterUrl?.value || "").trim();
+        const note = (el.newMasterNote?.value || "").trim();
+        const code = (el.newMasterCode?.value || "").trim();
+
+        if (!name || !url || !code) {
+          showToast("Nama, Link/ID Spreadsheet, dan Kode Akses wajib diisi.", "warning");
+          return;
+        }
+
+        if (el.btnSubmitAddMaster) el.btnSubmitAddMaster.disabled = true;
+        try {
+          const res = await fetch(DEFAULT_WEBAPP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "add_spreadsheet",
+              name,
+              url,
+              note,
+              code
+            })
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || "Gagal menambahkan ke Master.");
+          }
+          showToast(data.message || "Spreadsheet berhasil ditambahkan!", "success");
+          closeAddMaster();
+          await loadRegistryList(false);
+          if (data.item && data.item.id && el.spreadsheetSelect) {
+            el.spreadsheetSelect.value = data.item.id;
+          }
+        } catch (err) {
+          showToast(err.message, "error");
+        } finally {
+          if (el.btnSubmitAddMaster) el.btnSubmitAddMaster.disabled = false;
+        }
+      });
+    }
+
     // Otomatis muat daftar dari Master Spreadsheet saat halaman dibuka
     window.addEventListener("DOMContentLoaded", () => {
       if (typeof lucide !== "undefined") lucide.createIcons();
