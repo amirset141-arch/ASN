@@ -481,7 +481,7 @@
       let match = state.sheets.find(s => s.name.trim().toLowerCase() === excelName && excelName);
       if (!match) match = state.sheets.find(s => s.name.trim().toLowerCase() === baseName);
       if (!match) match = state.sheets.find(s => baseName.includes(s.name.trim().toLowerCase()) || s.name.trim().toLowerCase().includes(baseName));
-      return match ? match.name : state.sheets[0].name;
+      return match ? match.name : "";
     }
 
     function detectDelimiter(text) {
@@ -645,7 +645,7 @@
     function validateItemStructure(item) {
       const targetName = getEffectiveTargetSheet(item);
       if (!targetName) {
-        return { valid: false, reason: "Nama sheet target belum dipilih.", missing: [], extra: [], targetCount: 0, fileCount: 0 };
+        return { valid: false, isUnselected: true, reason: "Pilih sheet target terlebih dahulu.", missing: [], extra: [], targetCount: 0, fileCount: 0 };
       }
 
       const targetMeta = state.sheets.find(s => s.name === targetName);
@@ -707,11 +707,20 @@
         return;
       }
 
-      const invalidCount = state.queue.filter(item => item.parsedRows.length > 0 && !validateItemStructure(item).valid).length;
+      const invalidCount = state.queue.filter(item => {
+        if (item.parsedRows.length === 0) return false;
+        const c = validateItemStructure(item);
+        return !c.valid && !c.isUnselected;
+      }).length;
+      const unselectedCount = state.queue.filter(item => item.parsedRows.length > 0 && validateItemStructure(item).isUnselected).length;
       if (el.queueSummaryText) {
-        el.queueSummaryText.innerHTML = invalidCount > 0
-          ? `${state.queue.length} file dalam antrean • <span class="text-rose-600 font-semibold">${invalidCount} file ditolak (struktur beda)</span>`
-          : `${state.queue.length} file dalam antrean • <span class="text-emerald-600 font-semibold">Semua siap</span>`;
+        if (invalidCount > 0) {
+          el.queueSummaryText.innerHTML = `${state.queue.length} file dalam antrean • <span class="text-rose-600 font-semibold">${invalidCount} file ditolak (struktur beda)</span>`;
+        } else if (unselectedCount > 0) {
+          el.queueSummaryText.innerHTML = `${state.queue.length} file dalam antrean • <span class="text-amber-600 font-semibold">${unselectedCount} file belum pilih sheet target</span>`;
+        } else {
+          el.queueSummaryText.innerHTML = `${state.queue.length} file dalam antrean • <span class="text-emerald-600 font-semibold">Semua siap</span>`;
+        }
       }
       if (el.btnReplaceAllLabel) {
         el.btnReplaceAllLabel.textContent = state.queue.length > 1
@@ -724,9 +733,11 @@
         const isActive = state.activePreviewId === item.id;
         const maxCols = item.parsedRows.reduce((m, r) => Math.max(m, r.length), 0);
         const structCheck = item.parsedRows.length > 0 ? validateItemStructure(item) : { valid: true };
-        const targetOptions = state.sheets.map(s =>
-          `<option value="${escapeHtml(s.name)}" ${item.targetSheet === s.name ? "selected" : ""}>${escapeHtml(s.name)}</option>`
-        ).join("") + `<option value="__CUSTOM__" ${item.targetSheet === "__CUSTOM__" ? "selected" : ""}>+ Nama Sheet Kustom...</option>`;
+        const isMismatch = !structCheck.valid && !structCheck.isUnselected;
+        const targetOptions = `<option value="" ${!item.targetSheet ? "selected" : ""}>-- Pilih Sheet Target --</option>` +
+          state.sheets.map(s =>
+            `<option value="${escapeHtml(s.name)}" ${item.targetSheet === s.name ? "selected" : ""}>${escapeHtml(s.name)}</option>`
+          ).join("") + `<option value="__CUSTOM__" ${item.targetSheet === "__CUSTOM__" ? "selected" : ""}>+ Nama Sheet Kustom...</option>`;
 
         let statusBadge = "";
         if (item.status === "uploading") {
@@ -735,17 +746,19 @@
           statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700">${escapeHtml(item.statusText || "Selesai")}</span>`;
         } else if (item.status === "error") {
           statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-100 text-rose-700">${escapeHtml(item.statusText || "Error")}</span>`;
-        } else if (!structCheck.valid) {
+        } else if (structCheck.isUnselected) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 border border-amber-200">Pilih Sheet Target</span>`;
+        } else if (isMismatch) {
           statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-200">Struktur Beda (Ditolak)</span>`;
         } else if (item.parsedRows.length > 0 && !structCheck.isNewOrEmpty) {
           statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700">Header Cocok</span>`;
         }
 
         return `
-          <div class="rounded-xl border p-3.5 transition ${!structCheck.valid ? "border-rose-300 bg-rose-50/40" : (isActive ? "border-emerald-500 bg-emerald-50/30 shadow-xs" : "border-slate-200 bg-slate-50")}" data-item-id="${item.id}">
+          <div class="rounded-xl border p-3.5 transition ${isMismatch ? "border-rose-300 bg-rose-50/40" : (isActive ? "border-emerald-500 bg-emerald-50/30 shadow-xs" : "border-slate-200 bg-slate-50")}" data-item-id="${item.id}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div class="flex items-center gap-2 min-w-0 flex-wrap">
-                <span class="w-5 h-5 rounded-md ${!structCheck.valid ? "bg-rose-200 text-rose-800" : "bg-slate-200 text-slate-700"} text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <span class="w-5 h-5 rounded-md ${isMismatch ? "bg-rose-200 text-rose-800" : "bg-slate-200 text-slate-700"} text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
                 <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.file.name)}</p>
                 <span class="text-xs text-slate-500 shrink-0">${item.parsedRows.length.toLocaleString("id-ID")} brs • ${maxCols} kol</span>
                 ${statusBadge}
@@ -826,7 +839,11 @@
 
       if (el.validationBox && item.parsedRows.length > 0) {
         const check = validateItemStructure(item);
-        if (check.isNewOrEmpty) {
+        if (check.isUnselected) {
+          el.validationBox.classList.remove("hidden");
+          el.validationBox.className = "rounded-xl p-3.5 border text-xs bg-amber-50 border-amber-200 text-amber-800";
+          el.validationBox.innerHTML = `<strong>Pilih Sheet Target:</strong> Silakan pilih <strong>Sheet Target di Spreadsheet</strong> pada kartu file di atas untuk memvalidasi kesesuaian header.`;
+        } else if (check.isNewOrEmpty) {
           el.validationBox.classList.add("hidden");
         } else if (check.valid) {
           el.validationBox.classList.remove("hidden");
