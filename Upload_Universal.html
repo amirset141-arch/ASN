@@ -1155,76 +1155,12 @@
         const item = state.queue.find(q => q.id === id);
         if (!item) return;
 
-        if (field === "customSheetName") item.customSheetName = e.target.value;
-        if (field === "skipRows") item.skipRows = Math.max(0, parseInt(e.target.value || "0", 10));
-        renderQueue();
-        if (state.activePreviewId === id) renderPreview();
-      });
-    }
-
-    if (el.previewSearchInput) el.previewSearchInput.addEventListener("input", renderPreview);
-    if (el.btnReplaceAll) el.btnReplaceAll.addEventListener("click", openConfirmModal);
-    if (el.btnConfirmCancel) el.btnConfirmCancel.addEventListener("click", () => { if (el.confirmModal) el.confirmModal.classList.add("hidden"); });
-    if (el.btnConfirmProceed) el.btnConfirmProceed.addEventListener("click", executeReplaceAll);
-    if (el.btnCancelUpload) el.btnCancelUpload.addEventListener("click", () => { state.cancelRequested = true; });
-
-    // Modal Tambah Spreadsheet ke Master
-    function closeAddMasterModal() {
-      if (el.addMasterModal) el.addMasterModal.classList.add("hidden");
-      if (el.addMasterForm) el.addMasterForm.reset();
-    }
-
-    if (el.btnOpenAddMaster) {
-      el.btnOpenAddMaster.addEventListener("click", () => {
-        if (el.addMasterModal) el.addMasterModal.classList.remove("hidden");
-        if (el.newMasterName) el.newMasterName.focus();
-      });
-    }
-    if (el.btnCloseAddMaster) el.btnCloseAddMaster.addEventListener("click", closeAddMasterModal);
-    if (el.btnCancelAddMaster) el.btnCancelAddMaster.addEventListener("click", closeAddMasterModal);
-
-    if (el.addMasterForm) {
-      el.addMasterForm.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const name = el.newMasterName.value.trim();
-        const url = el.newMasterUrl.value.trim();
-        const note = el.newMasterNote.value.trim();
-        const code = el.newMasterCode.value.trim();
-
-        if (!code) {
-          showToast("Kode akses wajib diisi!", "warning");
-          el.newMasterCode.focus();
-          return;
-        }
-
-        if (el.btnSubmitAddMaster) el.btnSubmitAddMaster.disabled = true;
-        try {
-          const res = await fetch(DEFAULT_WEBAPP_URL, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              action: "add_spreadsheet",
-              name: name,
-              url: url,
-              note: note,
-              code: code
-            })
-          });
-          const data = await res.json();
-          if (!data || !data.ok) {
-            throw new Error((data && data.error) || "Gagal menambahkan spreadsheet.");
-          }
-
-          showToast(`"${name}" berhasil ditambahkan ke Master!`, "success");
-          closeAddMasterModal();
-          await loadRegistryList(false);
-          if (data.item && data.item.id && el.spreadsheetSelect) {
-            el.spreadsheetSelect.value = data.item.id;
-          }
-        } catch (err) {
-          showToast(err.message, "error");
-        } finally {
-          if (el.btnSubmitAddMaster) el.btnSubmitAddMaster.disabled = false;
+        if (field === "customSheetName") {
+          item.customSheetName = e.target.value;
+          if (state.activePreviewId === id) renderPreview();
+        } else if (field === "skipRows") {
+          item.skipRows = Math.max(0, parseInt(e.target.value || "0", 10));
+          if (state.activePreviewId === id) renderPreview();
         }
       });
     }
