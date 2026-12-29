@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Sheet Replacer — Multi-File</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .drop-active { border-color: #2563eb !important; background-color: #eff6ff !important; }
+    .scrollbar-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="sheet" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">Universal Sheet Replacer</h1>
+          <p class="text-xs text-slate-500 truncate">Target: <span id="headerTargetTitle" class="font-medium text-slate-700">Belum ada spreadsheet dimuat</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <a id="btnOpenMaster" href="https://docs.google.com/spreadsheets/d/1PF0oxJLkHHhVJ-r6kZzv9TPkRSH9VEDRMx7tYx1ovG4/edit" target="_blank" rel="noopener noreferrer"
+           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
+          <i data-lucide="table" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Buka Master List</span>
+        </a>
+        <a id="btnOpenSpreadsheet" href="#" target="_blank" rel="noopener noreferrer"
+           class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
+          <i data-lucide="external-link" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Buka Google Sheet</span>
+        </a>
+        <button id="btnRefreshRegistry" type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition shadow-sm">
+          <i data-lucide="database" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Refresh List</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5 flex-1">
+
+    <!-- Step 1: Koneksi Universal & Load Spreadsheet -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">1</span>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Koneksi Apps Script &amp; Spreadsheet Target</h2>
+        </div>
+        <span id="connStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span>Belum dimuat</span>
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+        <div class="lg:col-span-7">
+          <label for="spreadsheetSelect" class="block text-xs font-medium text-slate-600 mb-1">Pilih Spreadsheet dari Daftar Master</label>
+          <select id="spreadsheetSelect"
+                  class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 font-medium text-slate-800">
+            <option value="">-- Muat daftar dari Master Web App --</option>
+          </select>
+        </div>
+        <div class="lg:col-span-3">
+          <button id="btnLoadSpreadsheet" type="button"
+                  class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium transition shadow-sm">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+            <span>Load Sheet</span>
+          </button>
+        </div>
+        <div class="lg:col-span-2">
+          <button id="btnOpenAddMaster" type="button"
+                  class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 text-sm font-medium transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loaded Sheets Summary -->
+      <div id="loadedSheetsBox" class="hidden bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-700" id="loadedSheetsTitle">Daftar Sheet Terdeteksi</span>
+          <span class="text-xs text-slate-500" id="loadedSheetsMeta"></span>
+        </div>
+        <div id="loadedSheetsChips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- Step 2: Upload 1 atau Banyak File CSV / Excel -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">2</span>
+          <h2 class="text-sm sm:text-base font-semibold text-slate-900">Upload File (Bisa Lebih dari 1 File)</h2>
+        </div>
+        <button id="btnClearAllFiles" type="button" class="hidden text-xs font-medium text-rose-600 hover:text-rose-700 inline-flex items-center gap-1">
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Hapus Semua File</span>
+        </button>
+      </div>
+
+      <!-- Drop Zone -->
+      <div id="dropZone"
+           class="border-2 border-dashed border-slate-300 rounded-2xl p-6 sm:p-7 text-center cursor-pointer hover:border-emerald-500 hover:bg-emerald-50/40 transition">
+        <input id="fileInput" type="file" multiple accept=".csv,.tsv,.txt,.xlsx,.xls" class="hidden" />
+        <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-2.5">
+          <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+        </div>
+        <p class="text-sm font-semibold text-slate-800">Klik untuk pilih 1 atau beberapa file, atau seret &amp; lepas ke sini</p>
+        <p class="text-xs text-slate-500 mt-1">Mendukung <span class="font-medium">.CSV, .TSV, .TXT, .XLSX, .XLS</span> • Setiap file bisa diarahkan ke sheet target yang berbeda</p>
+      </div>
+
+      <!-- Queue List -->
+      <div id="fileQueueContainer" class="hidden space-y-3">
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="queueSummaryText" class="font-medium text-slate-700">0 file dalam antrean</span>
+          <span>Klik tombol <strong>Preview</strong> pada file untuk melihat isi &amp; validasi header</span>
+        </div>
+        <div id="fileQueueList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- Step 3: Preview Data & Eksekusi Replace -->
+    <section id="previewSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center shrink-0">3</span>
+          <div class="min-w-0">
+            <h2 class="text-sm sm:text-base font-semibold text-slate-900 truncate">Preview Data &amp; Eksekusi Replace</h2>
+            <p id="previewTargetInfo" class="text-xs text-slate-500 truncate">-</p>
+          </div>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="previewSearchInput" type="text" placeholder="Cari di preview..."
+                 class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <!-- Validation Box for Active Preview Item -->
+      <div id="validationBox" class="hidden rounded-xl p-3.5 border text-xs space-y-1"></div>
+
+      <!-- Preview Table -->
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <div class="overflow-x-auto max-h-80 scrollbar-thin">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="previewThead" class="bg-slate-100 text-slate-700 sticky top-0 z-10"></thead>
+            <tbody id="previewTbody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+        <div class="bg-slate-50 px-3 py-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <span id="previewCaption">Menampilkan maksimal 50 baris pertama</span>
+          <span>Batch upload: 2.000 baris / permintaan</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div id="progressWrap" class="hidden space-y-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
+        <div class="flex items-center justify-between text-xs font-medium text-slate-700">
+          <span id="progressLabel">Mempersiapkan upload...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+          <div id="progressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <p class="text-xs text-slate-500">
+          Pastikan setiap file memiliki struktur header yang cocok dengan sheet target.
+        </p>
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+          <button id="btnCancelUpload" type="button" class="hidden px-4 py-2.5 rounded-xl border border-rose-300 text-rose-700 hover:bg-rose-50 text-sm font-medium transition">
+            Batalkan
+          </button>
+          <button id="btnReplaceAll" type="button"
+                  class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="replace" class="w-4 h-4"></i>
+            <span id="btnReplaceAllLabel">Replace Semua File Sekarang</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="text-base font-bold text-slate-900">Konfirmasi Replace Sheet</h3>
+          <div id="confirmMessage" class="text-xs sm:text-sm text-slate-600 mt-1 space-y-2 max-h-60 overflow-y-auto scrollbar-thin"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btnConfirmCancel" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">
+          Batal
+        </button>
+        <button id="btnConfirmProceed" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+          Ya, Replace Sekarang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Master Spreadsheet Modal (Wajib Kode) -->
+  <div id="addMasterModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Tambah Spreadsheet Master</h3>
+        </div>
+        <button id="btnCloseAddMaster" type="button" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="addMasterForm" class="space-y-3">
+        <div>
+          <label for="newMasterName" class="block text-xs font-medium text-slate-700 mb-1">Nama Spreadsheet <span class="text-rose-500">*</span></label>
+          <input id="newMasterName" type="text" required placeholder="Contoh: SALES HARIAN CABANG"
+                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="newMasterUrl" class="block text-xs font-medium text-slate-700 mb-1">Link / ID Google Spreadsheet <span class="text-rose-500">*</span></label>
+          <input id="newMasterUrl" type="text" required placeholder="https://docs.google.com/spreadsheets/d/..."
+                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label for="newMasterCode" class="block text-xs font-medium text-slate-700 mb-1">Kode Akses (Wajib) <span class="text-rose-500">*</span></label>
+          <input id="newMasterCode" type="password" required placeholder="Masukkan kode rahasia"
+                 class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btnCancelAddMaster" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">
+            Batal
+          </button>
+          <button id="btnSubmitAddMaster" type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-sm font-semibold transition">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan ke Master</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script>
+    const MASTER_SPREADSHEET_ID = "1xCMajhoi68L9ZjWp8znsI88UJApZ2-Ro5QBR2dDseOM";
+    const DEFAULT_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxNcIKtupIdzQJZTe_KnS9ROhDWvtm3ZPlJRtlGt0SRA9qZyW37KGmtA9UE9peVsCMf/exec";
+    const CHUNK_SIZE = 2000;
+
+    // Inisialisasi State
+    const state = {
+      webAppUrl: DEFAULT_WEBAPP_URL,
+      registry: [],
+      spreadsheetId: "",
+      spreadsheetTitle: "",
+      sheets: [],
+      queue: [],
+      activePreviewId: null,
+      isUploading: false,
+      cancelRequested: false
+    };
+
+    const el = {
+      headerTargetTitle: document.getElementById("headerTargetTitle"),
+      btnOpenSpreadsheet: document.getElementById("btnOpenSpreadsheet"),
+      btnRefreshRegistry: document.getElementById("btnRefreshRegistry"),
+      connStatusBadge: document.getElementById("connStatusBadge"),
+      spreadsheetSelect: document.getElementById("spreadsheetSelect"),
+      btnLoadSpreadsheet: document.getElementById("btnLoadSpreadsheet"),
+      loadedSheetsBox: document.getElementById("loadedSheetsBox"),
+      loadedSheetsTitle: document.getElementById("loadedSheetsTitle"),
+      loadedSheetsMeta: document.getElementById("loadedSheetsMeta"),
+      loadedSheetsChips: document.getElementById("loadedSheetsChips"),
+      dropZone: document.getElementById("dropZone"),
+      fileInput: document.getElementById("fileInput"),
+      btnClearAllFiles: document.getElementById("btnClearAllFiles"),
+      fileQueueContainer: document.getElementById("fileQueueContainer"),
+      queueSummaryText: document.getElementById("queueSummaryText"),
+      fileQueueList: document.getElementById("fileQueueList"),
+      previewSection: document.getElementById("previewSection"),
+      previewTargetInfo: document.getElementById("previewTargetInfo"),
+      previewSearchInput: document.getElementById("previewSearchInput"),
+      validationBox: document.getElementById("validationBox"),
+      previewThead: document.getElementById("previewThead"),
+      previewTbody: document.getElementById("previewTbody"),
+      previewCaption: document.getElementById("previewCaption"),
+      progressWrap: document.getElementById("progressWrap"),
+      progressLabel: document.getElementById("progressLabel"),
+      progressPercent: document.getElementById("progressPercent"),
+      progressBar: document.getElementById("progressBar"),
+      btnReplaceAll: document.getElementById("btnReplaceAll"),
+      btnReplaceAllLabel: document.getElementById("btnReplaceAllLabel"),
+      btnCancelUpload: document.getElementById("btnCancelUpload"),
+      confirmModal: document.getElementById("confirmModal"),
+      confirmMessage: document.getElementById("confirmMessage"),
+      btnConfirmCancel: document.getElementById("btnConfirmCancel"),
+      btnConfirmProceed: document.getElementById("btnConfirmProceed"),
+      btnOpenAddMaster: document.getElementById("btnOpenAddMaster"),
+      addMasterModal: document.getElementById("addMasterModal"),
+      btnCloseAddMaster: document.getElementById("btnCloseAddMaster"),
+      btnCancelAddMaster: document.getElementById("btnCancelAddMaster"),
+      addMasterForm: document.getElementById("addMasterForm"),
+      newMasterName: document.getElementById("newMasterName"),
+      newMasterUrl: document.getElementById("newMasterUrl"),
+      newMasterNote: document.getElementById("newMasterNote"),
+      newMasterCode: document.getElementById("newMasterCode"),
+      btnSubmitAddMaster: document.getElementById("btnSubmitAddMaster"),
+      toastContainer: document.getElementById("toastContainer")
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(message, type = "info") {
+      if (!el.toastContainer) return;
+      const colors = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-rose-600 text-white",
+        warning: "bg-amber-500 text-white",
+        info: "bg-slate-800 text-white"
+      };
+      const toast = document.createElement("div");
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-opacity duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      el.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    function updateConnectionBadge(connected, label) {
+      if (!el.connStatusBadge) return;
+      if (connected) {
+        el.connStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
+        el.connStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${escapeHtml(label)}</span>`;
+      } else {
+        el.connStatusBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200";
+        el.connStatusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>${escapeHtml(label)}</span>`;
+      }
+    }
+
+    async function loadRegistryList(showNotification = false) {
+      updateConnectionBadge(false, "Memuat daftar...");
+      if (el.spreadsheetSelect) {
+        el.spreadsheetSelect.innerHTML = `<option value="">-- Sedang memuat daftar dari Master... --</option>`;
+      }
+      try {
+        const res = await fetch(`${DEFAULT_WEBAPP_URL}?action=list`);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || "Respons dari Master Web App tidak valid.");
+        }
+
+        state.registry = Array.isArray(data.items) ? data.items : [];
+        if (el.spreadsheetSelect) {
+          if (state.registry.length === 0) {
+            el.spreadsheetSelect.innerHTML = `<option value="">-- Belum ada data di sheet DAFTAR_SPREADSHEET --</option>`;
+            updateConnectionBadge(true, "Master kosong (0 link)");
+          } else {
+            el.spreadsheetSelect.innerHTML = state.registry.map(item =>
+              `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}${item.note ? " — " + escapeHtml(item.note) : ""}</option>`
+            ).join("");
+            updateConnectionBadge(true, `Master terhubung (${state.registry.length} list)`);
+          }
+        }
+        if (showNotification) {
+          showToast(`Berhasil memuat ${state.registry.length} daftar spreadsheet.`, "success");
+        }
+      } catch (err) {
+        console.error(err);
+        updateConnectionBadge(false, "Gagal memuat Master");
+        if (el.spreadsheetSelect) {
+          el.spreadsheetSelect.innerHTML = `<option value="">-- Gagal memuat (cek deploy Apps Script) --</option>`;
+        }
+        showToast("Gagal memuat daftar Master: " + err.message, "error");
+      }
+    }
+
+    async function loadSpreadsheet() {
+      const ssId = el.spreadsheetSelect ? el.spreadsheetSelect.value : "";
+      if (!ssId) {
+        showToast("Pilih spreadsheet dari dropdown terlebih dahulu.", "warning");
+        return;
+      }
+
+      state.spreadsheetId = ssId;
+      updateConnectionBadge(false, "Memuat sheet...");
+      if (el.btnLoadSpreadsheet) el.btnLoadSpreadsheet.disabled = true;
+
+      try {
+        const res = await fetch(`${DEFAULT_WEBAPP_URL}?action=sheets&spreadsheetId=${encodeURIComponent(ssId)}`);
+        const data = await res.json();
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || "Gagal membaca daftar sheet.");
+        }
+
+        state.spreadsheetTitle = data.title || ssId;
+        state.sheets = Array.isArray(data.sheets) ? data.sheets : [];
+
+        if (el.headerTargetTitle) el.headerTargetTitle.textContent = state.spreadsheetTitle;
+        if (el.btnOpenSpreadsheet) {
+          el.btnOpenSpreadsheet.href = `https://docs.google.com/spreadsheets/d/${ssId}/edit`;
+          el.btnOpenSpreadsheet.classList.remove("hidden");
+        }
+
+        updateConnectionBadge(true, `Terhubung (${state.sheets.length} sheet)`);
+        if (el.loadedSheetsBox) el.loadedSheetsBox.classList.remove("hidden");
+        if (el.loadedSheetsTitle) el.loadedSheetsTitle.textContent = `Spreadsheet: ${state.spreadsheetTitle}`;
+        if (el.loadedSheetsMeta) el.loadedSheetsMeta.textContent = `${state.sheets.length} sheet terdeteksi`;
+        if (el.loadedSheetsChips) {
+          el.loadedSheetsChips.innerHTML = state.sheets.map(s =>
+            `<span class="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-xs text-slate-700">
+              <strong class="font-medium">${escapeHtml(s.name)}</strong>
+              <span class="text-slate-400">(${s.cols || (s.headers ? s.headers.length : 0)} kol • ${(s.rows || 0).toLocaleString("id-ID")} brs)</span>
+            </span>`
+          ).join("");
+        }
+        showToast(`Berhasil memuat "${state.spreadsheetTitle}" (${state.sheets.length} sheet).`, "success");
+      } catch (err) {
+        updateConnectionBadge(false, "Gagal memuat sheet");
+        showToast("Gagal memuat sheet: " + err.message, "error");
+      } finally {
+        if (el.btnLoadSpreadsheet) el.btnLoadSpreadsheet.disabled = false;
+      }
+
+      state.queue.forEach(item => {
+        if (!item.targetSheet || (item.targetSheet !== "__CUSTOM__" && !state.sheets.some(s => s.name === item.targetSheet))) {
+          item.targetSheet = autoMatchSheetName(item.file.name, item.selectedExcelSheet);
+        }
+      });
+      renderQueue();
+      if (state.activePreviewId) renderPreview();
+    }
+
+    function autoMatchSheetName(fileName, excelSheetName) {
+      if (state.sheets.length === 0) return "__CUSTOM__";
+      const baseName = fileName.replace(/\.[^.]+$/, "").trim().toLowerCase();
+      const excelName = String(excelSheetName || "").trim().toLowerCase();
+
+      let match = state.sheets.find(s => s.name.trim().toLowerCase() === excelName && excelName);
+      if (!match) match = state.sheets.find(s => s.name.trim().toLowerCase() === baseName);
+      if (!match) match = state.sheets.find(s => baseName.includes(s.name.trim().toLowerCase()) || s.name.trim().toLowerCase().includes(baseName));
+      return match ? match.name : "";
+    }
+
+    function detectDelimiter(text) {
+      const firstLine = text.split(/\r?\n/)[0] || "";
+      const candidates = [",", ";", "|", "\t"];
+      let best = ",";
+      let bestCount = -1;
+      for (const c of candidates) {
+        const count = firstLine.split(c).length - 1;
+        if (count > bestCount) {
+          bestCount = count;
+          best = c;
+        }
+      }
+      return best;
+    }
+
+    function parseCSV(text, delimiter) {
+      const cleanText = text.replace(/^\uFEFF/, "");
+      const delim = delimiter === "auto" ? detectDelimiter(cleanText) : (delimiter === "\\t" ? "\t" : delimiter);
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        const next = cleanText[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(field);
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      while (rows.length > 0 && rows[rows.length - 1].every(cell => String(cell).trim() === "")) {
+        rows.pop();
+      }
+      return rows;
+    }
+
+    function handleFilesSelected(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+
+      files.forEach(file => {
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        if (!["csv", "tsv", "txt", "xlsx", "xls"].includes(ext)) {
+          showToast(`Format "${file.name}" tidak didukung.`, "error");
+          return;
+        }
+
+        const item = {
+          id: "f_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+          file,
+          fileType: ["csv", "tsv", "txt"].includes(ext) ? "csv" : "excel",
+          rawText: "",
+          workbook: null,
+          excelSheets: [],
+          selectedExcelSheet: "",
+          delimiter: "auto",
+          parsedRows: [],
+          targetSheet: autoMatchSheetName(file.name, ""),
+          customSheetName: file.name.replace(/\.[^.]+$/, ""),
+          mode: "replace_all",
+          skipRows: 0,
+          status: "ready",
+          statusText: ""
+        };
+
+        state.queue.push(item);
+
+        if (item.fileType === "csv") {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            item.rawText = e.target.result || "";
+            item.parsedRows = parseCSV(item.rawText, item.delimiter);
+            if (!state.activePreviewId) state.activePreviewId = item.id;
+            renderQueue();
+            renderPreview();
+          };
+          reader.readAsText(file, "UTF-8");
+        } else {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            try {
+              const data = new Uint8Array(e.target.result);
+              const wb = XLSX.read(data, { type: "array", raw: false });
+              item.workbook = wb;
+              item.excelSheets = wb.SheetNames || [];
+              item.selectedExcelSheet = item.excelSheets[0] || "";
+              item.targetSheet = autoMatchSheetName(file.name, item.selectedExcelSheet);
+              parseItemExcel(item);
+              if (!state.activePreviewId) state.activePreviewId = item.id;
+              renderQueue();
+              renderPreview();
+            } catch (err) {
+              item.status = "error";
+              item.statusText = "Gagal membaca Excel: " + err.message;
+              renderQueue();
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        }
+      });
+
+      if (el.fileInput) el.fileInput.value = "";
+      renderQueue();
+    }
+
+    function parseItemExcel(item) {
+      if (!item.workbook || !item.selectedExcelSheet) return;
+      const ws = item.workbook.Sheets[item.selectedExcelSheet];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
+      while (rows.length > 0 && rows[rows.length - 1].every(cell => String(cell).trim() === "")) {
+        rows.pop();
+      }
+      item.parsedRows = rows;
+    }
+
+    function getEffectiveTargetSheet(item) {
+      if (item.targetSheet === "__CUSTOM__") {
+        return (item.customSheetName || "").trim();
+      }
+      return item.targetSheet;
+    }
+
+    /**
+     * Memvalidasi kesesuaian struktur header file dengan header baris 1 sheet target.
+     * Jika sheet target sudah ada dan memiliki header, perbedaan kolom (kurang/lebih) akan DITOLAK.
+     */
+    function validateItemStructure(item) {
+      const targetName = getEffectiveTargetSheet(item);
+      if (!targetName) {
+        return { valid: false, isUnselected: true, reason: "Pilih sheet target terlebih dahulu.", missing: [], extra: [], targetCount: 0, fileCount: 0 };
+      }
+
+      const targetMeta = state.sheets.find(s => s.name === targetName);
+      // Sheet kustom/baru atau sheet kosong -> lolos validasi
+      if (!targetMeta || !Array.isArray(targetMeta.headers)) {
+        return { valid: true, isNewOrEmpty: true, missing: [], extra: [], targetCount: 0, fileCount: 0 };
+      }
+
+      const expectedRaw = targetMeta.headers.map(h => String(h ?? "").trim()).filter(Boolean);
+      if (expectedRaw.length === 0) {
+        return { valid: true, isNewOrEmpty: true, missing: [], extra: [], targetCount: 0, fileCount: 0 };
+      }
+
+      const skip = Math.max(0, parseInt(item.skipRows || "0", 10));
+      const rowsAfterSkip = item.parsedRows.slice(skip);
+      if (rowsAfterSkip.length === 0) {
+        return { valid: false, reason: `File kosong setelah melewati ${skip} baris atas.`, missing: [], extra: [], targetCount: expectedRaw.length, fileCount: 0 };
+      }
+
+      const fileRaw = (rowsAfterSkip[0] || []).map(h => String(h ?? "").trim()).filter(Boolean);
+      const expectedNorm = expectedRaw.map(h => h.toLowerCase());
+      const fileNorm = fileRaw.map(h => h.toLowerCase());
+
+      const missing = expectedRaw.filter(h => !fileNorm.includes(h.toLowerCase()));
+      const extra = fileRaw.filter(h => !expectedNorm.includes(h.toLowerCase()));
+
+      if (missing.length > 0 || extra.length > 0) {
+        const parts = [];
+        if (missing.length > 0) parts.push(`${missing.length} kolom kurang`);
+        if (extra.length > 0) parts.push(`${extra.length} kolom tambahan`);
+        return {
+          valid: false,
+          reason: `Struktur tidak cocok dengan sheet "${targetName}" (${parts.join(", ")}).`,
+          missing,
+          extra,
+          targetCount: expectedRaw.length,
+          fileCount: fileRaw.length
+        };
+      }
+
+      return {
+        valid: true,
+        isNewOrEmpty: false,
+        missing: [],
+        extra: [],
+        targetCount: expectedRaw.length,
+        fileCount: fileRaw.length
+      };
+    }
+
+    function renderQueue() {
+      const hasFiles = state.queue.length > 0;
+      if (el.btnClearAllFiles) el.btnClearAllFiles.classList.toggle("hidden", !hasFiles);
+      if (el.fileQueueContainer) el.fileQueueContainer.classList.toggle("hidden", !hasFiles);
+      if (el.previewSection) el.previewSection.classList.toggle("hidden", !hasFiles);
+
+      if (!hasFiles) {
+        if (el.fileQueueList) el.fileQueueList.innerHTML = "";
+        return;
+      }
+
+      const invalidCount = state.queue.filter(item => {
+        if (item.parsedRows.length === 0) return false;
+        const c = validateItemStructure(item);
+        return !c.valid && !c.isUnselected;
+      }).length;
+      const unselectedCount = state.queue.filter(item => item.parsedRows.length > 0 && validateItemStructure(item).isUnselected).length;
+      if (el.queueSummaryText) {
+        if (invalidCount > 0) {
+          el.queueSummaryText.innerHTML = `${state.queue.length} file dalam antrean • <span class="text-rose-600 font-semibold">${invalidCount} file ditolak (struktur beda)</span>`;
+        } else if (unselectedCount > 0) {
+          el.queueSummaryText.innerHTML = `${state.queue.length} file dalam antrean • <span class="text-amber-600 font-semibold">${unselectedCount} file belum pilih sheet target</span>`;
+        } else {
+          el.queueSummaryText.innerHTML = `${state.queue.length} file dalam antrean • <span class="text-emerald-600 font-semibold">Semua siap</span>`;
+        }
+      }
+      if (el.btnReplaceAllLabel) {
+        el.btnReplaceAllLabel.textContent = state.queue.length > 1
+          ? `Replace Semua (${state.queue.length} File)`
+          : "Replace Sheet Sekarang";
+      }
+
+      if (!el.fileQueueList) return;
+      el.fileQueueList.innerHTML = state.queue.map((item, idx) => {
+        const isActive = state.activePreviewId === item.id;
+        const maxCols = item.parsedRows.reduce((m, r) => Math.max(m, r.length), 0);
+        const structCheck = item.parsedRows.length > 0 ? validateItemStructure(item) : { valid: true };
+        const isMismatch = !structCheck.valid && !structCheck.isUnselected;
+        const targetOptions = `<option value="" ${!item.targetSheet ? "selected" : ""}>-- Pilih Sheet Target --</option>` +
+          state.sheets.map(s =>
+            `<option value="${escapeHtml(s.name)}" ${item.targetSheet === s.name ? "selected" : ""}>${escapeHtml(s.name)}</option>`
+          ).join("") + `<option value="__CUSTOM__" ${item.targetSheet === "__CUSTOM__" ? "selected" : ""}>+ Nama Sheet Kustom...</option>`;
+
+        let statusBadge = "";
+        if (item.status === "uploading") {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-700">${escapeHtml(item.statusText || "Mengirim...")}</span>`;
+        } else if (item.status === "done") {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700">${escapeHtml(item.statusText || "Selesai")}</span>`;
+        } else if (item.status === "error") {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-100 text-rose-700">${escapeHtml(item.statusText || "Error")}</span>`;
+        } else if (structCheck.isUnselected) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-100 text-amber-800 border border-amber-200">Pilih Sheet Target</span>`;
+        } else if (isMismatch) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 border border-rose-200">Struktur Beda (Ditolak)</span>`;
+        } else if (item.parsedRows.length > 0 && !structCheck.isNewOrEmpty) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700">Header Cocok</span>`;
+        }
+
+        return `
+          <div class="rounded-xl border p-3.5 transition ${isMismatch ? "border-rose-300 bg-rose-50/40" : (isActive ? "border-emerald-500 bg-emerald-50/30 shadow-xs" : "border-slate-200 bg-slate-50")}" data-item-id="${item.id}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2 min-w-0 flex-wrap">
+                <span class="w-5 h-5 rounded-md ${isMismatch ? "bg-rose-200 text-rose-800" : "bg-slate-200 text-slate-700"} text-[11px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(item.file.name)}</p>
+                <span class="text-xs text-slate-500 shrink-0">${item.parsedRows.length.toLocaleString("id-ID")} brs • ${maxCols} kol</span>
+                ${statusBadge}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-action="preview" data-id="${item.id}"
+                        class="px-2.5 py-1 rounded-lg text-xs font-medium border transition ${isActive ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-slate-700 border-slate-300 hover:bg-slate-100"}">
+                  Preview
+                </button>
+                <button type="button" data-action="remove" data-id="${item.id}" title="Hapus file"
+                        class="p-1 rounded-lg text-rose-600 hover:bg-rose-50 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+              <div class="lg:col-span-4">
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Sheet Target di Spreadsheet</label>
+                <select data-field="targetSheet" data-id="${item.id}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
+                  ${targetOptions}
+                </select>
+                ${item.targetSheet === "__CUSTOM__" ? `
+                  <input type="text" data-field="customSheetName" data-id="${item.id}" value="${escapeHtml(item.customSheetName)}" placeholder="Nama sheet baru/kustom"
+                         class="mt-1.5 w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+                ` : ""}
+              </div>
+
+              <div class="lg:col-span-3">
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Mode Replace</label>
+                <select data-field="mode" data-id="${item.id}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+                  <option value="replace_all" ${item.mode === "replace_all" ? "selected" : ""}>Replace Semua (dari Baris 1)</option>
+                  <option value="replace_data" ${item.mode === "replace_data" ? "selected" : ""}>Pertahankan Header Sheet</option>
+                </select>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Lewati Baris File</label>
+                <input type="number" min="0" max="20" data-field="skipRows" data-id="${item.id}" value="${item.skipRows}"
+                       class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+              </div>
+
+              <div class="lg:col-span-3">
+                ${item.fileType === "csv" ? `
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Pemisah CSV</label>
+                  <select data-field="delimiter" data-id="${item.id}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                    <option value="auto" ${item.delimiter === "auto" ? "selected" : ""}>Auto-Deteksi</option>
+                    <option value="," ${item.delimiter === "," ? "selected" : ""}>Koma (,)</option>
+                    <option value=";" ${item.delimiter === ";" ? "selected" : ""}>Titik Koma (;)</option>
+                    <option value="|" ${item.delimiter === "|" ? "selected" : ""}>Pipe (|)</option>
+                    <option value="\\t" ${item.delimiter === "\\t" ? "selected" : ""}>Tab (\\t)</option>
+                  </select>
+                ` : `
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Tab Sumber Excel</label>
+                  <select data-field="excelSheet" data-id="${item.id}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white">
+                    ${item.excelSheets.map(sn => `<option value="${escapeHtml(sn)}" ${item.selectedExcelSheet === sn ? "selected" : ""}>${escapeHtml(sn)}</option>`).join("")}
+                  </select>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      if (typeof lucide !== "undefined") lucide.createIcons();
+    }
+
+    function renderPreview() {
+      const item = state.queue.find(q => q.id === state.activePreviewId) || state.queue[0];
+      if (!item) {
+        if (el.previewSection) el.previewSection.classList.add("hidden");
+        return;
+      }
+      state.activePreviewId = item.id;
+
+      const targetName = getEffectiveTargetSheet(item) || "(Belum dipilih)";
+      if (el.previewTargetInfo) el.previewTargetInfo.textContent = `File: ${item.file.name}  →  Sheet Target: ${targetName}`;
+
+      if (el.validationBox && item.parsedRows.length > 0) {
+        const check = validateItemStructure(item);
+        if (check.isUnselected) {
+          el.validationBox.classList.remove("hidden");
+          el.validationBox.className = "rounded-xl p-3.5 border text-xs bg-amber-50 border-amber-200 text-amber-800";
+          el.validationBox.innerHTML = `<strong>Pilih Sheet Target:</strong> Silakan pilih <strong>Sheet Target di Spreadsheet</strong> pada kartu file di atas untuk memvalidasi kesesuaian header.`;
+        } else if (check.isNewOrEmpty) {
+          el.validationBox.classList.add("hidden");
+        } else if (check.valid) {
+          el.validationBox.classList.remove("hidden");
+          el.validationBox.className = "rounded-xl p-3.5 border text-xs bg-emerald-50 border-emerald-200 text-emerald-800";
+          el.validationBox.innerHTML = `<strong>Header 100% Cocok!</strong> Semua ${check.targetCount} kolom pada file sesuai dengan header baris 1 sheet <strong>${escapeHtml(targetName)}</strong>.`;
+        } else {
+          el.validationBox.classList.remove("hidden");
+          el.validationBox.className = "rounded-xl p-3.5 border text-xs bg-rose-50 border-rose-300 text-rose-900 space-y-1";
+          let html = `<strong>DITOLAK — Struktur Kolom Berbeda (${escapeHtml(targetName)}):</strong>`;
+          html += `<div>• File ini tidak dapat di-replace karena jumlah/nama kolom berbeda (Target: <strong>${check.targetCount} kolom</strong>, File: <strong>${check.fileCount} kolom</strong>).</div>`;
+          if (check.missing.length > 0) html += `<div>• Kolom kurang (ada di sheet, tidak ada di file): <span class="font-mono font-semibold">${escapeHtml(check.missing.join(", "))}</span></div>`;
+          if (check.extra.length > 0) html += `<div>• Kolom tambahan (ada di file, tidak ada di sheet): <span class="font-mono font-semibold">${escapeHtml(check.extra.join(", "))}</span></div>`;
+          el.validationBox.innerHTML = html;
+        }
+      } else if (el.validationBox) {
+        el.validationBox.classList.add("hidden");
+      }
+
+      const skip = Math.max(0, parseInt(item.skipRows || "0", 10));
+      const rows = item.parsedRows.slice(skip);
+      const query = el.previewSearchInput ? el.previewSearchInput.value.trim().toLowerCase() : "";
+
+      if (rows.length === 0) {
+        if (el.previewThead) el.previewThead.innerHTML = "";
+        if (el.previewTbody) el.previewTbody.innerHTML = `<tr><td class="p-4 text-center text-slate-500">Tidak ada data setelah melewati ${skip} baris atas.</td></tr>`;
+        if (el.previewCaption) el.previewCaption.textContent = "0 baris data";
+        return;
+      }
+
+      const headerRow = rows[0] || [];
+      const dataRows = rows.slice(1);
+      const filtered = query
+        ? dataRows.filter(r => r.some(cell => String(cell).toLowerCase().includes(query)))
+        : dataRows;
+      const slice = filtered.slice(0, 50);
+
+      if (el.previewThead) {
+        el.previewThead.innerHTML = `<tr>
+          <th class="px-3 py-2 border-b border-slate-200 font-semibold text-slate-500 w-12">#</th>
+          ${headerRow.map(h => `<th class="px-3 py-2 border-b border-slate-200 font-semibold whitespace-nowrap">${escapeHtml(h)}</th>`).join("")}
+        </tr>`;
+      }
+
+      if (el.previewTbody) {
+        el.previewTbody.innerHTML = slice.map((r, idx) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-1.5 text-slate-400 font-mono">${idx + 1}</td>
+            ${headerRow.map((_, cIdx) => `<td class="px-3 py-1.5 whitespace-nowrap text-slate-700">${escapeHtml(r[cIdx] ?? "")}</td>`).join("")}
+          </tr>
+        `).join("");
+      }
+
+      if (el.previewCaption) {
+        el.previewCaption.textContent = `Menampilkan ${slice.length} dari ${filtered.length.toLocaleString("id-ID")} baris data${query ? " (terfilter)" : ""}`;
+      }
+    }
+
+    function openConfirmModal() {
+      if (!state.spreadsheetId) {
+        showToast("Pilih spreadsheet dari dropdown lalu klik Load Sheet terlebih dahulu.", "warning");
+        return;
+      }
+      if (state.queue.length === 0) {
+        showToast("Belum ada file yang diunggah.", "warning");
+        return;
+      }
+
+      // Validasi struktur ketat — TOLAK jika ada file yang beda strukturnya
+      const rejected = [];
+      const usedTargets = new Map();
+
+      for (const item of state.queue) {
+        const target = getEffectiveTargetSheet(item);
+        if (!target) {
+          showToast(`File "${item.file.name}" belum memiliki nama sheet target.`, "warning");
+          return;
+        }
+        const check = validateItemStructure(item);
+        if (!check.valid) {
+          rejected.push({ item, target, check });
+        }
+        usedTargets.set(target, (usedTargets.get(target) || 0) + 1);
+      }
+
+      if (rejected.length > 0) {
+        const first = rejected[0];
+        state.activePreviewId = first.item.id;
+        renderQueue();
+        renderPreview();
+        showToast(
+          `DITOLAK! ${rejected.length} file memiliki struktur header yang berbeda dengan sheet target. Perbaiki file atau pilih sheet yang sesuai.`,
+          "error"
+        );
+        return;
+      }
+
+      const duplicates = Array.from(usedTargets.entries()).filter(([, count]) => count > 1).map(([name]) => name);
+
+      let html = `<p>Anda akan me-replace <strong>${state.queue.length} file</strong> ke spreadsheet <strong>${escapeHtml(state.spreadsheetTitle || state.spreadsheetId)}</strong>:</p>`;
+      html += `<ul class="list-disc list-inside space-y-1 text-xs">`;
+      state.queue.forEach(item => {
+        const target = getEffectiveTargetSheet(item);
+        const totalSend = Math.max(0, item.parsedRows.length - Math.max(0, parseInt(item.skipRows || "0", 10)));
+        const modeTxt = item.mode === "replace_data" ? "Pertahankan Header" : "Replace Semua";
+        html += `<li><strong>${escapeHtml(item.file.name)}</strong> &rarr; Sheet <strong>${escapeHtml(target)}</strong> (${totalSend.toLocaleString("id-ID")} baris, ${modeTxt})</li>`;
+      });
+      html += `</ul>`;
+
+      if (duplicates.length > 0) {
+        html += `<p class="text-xs font-medium text-amber-700 bg-amber-50 p-2 rounded-lg border border-amber-200">Perhatian: Sheet <strong>${escapeHtml(duplicates.join(", "))}</strong> dipilih lebih dari 1 kali. File terakhir yang dikirim akan menimpa file sebelumnya.</p>`;
+      }
+
+      if (el.confirmMessage) el.confirmMessage.innerHTML = html;
+      if (el.confirmModal) el.confirmModal.classList.remove("hidden");
+    }
+
+    async function executeReplaceAll() {
+      if (el.confirmModal) el.confirmModal.classList.add("hidden");
+      state.isUploading = true;
+      state.cancelRequested = false;
+      if (el.btnReplaceAll) el.btnReplaceAll.disabled = true;
+      if (el.btnCancelUpload) el.btnCancelUpload.classList.remove("hidden");
+      if (el.progressWrap) el.progressWrap.classList.remove("hidden");
+
+      const totalFiles = state.queue.length;
+      let completedFiles = 0;
+
+      try {
+        for (let fIdx = 0; fIdx < totalFiles; fIdx++) {
+          if (state.cancelRequested) {
+            showToast("Proses upload dibatalkan.", "warning");
+            break;
+          }
+
+          const item = state.queue[fIdx];
+          const targetName = getEffectiveTargetSheet(item);
+          const skip = Math.max(0, parseInt(item.skipRows || "0", 10));
+          const rowsToSend = item.parsedRows.slice(skip);
+          const totalChunks = Math.max(1, Math.ceil(rowsToSend.length / CHUNK_SIZE));
+
+          // Lapis pengaman kedua sebelum kirim
+          const check = validateItemStructure(item);
+          if (!check.valid) {
+            item.status = "error";
+            item.statusText = "Ditolak: Struktur Beda";
+            renderQueue();
+            showToast(`"${item.file.name}" ditolak: ${check.reason}`, "error");
+            continue;
+          }
+
+          item.status = "uploading";
+          item.statusText = "Mengirim...";
+          renderQueue();
+
+          try {
+            let writtenTotal = 0;
+            for (let i = 0; i < totalChunks; i++) {
+              if (state.cancelRequested) throw new Error("Dibatalkan pengguna");
+
+              const chunk = rowsToSend.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+              const overallPct = Math.round(((fIdx + i / totalChunks) / totalFiles) * 100);
+              if (el.progressLabel) el.progressLabel.textContent = `[File ${fIdx + 1}/${totalFiles}] ${item.file.name} → "${targetName}" (Batch ${i + 1}/${totalChunks})...`;
+              if (el.progressPercent) el.progressPercent.textContent = `${overallPct}%`;
+              if (el.progressBar) el.progressBar.style.width = `${overallPct}%`;
+
+              const res = await fetch(DEFAULT_WEBAPP_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({
+                  spreadsheetId: state.spreadsheetId,
+                  sheetName: targetName,
+                  rows: chunk,
+                  chunkIndex: i,
+                  mode: item.mode,
+                  preserveHeaderRows: 1
+                })
+              });
+
+              const data = await res.json();
+              if (!data || !data.ok) {
+                throw new Error((data && data.error) || "Gagal menulis ke Google Sheets");
+              }
+              writtenTotal += chunk.length;
+            }
+
+            item.status = "done";
+            item.statusText = `Selesai (${writtenTotal.toLocaleString("id-ID")} brs)`;
+            completedFiles++;
+          } catch (err) {
+            item.status = "error";
+            item.statusText = err.message;
+            showToast(`Gagal pada "${item.file.name}": ${err.message}`, "error");
+          }
+          renderQueue();
+        }
+
+        if (!state.cancelRequested) {
+          if (el.progressLabel) el.progressLabel.textContent = `Selesai! ${completedFiles} dari ${totalFiles} file berhasil di-replace.`;
+          if (el.progressPercent) el.progressPercent.textContent = "100%";
+          if (el.progressBar) el.progressBar.style.width = "100%";
+          if (completedFiles === totalFiles) {
+            showToast(`Semua ${completedFiles} file berhasil di-replace!`, "success");
+          } else {
+            showToast(`${completedFiles}/${totalFiles} file berhasil. Cek badge merah pada file yang gagal.`, "warning");
+          }
+        }
+      } finally {
+        state.isUploading = false;
+        if (el.btnReplaceAll) el.btnReplaceAll.disabled = false;
+        if (el.btnCancelUpload) el.btnCancelUpload.classList.add("hidden");
+      }
+    }
+
+    // Event Listeners
+    if (el.btnRefreshRegistry) {
+      el.btnRefreshRegistry.addEventListener("click", () => loadRegistryList(true));
+    }
+    if (el.btnLoadSpreadsheet) {
+      el.btnLoadSpreadsheet.addEventListener("click", loadSpreadsheet);
+    }
+
+    if (el.dropZone && el.fileInput) {
+      el.dropZone.addEventListener("click", () => el.fileInput.click());
+      el.fileInput.addEventListener("change", (e) => handleFilesSelected(e.target.files));
+      el.dropZone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        el.dropZone.classList.add("drop-active");
+      });
+      el.dropZone.addEventListener("dragleave", () => el.dropZone.classList.remove("drop-active"));
+      el.dropZone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        el.dropZone.classList.remove("drop-active");
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          handleFilesSelected(e.dataTransfer.files);
+        }
+      });
+    }
+
+    if (el.btnClearAllFiles) {
+      el.btnClearAllFiles.addEventListener("click", () => {
+        state.queue = [];
+        state.activePreviewId = null;
+        if (el.progressWrap) el.progressWrap.classList.add("hidden");
+        renderQueue();
+      });
+    }
+
+    if (el.fileQueueList) {
+      el.fileQueueList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+
+        if (action === "preview") {
+          state.activePreviewId = id;
+          renderQueue();
+          renderPreview();
+        } else if (action === "remove") {
+          state.queue = state.queue.filter(q => q.id !== id);
+          if (state.activePreviewId === id) {
+            state.activePreviewId = state.queue[0]?.id || null;
+          }
+          renderQueue();
+          renderPreview();
+        }
+      });
+
+      el.fileQueueList.addEventListener("change", (e) => {
+        const field = e.target.dataset.field;
+        const id = e.target.dataset.id;
+        if (!field || !id) return;
+        const item = state.queue.find(q => q.id === id);
+        if (!item) return;
+
+        if (field === "targetSheet") {
+          item.targetSheet = e.target.value;
+          item.status = "ready";
+          item.statusText = "";
+          renderQueue();
+        } else if (field === "mode") {
+          item.mode = e.target.value;
+          if (item.mode === "replace_data" && Number(item.skipRows) === 0) {
+            item.skipRows = 1;
+            renderQueue();
+          }
+        } else if (field === "delimiter") {
+          item.delimiter = e.target.value;
+          item.parsedRows = parseCSV(item.rawText, item.delimiter);
+          item.status = "ready";
+          item.statusText = "";
+          renderQueue();
+        } else if (field === "excelSheet") {
+          item.selectedExcelSheet = e.target.value;
+          parseItemExcel(item);
+          item.targetSheet = autoMatchSheetName(item.file.name, item.selectedExcelSheet);
+          item.status = "ready";
+          item.statusText = "";
+          renderQueue();
+        }
+
+        if (state.activePreviewId === id) renderPreview();
+      });
+
+      el.fileQueueList.addEventListener("input", (e) => {
+        const field = e.target.dataset.field;
+        const id = e.target.dataset.id;
+        if (!field || !id) return;
+        const item = state.queue.find(q => q.id === id);
+        if (!item) return;
+
+        if (field === "customSheetName") {
+          item.customSheetName = e.target.value;
+          if (state.activePreviewId === id) renderPreview();
+        } else if (field === "skipRows") {
+          item.skipRows = Math.max(0, parseInt(e.target.value || "0", 10));
+          if (state.activePreviewId === id) renderPreview();
+        }
+      });
+    }
+
+    // Event Listener: Pencarian di Preview
+    if (el.previewSearchInput) {
+      el.previewSearchInput.addEventListener("input", renderPreview);
+    }
+
+    // Event Listener: Tombol Replace & Modal Konfirmasi
+    if (el.btnReplaceAll) {
+      el.btnReplaceAll.addEventListener("click", openConfirmModal);
+    }
+    if (el.btnConfirmCancel && el.confirmModal) {
+      el.btnConfirmCancel.addEventListener("click", () => el.confirmModal.classList.add("hidden"));
+    }
+    if (el.confirmModal) {
+      el.confirmModal.addEventListener("click", (e) => {
+        if (e.target === el.confirmModal) el.confirmModal.classList.add("hidden");
+      });
+    }
+    if (el.btnConfirmProceed) {
+      el.btnConfirmProceed.addEventListener("click", executeReplaceAll);
+    }
+    if (el.btnCancelUpload) {
+      el.btnCancelUpload.addEventListener("click", () => {
+        state.cancelRequested = true;
+      });
+    }
+
+    // Event Listener: Modal Tambah Spreadsheet ke Master (Wajib Kode)
+    const closeAddMaster = () => {
+      if (el.addMasterModal) el.addMasterModal.classList.add("hidden");
+    };
+    if (el.btnOpenAddMaster && el.addMasterModal) {
+      el.btnOpenAddMaster.addEventListener("click", () => {
+        if (el.addMasterForm) el.addMasterForm.reset();
+        el.addMasterModal.classList.remove("hidden");
+        if (el.newMasterName) el.newMasterName.focus();
+      });
+    }
+    if (el.btnCloseAddMaster) el.btnCloseAddMaster.addEventListener("click", closeAddMaster);
+    if (el.btnCancelAddMaster) el.btnCancelAddMaster.addEventListener("click", closeAddMaster);
+    if (el.addMasterModal) {
+      el.addMasterModal.addEventListener("click", (e) => {
+        if (e.target === el.addMasterModal) closeAddMaster();
+      });
+    }
+    if (el.addMasterForm) {
+      el.addMasterForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = (el.newMasterName?.value || "").trim();
+        const url = (el.newMasterUrl?.value || "").trim();
+        const note = (el.newMasterNote?.value || "").trim();
+        const code = (el.newMasterCode?.value || "").trim();
+
+        if (!name || !url || !code) {
+          showToast("Nama, Link/ID Spreadsheet, dan Kode Akses wajib diisi.", "warning");
+          return;
+        }
+
+        if (el.btnSubmitAddMaster) el.btnSubmitAddMaster.disabled = true;
+        try {
+          const res = await fetch(DEFAULT_WEBAPP_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "add_spreadsheet",
+              name,
+              url,
+              note,
+              code
+            })
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || "Gagal menambahkan ke Master.");
+          }
+          showToast(data.message || "Spreadsheet berhasil ditambahkan!", "success");
+          closeAddMaster();
+          await loadRegistryList(false);
+          if (data.item && data.item.id && el.spreadsheetSelect) {
+            el.spreadsheetSelect.value = data.item.id;
+          }
+        } catch (err) {
+          showToast(err.message, "error");
+        } finally {
+          if (el.btnSubmitAddMaster) el.btnSubmitAddMaster.disabled = false;
+        }
+      });
+    }
+
+    // Otomatis muat daftar dari Master Spreadsheet saat halaman dibuka
+    window.addEventListener("DOMContentLoaded", () => {
+      if (typeof lucide !== "undefined") lucide.createIcons();
+      loadRegistryList(false);
+    });
+  </script>
+</body>
+</html>
