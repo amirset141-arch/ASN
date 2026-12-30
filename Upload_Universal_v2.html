@@ -34,7 +34,7 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <a id="btnOpenMaster" href="https://docs.google.com/spreadsheets/d/1PF0oxJLkHHhVJ-r6kZzv9TPkRSH9VEDRMx7tYx1ovG4/edit" target="_blank" rel="noopener noreferrer"
+        <a id="btnOpenMaster" href="https://docs.google.com/spreadsheets/d/1xCMajhoi68L9ZjWp8znsI88UJApZ2-Ro5QBR2dDseOM/edit" target="_blank" rel="noopener noreferrer"
            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition">
           <i data-lucide="table" class="w-3.5 h-3.5 text-emerald-600"></i>
           <span>Buka Master List</span>
@@ -375,6 +375,130 @@
       }
     }
 
+    // ==================== FUNGSI FORMAT TANGGAL & DETEKSI KOLOM ANGKA ====================
+
+    function formatToISO(year, month, day, timePart = "") {
+      const y = String(year).padStart(4, "0");
+      const m = String(month).padStart(2, "0");
+      const d = String(day).padStart(2, "0");
+      return timePart ? `${y}-${m}-${d} ${timePart.trim()}` : `${y}-${m}-${d}`;
+    }
+
+    function normalizeDateValue(value, sourceFormat) {
+      if (value === null || value === undefined || value === "") return "";
+      if (sourceFormat === "none") return value;
+
+      const str = String(value).trim();
+      if (!str) return "";
+
+      if (value instanceof Date && !isNaN(value.getTime())) {
+        return formatToISO(value.getFullYear(), value.getMonth() + 1, value.getDate());
+      }
+
+      const match = str.match(/^(\d{1,4})([\/\-\.])(\d{1,2})\2(\d{1,4})(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?$/);
+      if (match) {
+        let p1 = parseInt(match[1], 10);
+        let p2 = parseInt(match[3], 10);
+        let p3 = parseInt(match[4], 10);
+        const timePart = match[5] || "";
+
+        let year, month, day;
+        if (sourceFormat === "yyyy-mm-dd" || match[1].length === 4) {
+          year = p1; month = p2; day = p3;
+        } else if (sourceFormat === "dd/mm/yyyy") {
+          day = p1; month = p2; year = p3 < 100 ? (p3 < 50 ? 2000 + p3 : 1900 + p3) : p3;
+        } else if (sourceFormat === "mm/dd/yyyy") {
+          month = p1; day = p2; year = p3 < 100 ? (p3 < 50 ? 2000 + p3 : 1900 + p3) : p3;
+        } else if (sourceFormat === "dd-mm-yyyy") {
+          day = p1; month = p2; year = p3 < 100 ? (p3 < 50 ? 2000 + p3 : 1900 + p3) : p3;
+        }
+
+        if (year >= 1900 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          return formatToISO(year, month, day, timePart);
+        }
+      }
+
+      if (/^\d{5}(\.\d+)?$/.test(str) && sourceFormat !== "none") {
+        const serial = parseFloat(str);
+        if (serial > 30000 && serial < 70000) {
+          const utcDays = Math.floor(serial - 25569);
+          const dateObj = new Date(utcDays * 86400 * 1000);
+          if (!isNaN(dateObj.getTime())) {
+            return formatToISO(dateObj.getUTCFullYear(), dateObj.getUTCMonth() + 1, dateObj.getUTCDate());
+          }
+        }
+      }
+
+      return str;
+    }
+
+    function detectNumericColumns(item) {
+      const skip = Math.max(0, parseInt(item.skipRows || "0", 10));
+      const rows = item.parsedRows.slice(skip);
+      if (rows.length < 2) return [];
+
+      const headers = rows[0] || [];
+      const dataRows = rows.slice(1, 101);
+      const numericCols = [];
+
+      for (let c = 0; c < headers.length; c++) {
+        let nonEmpty = 0;
+        let numericCount = 0;
+        let sample = "";
+
+        for (let r = 0; r < dataRows.length; r++) {
+          const raw = dataRows[r][c];
+          const val = String(raw ?? "").trim();
+          if (!val) continue;
+          nonEmpty++;
+          if (/^-?\d+([.,]\d+)?$/.test(val.replace(/\s+/g, ""))) {
+            numericCount++;
+            if (!sample) sample = val;
+          }
+        }
+
+        if (nonEmpty > 0 && numericCount / nonEmpty >= 0.7) {
+          numericCols.push({
+            index: c,
+            name: String(headers[c] || `Kolom ${c + 1}`),
+            sample
+          });
+        }
+      }
+      return numericCols;
+    }
+
+    function getProcessedRows(item, forUpload = false) {
+      const skip = Math.max(0, parseInt(item.skipRows || "0", 10));
+      const rows = item.parsedRows.slice(skip);
+      if (rows.length === 0) return [];
+
+      const textColSet = new Set(item.textColumns || []);
+      const dateFormat = item.dateFormat || "yyyy-mm-dd";
+
+      return rows.map((row, rIdx) => {
+        if (rIdx === 0) return row;
+        return row.map((cell, cIdx) => {
+          let val = cell ?? "";
+          if (val === "") return "";
+
+          if (textColSet.has(cIdx)) {
+            const strVal = String(val).trim();
+            if (forUpload && strVal !== "" && !strVal.startsWith("'")) {
+              return "'" + strVal;
+            }
+            return strVal;
+          }
+
+          if (dateFormat !== "none") {
+            return normalizeDateValue(val, dateFormat);
+          }
+
+          return val;
+        });
+      });
+    }
+
     async function loadRegistryList(showNotification = false) {
       updateConnectionBadge(false, "Memuat daftar...");
       if (el.spreadsheetSelect) {
@@ -567,6 +691,9 @@
           excelSheets: [],
           selectedExcelSheet: "",
           delimiter: "auto",
+          dateFormat: "yyyy-mm-dd",
+          numericCols: [],
+          textColumns: [],
           parsedRows: [],
           targetSheet: autoMatchSheetName(file.name, ""),
           customSheetName: file.name.replace(/\.[^.]+$/, ""),
@@ -583,6 +710,7 @@
           reader.onload = (e) => {
             item.rawText = e.target.result || "";
             item.parsedRows = parseCSV(item.rawText, item.delimiter);
+            item.numericCols = detectNumericColumns(item);
             if (!state.activePreviewId) state.activePreviewId = item.id;
             renderQueue();
             renderPreview();
@@ -593,7 +721,7 @@
           reader.onload = (e) => {
             try {
               const data = new Uint8Array(e.target.result);
-              const wb = XLSX.read(data, { type: "array", raw: false });
+              const wb = XLSX.read(data, { type: "array", raw: false, dateNF: "yyyy-mm-dd" });
               item.workbook = wb;
               item.excelSheets = wb.SheetNames || [];
               item.selectedExcelSheet = item.excelSheets[0] || "";
@@ -619,11 +747,12 @@
     function parseItemExcel(item) {
       if (!item.workbook || !item.selectedExcelSheet) return;
       const ws = item.workbook.Sheets[item.selectedExcelSheet];
-      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false, dateNF: "yyyy-mm-dd" });
       while (rows.length > 0 && rows[rows.length - 1].every(cell => String(cell).trim() === "")) {
         rows.pop();
       }
       item.parsedRows = rows;
+      item.numericCols = detectNumericColumns(item);
     }
 
     function getEffectiveTargetSheet(item) {
@@ -633,10 +762,6 @@
       return item.targetSheet;
     }
 
-    /**
-     * Memvalidasi kesesuaian struktur header file dengan header baris 1 sheet target.
-     * Jika sheet target sudah ada dan memiliki header, perbedaan kolom (kurang/lebih) akan DITOLAK.
-     */
     function validateItemStructure(item) {
       const targetName = getEffectiveTargetSheet(item);
       if (!targetName) {
@@ -644,7 +769,6 @@
       }
 
       const targetMeta = state.sheets.find(s => s.name === targetName);
-      // Sheet kustom/baru atau sheet kosong -> lolos validasi
       if (!targetMeta || !Array.isArray(targetMeta.headers)) {
         return { valid: true, isNewOrEmpty: true, missing: [], extra: [], targetCount: 0, fileCount: 0 };
       }
@@ -749,6 +873,31 @@
           statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-700">Header Cocok</span>`;
         }
 
+        const numColsHtml = (item.numericCols && item.numericCols.length > 0) ? `
+          <div class="mt-3 pt-2.5 border-t border-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-semibold text-slate-700 inline-flex items-center gap-1">
+                <i data-lucide="hash" class="w-3 h-3 text-emerald-600"></i>
+                Kolom Angka Terdeteksi — Centang yang mau dijadikan <strong class="text-emerald-700">Teks</strong>:
+              </span>
+              <span class="text-[10px] text-slate-500">Mencegah nol di depan hilang (NIK, No. HP, Kode)</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${item.numericCols.map(col => {
+                const checked = (item.textColumns || []).includes(col.index);
+                return `
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] cursor-pointer transition select-none ${checked ? "bg-emerald-50 border-emerald-400 text-emerald-800 font-medium" : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100"}">
+                    <input type="checkbox" data-field="textCol" data-id="${item.id}" data-col-idx="${col.index}" ${checked ? "checked" : ""}
+                           class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                    <span>${escapeHtml(col.name)}</span>
+                    <span class="text-[10px] text-slate-400 font-mono">(${escapeHtml(col.sample)})</span>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : "";
+
         return `
           <div class="rounded-xl border p-3.5 transition ${isMismatch ? "border-rose-300 bg-rose-50/40" : (isActive ? "border-emerald-500 bg-emerald-50/30 shadow-xs" : "border-slate-200 bg-slate-50")}" data-item-id="${item.id}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -771,7 +920,7 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
-              <div class="lg:col-span-4">
+              <div class="lg:col-span-3">
                 <label class="block text-[11px] font-medium text-slate-600 mb-1">Sheet Target di Spreadsheet</label>
                 <select data-field="targetSheet" data-id="${item.id}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-medium text-slate-800">
                   ${targetOptions}
@@ -782,11 +931,22 @@
                 ` : ""}
               </div>
 
-              <div class="lg:col-span-3">
+              <div class="lg:col-span-2">
                 <label class="block text-[11px] font-medium text-slate-600 mb-1">Mode Replace</label>
                 <select data-field="mode" data-id="${item.id}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
-                  <option value="replace_all" ${item.mode === "replace_all" ? "selected" : ""}>Replace Semua (dari Baris 1)</option>
-                  <option value="replace_data" ${item.mode === "replace_data" ? "selected" : ""}>Pertahankan Header Sheet</option>
+                  <option value="replace_all" ${item.mode === "replace_all" ? "selected" : ""}>Replace Semua</option>
+                  <option value="replace_data" ${item.mode === "replace_data" ? "selected" : ""}>Pertahankan Header</option>
+                </select>
+              </div>
+
+              <div class="lg:col-span-2">
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Format Tanggal File</label>
+                <select data-field="dateFormat" data-id="${item.id}" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white text-slate-800">
+                  <option value="yyyy-mm-dd" ${item.dateFormat === "yyyy-mm-dd" ? "selected" : ""}>yyyy-mm-dd (Default)</option>
+                  <option value="dd/mm/yyyy" ${item.dateFormat === "dd/mm/yyyy" ? "selected" : ""}>dd/mm/yyyy (Indo)</option>
+                  <option value="dd-mm-yyyy" ${item.dateFormat === "dd-mm-yyyy" ? "selected" : ""}>dd-mm-yyyy</option>
+                  <option value="mm/dd/yyyy" ${item.dateFormat === "mm/dd/yyyy" ? "selected" : ""}>mm/dd/yyyy (US)</option>
+                  <option value="none" ${item.dateFormat === "none" ? "selected" : ""}>Biarkan Asli</option>
                 </select>
               </div>
 
@@ -814,6 +974,8 @@
                 `}
               </div>
             </div>
+
+            ${numColsHtml}
           </div>
         `;
       }).join("");
@@ -857,13 +1019,13 @@
         el.validationBox.classList.add("hidden");
       }
 
-      const skip = Math.max(0, parseInt(item.skipRows || "0", 10));
-      const rows = item.parsedRows.slice(skip);
+      const rows = getProcessedRows(item, false);
       const query = el.previewSearchInput ? el.previewSearchInput.value.trim().toLowerCase() : "";
+      const textColSet = new Set(item.textColumns || []);
 
       if (rows.length === 0) {
         if (el.previewThead) el.previewThead.innerHTML = "";
-        if (el.previewTbody) el.previewTbody.innerHTML = `<tr><td class="p-4 text-center text-slate-500">Tidak ada data setelah melewati ${skip} baris atas.</td></tr>`;
+        if (el.previewTbody) el.previewTbody.innerHTML = `<tr><td class="p-4 text-center text-slate-500">Tidak ada data setelah melewati ${item.skipRows} baris atas.</td></tr>`;
         if (el.previewCaption) el.previewCaption.textContent = "0 baris data";
         return;
       }
@@ -878,7 +1040,13 @@
       if (el.previewThead) {
         el.previewThead.innerHTML = `<tr>
           <th class="px-3 py-2 border-b border-slate-200 font-semibold text-slate-500 w-12">#</th>
-          ${headerRow.map(h => `<th class="px-3 py-2 border-b border-slate-200 font-semibold whitespace-nowrap">${escapeHtml(h)}</th>`).join("")}
+          ${headerRow.map((h, cIdx) => {
+            const isText = textColSet.has(cIdx);
+            return `<th class="px-3 py-2 border-b border-slate-200 font-semibold whitespace-nowrap ${isText ? "text-emerald-700 bg-emerald-50/70" : ""}">
+              ${escapeHtml(h)}
+              ${isText ? `<span class="ml-1 px-1.5 py-0.5 text-[9px] rounded bg-emerald-100 text-emerald-700 font-bold">TEKS</span>` : ""}
+            </th>`;
+          }).join("")}
         </tr>`;
       }
 
@@ -886,7 +1054,10 @@
         el.previewTbody.innerHTML = slice.map((r, idx) => `
           <tr class="hover:bg-slate-50">
             <td class="px-3 py-1.5 text-slate-400 font-mono">${idx + 1}</td>
-            ${headerRow.map((_, cIdx) => `<td class="px-3 py-1.5 whitespace-nowrap text-slate-700">${escapeHtml(r[cIdx] ?? "")}</td>`).join("")}
+            ${headerRow.map((_, cIdx) => {
+              const isText = textColSet.has(cIdx);
+              return `<td class="px-3 py-1.5 whitespace-nowrap ${isText ? "font-mono text-emerald-800 bg-emerald-50/30" : "text-slate-700"}">${escapeHtml(r[cIdx] ?? "")}</td>`;
+            }).join("")}
           </tr>
         `).join("");
       }
@@ -906,7 +1077,6 @@
         return;
       }
 
-      // Validasi struktur ketat — TOLAK jika ada file yang beda strukturnya
       const rejected = [];
       const usedTargets = new Map();
 
@@ -943,7 +1113,9 @@
         const target = getEffectiveTargetSheet(item);
         const totalSend = Math.max(0, item.parsedRows.length - Math.max(0, parseInt(item.skipRows || "0", 10)));
         const modeTxt = item.mode === "replace_data" ? "Pertahankan Header" : "Replace Semua";
-        html += `<li><strong>${escapeHtml(item.file.name)}</strong> &rarr; Sheet <strong>${escapeHtml(target)}</strong> (${totalSend.toLocaleString("id-ID")} baris, ${modeTxt})</li>`;
+        const textColsCount = (item.textColumns || []).length;
+        const extraInfo = textColsCount > 0 ? `, ${textColsCount} kol Teks` : "";
+        html += `<li><strong>${escapeHtml(item.file.name)}</strong> &rarr; Sheet <strong>${escapeHtml(target)}</strong> (${totalSend.toLocaleString("id-ID")} brs, ${modeTxt}, tgl: ${escapeHtml(item.dateFormat)}${extraInfo})</li>`;
       });
       html += `</ul>`;
 
@@ -975,11 +1147,9 @@
 
           const item = state.queue[fIdx];
           const targetName = getEffectiveTargetSheet(item);
-          const skip = Math.max(0, parseInt(item.skipRows || "0", 10));
-          const rowsToSend = item.parsedRows.slice(skip);
+          const rowsToSend = getProcessedRows(item, true);
           const totalChunks = Math.max(1, Math.ceil(rowsToSend.length / CHUNK_SIZE));
 
-          // Lapis pengaman kedua sebelum kirim
           const check = validateItemStructure(item);
           if (!check.valid) {
             item.status = "error";
@@ -1123,17 +1293,33 @@
           item.mode = e.target.value;
           if (item.mode === "replace_data" && Number(item.skipRows) === 0) {
             item.skipRows = 1;
+            item.numericCols = detectNumericColumns(item);
             renderQueue();
           }
+        } else if (field === "dateFormat") {
+          item.dateFormat = e.target.value;
+          renderQueue();
+        } else if (field === "textCol") {
+          const colIdx = parseInt(e.target.dataset.colIdx, 10);
+          if (!Array.isArray(item.textColumns)) item.textColumns = [];
+          if (e.target.checked) {
+            if (!item.textColumns.includes(colIdx)) item.textColumns.push(colIdx);
+          } else {
+            item.textColumns = item.textColumns.filter(c => c !== colIdx);
+          }
+          renderQueue();
         } else if (field === "delimiter") {
           item.delimiter = e.target.value;
           item.parsedRows = parseCSV(item.rawText, item.delimiter);
+          item.numericCols = detectNumericColumns(item);
+          item.textColumns = [];
           item.status = "ready";
           item.statusText = "";
           renderQueue();
         } else if (field === "excelSheet") {
           item.selectedExcelSheet = e.target.value;
           parseItemExcel(item);
+          item.textColumns = [];
           item.targetSheet = autoMatchSheetName(item.file.name, item.selectedExcelSheet);
           item.status = "ready";
           item.statusText = "";
@@ -1155,6 +1341,9 @@
           if (state.activePreviewId === id) renderPreview();
         } else if (field === "skipRows") {
           item.skipRows = Math.max(0, parseInt(e.target.value || "0", 10));
+          item.numericCols = detectNumericColumns(item);
+          item.textColumns = [];
+          renderQueue();
           if (state.activePreviewId === id) renderPreview();
         }
       });

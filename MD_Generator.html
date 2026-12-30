@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt MD Generator - Hemat Token OpenRouter</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar ringan agar tampilan lebih rapi */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+    .toast-enter {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .toast-exit {
+      transform: translateY(16px);
+      opacity: 0;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <!-- Icon dokumen markdown -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-6 4h4m6 4H5a2 2 0 01-2-2V6a2 2 0 012-2h9l5 5v11a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-base sm:text-lg leading-tight truncate">Prompt MD Generator</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 truncate">Susun prompt ringkas &amp; hemat token untuk OpenRouter</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Toggle Format Mode -->
+        <div class="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium">
+          <button type="button" id="modeMdDesktop" class="px-2.5 py-1.5 rounded-lg transition-all bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 shadow-sm">
+            Markdown (#)
+          </button>
+          <button type="button" id="modeCompactDesktop" class="px-2.5 py-1.5 rounded-lg transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200">
+            Ringkas (Label:)
+          </button>
+        </div>
+
+        <!-- Theme Toggle Button -->
+        <button type="button" id="themeToggle" aria-label="Ganti Tema" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+          <!-- Sun icon (tampil saat dark mode) -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.07-6.36l-.7.7M6.34 17.66l-.7.7m12.72 0l-.7-.7M6.34 6.34l-.7-.7M12 7a5 5 0 100 10 5 5 0 000-10z" />
+          </svg>
+          <!-- Moon icon (tampil saat light mode) -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6">
+    <!-- Mobile Format Toggle -->
+    <div class="sm:hidden flex items-center justify-between gap-2 mb-4 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <span class="text-xs font-medium text-slate-500 dark:text-slate-400 pl-2">Mode Format:</span>
+      <div class="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl text-xs font-medium">
+        <button type="button" id="modeMdMobile" class="px-3 py-1.5 rounded-lg transition-all bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-400 shadow-sm">
+          Markdown (#)
+        </button>
+        <button type="button" id="modeCompactMobile" class="px-3 py-1.5 rounded-lg transition-all text-slate-600 dark:text-slate-400">
+          Ringkas (Label:)
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Form Builder -->
+      <section class="lg:col-span-7 space-y-5">
+
+        <!-- 1. # Peran -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <label for="peranInput" class="font-semibold text-sm flex items-center gap-2">
+              <span class="text-brand-500 font-mono">#</span> 1. Peran
+            </label>
+            <span class="text-[11px] text-slate-400">Opsional</span>
+          </div>
+          <input
+            type="text"
+            id="peranInput"
+            placeholder="Contoh: Python Data Engineer"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition"
+          />
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            <button type="button" class="chip-peran px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">Python Data Engineer</button>
+            <button type="button" class="chip-peran px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">Apps Script Dev</button>
+            <button type="button" class="chip-peran px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">Frontend HTML Dev</button>
+            <button type="button" class="chip-peran px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">Analis Data Retail</button>
+          </div>
+        </div>
+
+        <!-- 2. # Tujuan -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <label for="tujuanInput" class="font-semibold text-sm flex items-center gap-2">
+              <span class="text-brand-500 font-mono">#</span> 2. Tujuan
+            </label>
+            <span class="text-[11px] text-amber-500 font-medium">1 kalimat padat</span>
+          </div>
+          <textarea
+            id="tujuanInput"
+            rows="2"
+            placeholder="Contoh: Buat skrip split file CSV besar (20 GB) berdasarkan 2 digit pertama kolom thn_bln."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition resize-y"
+          ></textarea>
+        </div>
+
+        <!-- 3. # Input / Kondisi -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-semibold text-sm flex items-center gap-2">
+              <span class="text-brand-500 font-mono">#</span> 3. Input / Kondisi
+            </h2>
+            <span class="text-[11px] text-slate-400">Terstruktur</span>
+          </div>
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="inputFormat" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Format data / file</label>
+                <input
+                  type="text"
+                  id="inputFormat"
+                  placeholder="Contoh: CSV delimiter |"
+                  class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition"
+                />
+              </div>
+              <div>
+                <label for="inputLingkungan" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Lingkungan</label>
+                <input
+                  type="text"
+                  id="inputLingkungan"
+                  placeholder="Contoh: Windows, Python / Apps Script"
+                  class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition"
+                />
+              </div>
+            </div>
+            <div>
+              <label for="inputMasalah" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Masalah / Contoh Data / Error</label>
+              <textarea
+                id="inputMasalah"
+                rows="3"
+                placeholder="Tempel potongan baris data, path file, atau pesan error..."
+                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition resize-y"
+              ></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. # Aturan Ketat (Dynamic List) -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-semibold text-sm flex items-center gap-2">
+              <span class="text-brand-500 font-mono">#</span> 4. Aturan Ketat
+            </h2>
+            <button type="button" id="addAturanBtn" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-brand-50 dark:bg-brand-500/15 text-brand-600 dark:text-brand-400 hover:bg-brand-100 dark:hover:bg-brand-500/25 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Tambah Baris
+            </button>
+          </div>
+
+          <!-- Container List Aturan -->
+          <div id="aturanList" class="space-y-2 mb-3"></div>
+
+          <!-- Preset Chips Aturan -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <p class="text-[11px] text-slate-400 mb-2">Tambah cepat:</p>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="chip-aturan px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">+ Delimiter |</button>
+              <button type="button" class="chip-aturan px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">+ Tanpa basa-basi</button>
+              <button type="button" class="chip-aturan px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">+ Streaming hemat RAM</button>
+              <button type="button" class="chip-aturan px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">+ Langsung kode siap pakai</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. # Format Output -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <label for="outputInput" class="font-semibold text-sm flex items-center gap-2">
+              <span class="text-brand-500 font-mono">#</span> 5. Format Output
+            </label>
+            <span class="text-[11px] text-emerald-500 font-medium">Kunci hemat Output Token</span>
+          </div>
+          <textarea
+            id="outputInput"
+            rows="2"
+            placeholder="Contoh: Hanya 1 blok kode lengkap, tanpa pengantar panjang."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition resize-y"
+          ></textarea>
+          <div class="flex flex-wrap gap-1.5 mt-3">
+            <button type="button" class="chip-output px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">Hanya 1 blok kode lengkap</button>
+            <button type="button" class="chip-output px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">Maksimal 3 poin penjelasan</button>
+            <button type="button" class="chip-output px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-brand-50 hover:text-brand-600 dark:hover:bg-brand-500/20 dark:hover:text-brand-300 border border-slate-200 dark:border-slate-700 transition">Tabel Markdown</button>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- Right Column: Live Preview & Actions -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-20 space-y-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+          <!-- Preview Header -->
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <h2 class="font-semibold text-sm">Live Preview</h2>
+            </div>
+            <!-- Indikator Token & Karakter -->
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <span class="px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                <span id="charCount">0</span> kar
+              </span>
+              <span id="tokenBadge" class="px-2 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold">
+                ~<span id="tokenCount">0</span> token
+              </span>
+            </div>
+          </div>
+
+          <!-- Preview Content -->
+          <div class="p-4 sm:p-5 bg-slate-900 dark:bg-slate-950 text-slate-100 min-h-[260px] max-h-[420px] overflow-auto">
+            <pre id="previewOutput" class="font-mono text-xs sm:text-[13px] leading-relaxed whitespace-pre-wrap break-words text-slate-200"></pre>
+          </div>
+
+          <!-- Nama File & Tombol Aksi -->
+          <div class="p-4 sm:p-5 space-y-3 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div>
+              <label for="fileNameInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Nama file export (tanpa ekstensi)</label>
+              <input
+                type="text"
+                id="fileNameInput"
+                value="prompt-openrouter"
+                placeholder="contoh: split-csv-prompt"
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition"
+              />
+            </div>
+
+            <button type="button" id="copyBtn" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Salin Teks
+            </button>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" id="exportMdBtn" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium text-xs sm:text-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4 text-brand-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Export .md
+              </button>
+              <button type="button" id="exportTxtBtn" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-medium text-xs sm:text-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4 text-slate-500 dark:text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Export .txt
+              </button>
+            </div>
+
+            <button type="button" id="resetBtn" class="w-full py-2 px-3 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 font-medium text-xs flex items-center justify-center gap-1.5 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Reset / Kosongkan
+            </button>
+          </div>
+        </div>
+
+        <!-- Tip Hemat Token Card -->
+        <div class="bg-brand-50/70 dark:bg-brand-500/10 border border-brand-200/70 dark:border-brand-500/20 rounded-2xl p-4 text-xs text-brand-900 dark:text-brand-200 leading-relaxed">
+          <p class="font-semibold mb-1">Tips Hemat Saldo OpenRouter:</p>
+          <p>Gunakan tombol <strong>Export .md</strong> atau <strong>Salin Teks</strong> lalu tempel di <strong>New Chat</strong> (1x kirim langsung beres). Hapus bagian opsional yang tidak perlu agar estimasi token makin kecil.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 toast-exit">
+    <div id="toastBox" class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-sm font-medium shadow-lg flex items-center gap-2">
+      <svg class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastMessage">Berhasil disalin!</span>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="py-4 text-center text-xs text-slate-400 border-t border-slate-200 dark:border-slate-800/70 mt-6">
+    Prompt MD Generator &bull; 100% Client-Side &bull; Tanpa Backend
+  </footer>
+
+  <script>
+    (function () {
+      // State aplikasi
+      let formatMode = 'md'; // 'md' | 'compact'
+      let aturanItems = ['Tanpa basa-basi, langsung kode siap pakai'];
+      let toastTimer = null;
+
+      // Elemen DOM
+      const htmlEl = document.documentElement;
+      const themeToggle = document.getElementById('themeToggle');
+      const peranInput = document.getElementById('peranInput');
+      const tujuanInput = document.getElementById('tujuanInput');
+      const inputFormat = document.getElementById('inputFormat');
+      const inputLingkungan = document.getElementById('inputLingkungan');
+      const inputMasalah = document.getElementById('inputMasalah');
+      const aturanListEl = document.getElementById('aturanList');
+      const addAturanBtn = document.getElementById('addAturanBtn');
+      const outputInput = document.getElementById('outputInput');
+      const previewOutput = document.getElementById('previewOutput');
+      const charCountEl = document.getElementById('charCount');
+      const tokenCountEl = document.getElementById('tokenCount');
+      const tokenBadgeEl = document.getElementById('tokenBadge');
+      const fileNameInput = document.getElementById('fileNameInput');
+      const copyBtn = document.getElementById('copyBtn');
+      const exportMdBtn = document.getElementById('exportMdBtn');
+      const exportTxtBtn = document.getElementById('exportTxtBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const toastEl = document.getElementById('toast');
+      const toastMsgEl = document.getElementById('toastMessage');
+
+      // Tombol mode format (desktop & mobile)
+      const modeMdDesktop = document.getElementById('modeMdDesktop');
+      const modeCompactDesktop = document.getElementById('modeCompactDesktop');
+      const modeMdMobile = document.getElementById('modeMdMobile');
+      const modeCompactMobile = document.getElementById('modeCompactMobile');
+
+      // Tampilkan notifikasi toast
+      function showToast(message) {
+        toastMsgEl.textContent = message;
+        toastEl.classList.remove('toast-exit');
+        toastEl.classList.add('toast-enter');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('toast-enter');
+          toastEl.classList.add('toast-exit');
+        }, 2200);
+      }
+
+      // Render daftar input Aturan Ketat dinamis
+      function renderAturanList() {
+        aturanListEl.innerHTML = '';
+        if (aturanItems.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'text-xs text-slate-400 italic py-1';
+          empty.textContent = 'Belum ada aturan. Klik "Tambah Baris" atau pilih preset di bawah.';
+          aturanListEl.appendChild(empty);
+          return;
+        }
+
+        aturanItems.forEach((value, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+
+          const bullet = document.createElement('span');
+          bullet.className = 'text-slate-400 font-mono text-sm pl-1 select-none';
+          bullet.textContent = '-';
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.value = value;
+          input.placeholder = `Aturan ${idx + 1}...`;
+          input.className = 'flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500/50 focus:border-brand-500 transition';
+          input.addEventListener('input', (e) => {
+            aturanItems[idx] = e.target.value;
+            updatePreview();
+          });
+
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.setAttribute('aria-label', 'Hapus baris');
+          removeBtn.className = 'p-2 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition shrink-0';
+          removeBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+          removeBtn.addEventListener('click', () => {
+            aturanItems.splice(idx, 1);
+            renderAturanList();
+            updatePreview();
+          });
+
+          row.appendChild(bullet);
+          row.appendChild(input);
+          row.appendChild(removeBtn);
+          aturanListEl.appendChild(row);
+        });
+      }
+
+      // Bangun teks output berdasarkan mode format
+      function generatePromptText() {
+        const peran = peranInput.value.trim();
+        const tujuan = tujuanInput.value.trim();
+        const format = inputFormat.value.trim();
+        const lingkungan = inputLingkungan.value.trim();
+        const masalah = inputMasalah.value.trim();
+        const aturanClean = aturanItems.map(i => i.trim()).filter(Boolean);
+        const output = outputInput.value.trim();
+
+        const parts = [];
+
+        if (formatMode === 'md') {
+          if (peran) parts.push(`# Peran\n${peran}`);
+          if (tujuan) parts.push(`# Tujuan\n${tujuan}`);
+
+          const kondisiLines = [];
+          if (format) kondisiLines.push(`- Format data/file: ${format}`);
+          if (lingkungan) kondisiLines.push(`- Lingkungan: ${lingkungan}`);
+          if (masalah) kondisiLines.push(`- Masalah/Data:\n${masalah}`);
+          if (kondisiLines.length > 0) {
+            parts.push(`# Input / Kondisi\n${kondisiLines.join('\n')}`);
+          }
+
+          if (aturanClean.length > 0) {
+            parts.push(`# Aturan Ketat\n${aturanClean.map(r => `- ${r}`).join('\n')}`);
+          }
+
+          if (output) parts.push(`# Format Output\n${output}`);
+          return parts.join('\n\n');
+        } else {
+          // Mode Ringkas (Label:)
+          if (peran) parts.push(`Peran: ${peran}`);
+          if (tujuan) parts.push(`Tujuan: ${tujuan}`);
+
+          const kondisiCompact = [];
+          if (format) kondisiCompact.push(`Format: ${format}`);
+          if (lingkungan) kondisiCompact.push(`Lingkungan: ${lingkungan}`);
+          if (masalah) kondisiCompact.push(`Data/Masalah: ${masalah}`);
+          if (kondisiCompact.length > 0) {
+            parts.push(`Kondisi: ${kondisiCompact.join('; ')}`);
+          }
+
+          if (aturanClean.length > 0) {
+            parts.push(`Aturan: ${aturanClean.join(', ')}`);
+          }
+
+          if (output) parts.push(`Output: ${output}`);
+          return parts.join('\n');
+        }
+      }
+
+      // Perbarui Live Preview & indikator token
+      function updatePreview() {
+        const text = generatePromptText();
+        previewOutput.textContent = text || '(Mulai isi formulir di sebelah kiri untuk melihat hasil prompt di sini...)';
+
+        const chars = text.length;
+        const estTokens = chars === 0 ? 0 : Math.ceil(chars / 4);
+
+        charCountEl.textContent = chars.toLocaleString('id-ID');
+        tokenCountEl.textContent = estTokens.toLocaleString('id-ID');
+
+        // Ubah warna badge token sesuai jumlah estimasi
+        tokenBadgeEl.className = 'px-2 py-1 rounded-lg font-semibold ';
+        if (estTokens <= 150) {
+          tokenBadgeEl.className += 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400';
+        } else if (estTokens <= 400) {
+          tokenBadgeEl.className += 'bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400';
+        } else {
+          tokenBadgeEl.className += 'bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-400';
+        }
+      }
+
+      // Set mode format & perbarui tampilan toggle
+      function setFormatMode(mode) {
+        formatMode = mode;
+        const activeClasses = ['bg-white', 'dark:bg-slate-700', 'text-brand-600', 'dark:text-brand-400', 'shadow-sm'];
+        const inactiveClasses = ['text-slate-600', 'dark:text-slate-400'];
+
+        const syncPair = (mdBtn, compactBtn) => {
+          if (mode === 'md') {
+            mdBtn.classList.add(...activeClasses);
+            mdBtn.classList.remove(...inactiveClasses);
+            compactBtn.classList.remove(...activeClasses);
+            compactBtn.classList.add(...inactiveClasses);
+          } else {
+            compactBtn.classList.add(...activeClasses);
+            compactBtn.classList.remove(...inactiveClasses);
+            mdBtn.classList.remove(...activeClasses);
+            mdBtn.classList.add(...inactiveClasses);
+          }
+        };
+
+        syncPair(modeMdDesktop, modeCompactDesktop);
+        syncPair(modeMdMobile, modeCompactMobile);
+        updatePreview();
+      }
+
+      // Export file helper
+      function downloadFile(ext) {
+        const text = generatePromptText();
+        if (!text) {
+          showToast('Prompt masih kosong!');
+          return;
+        }
+        let rawName = fileNameInput.value.trim() || 'prompt-openrouter';
+        // Bersihkan karakter nama file yang tidak valid
+        rawName = rawName.replace(/[^a-zA-Z0-9-_]/g, '-');
+        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${rawName}.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Berhasil export ${rawName}.${ext}`);
+      }
+
+      // Salin ke clipboard (fallback aman untuk iFrame)
+      function copyToClipboard() {
+        const text = generatePromptText();
+        if (!text) {
+          showToast('Prompt masih kosong!');
+          return;
+        }
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.style.position = 'fixed';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        try {
+          document.execCommand('copy');
+          showToast('Prompt berhasil disalin!');
+        } catch (err) {
+          showToast('Gagal menyalin teks.');
+        }
+        document.body.removeChild(tempArea);
+      }
+
+      // Event Listeners
+      themeToggle.addEventListener('click', () => {
+        htmlEl.classList.toggle('dark');
+      });
+
+      modeMdDesktop.addEventListener('click', () => setFormatMode('md'));
+      modeCompactDesktop.addEventListener('click', () => setFormatMode('compact'));
+      modeMdMobile.addEventListener('click', () => setFormatMode('md'));
+      modeCompactMobile.addEventListener('click', () => setFormatMode('compact'));
+
+      [peranInput, tujuanInput, inputFormat, inputLingkungan, inputMasalah, outputInput].forEach(el => {
+        el.addEventListener('input', updatePreview);
+      });
+
+      // Chip Peran
+      document.querySelectorAll('.chip-peran').forEach(btn => {
+        btn.addEventListener('click', () => {
+          peranInput.value = btn.textContent.trim();
+          updatePreview();
+        });
+      });
+
+      // Tambah baris Aturan Ketat
+      addAturanBtn.addEventListener('click', () => {
+        aturanItems.push('');
+        renderAturanList();
+        const inputs = aturanListEl.querySelectorAll('input');
+        if (inputs.length > 0) inputs[inputs.length - 1].focus();
+      });
+
+      // Chip Aturan Ketat
+      document.querySelectorAll('.chip-aturan').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const text = btn.textContent.replace(/^\+\s*/, '').trim();
+          if (!aturanItems.includes(text)) {
+            aturanItems.push(text);
+            renderAturanList();
+            updatePreview();
+          } else {
+            showToast('Aturan sudah ada di daftar');
+          }
+        });
+      });
+
+      // Chip Format Output
+      document.querySelectorAll('.chip-output').forEach(btn => {
+        btn.addEventListener('click', () => {
+          outputInput.value = btn.textContent.trim();
+          updatePreview();
+        });
+      });
+
+      // Tombol aksi
+      copyBtn.addEventListener('click', copyToClipboard);
+      exportMdBtn.addEventListener('click', () => downloadFile('md'));
+      exportTxtBtn.addEventListener('click', () => downloadFile('txt'));
+
+      resetBtn.addEventListener('click', () => {
+        peranInput.value = '';
+        tujuanInput.value = '';
+        inputFormat.value = '';
+        inputLingkungan.value = '';
+        inputMasalah.value = '';
+        outputInput.value = '';
+        aturanItems = [];
+        renderAturanList();
+        updatePreview();
+        showToast('Formulir dikosongkan');
+      });
+
+      // Inisialisasi awal
+      renderAturanList();
+      updatePreview();
+    })();
+  </script>
+</body>
+</html>
